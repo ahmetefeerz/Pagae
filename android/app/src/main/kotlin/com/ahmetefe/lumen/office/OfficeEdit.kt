@@ -118,7 +118,8 @@ class OfficeEdit private constructor(private val src: File, val kind: String) {
                     zout.closeEntry()
                 }
             } }
-            if (!tmp.renameTo(out)) throw java.io.IOException("could not write")
+            // rename replaces the target on Android (Linux); where it cannot (a desktop JVM on Windows), copy over it instead
+            if (!tmp.renameTo(out)) { try { tmp.copyTo(out, overwrite = true) } catch (e: Exception) { throw java.io.IOException("could not write", e) } }
         } finally { tmp.delete() }
         return n
     }

@@ -80,7 +80,7 @@
   async function nbMenu(id) {
     const rec = await A.db.get(id); if (!rec) return;
     sheet(rec.title, opt('classic', T('Open', 'Aç'), T('The classic editor.', 'Klasik düzenleyici.')) + opt('book', T('Open as a 3D book', '3B kitap olarak aç'), T('Turn the pages and write by hand.', 'Sayfaları çevir ve elle yaz.')) + opt('viewer', T('Open in the page view', 'Sayfa görünümünde aç'), T('Lighter on slower phones.', 'Yavaş telefonlarda daha hafif.'))
-      + opt('ren', T('Rename', 'Yeniden adlandır')) + opt('move', T('Move to folder', 'Klasöre taşı')) + opt('dup', T('Duplicate', 'Çoğalt')) + opt('exp', T('Save & export', 'Kaydet ve dışa aktar'), 'PDF · PNG · JPG · Markdown · TXT · Pagae') + opt('del', T('Move to trash', 'Çöp kutusuna taşı'), T('You can restore it from the library\'s trash.', 'Kitaplığın çöp kutusundan geri alabilirsin.')),
+      + opt('ren', T('Rename', 'Yeniden adlandır')) + opt('move', T('Move to folder', 'Klasöre taşı')) + opt('dup', T('Duplicate', 'Çoğalt')) + opt('exp', T('Save & export', 'Kaydet ve dışa aktar'), 'PDF · PNG · JPG · Markdown · HTML · TXT · Pagae') + opt('del', T('Move to trash', 'Çöp kutusuna taşı'), T('You can restore it from the library\'s trash.', 'Kitaplığın çöp kutusundan geri alabilirsin.')),
       async (a) => {
         if (a === 'classic') openNb(id, { classic: true }); else if (a === 'book' || a === 'viewer') openNb(id, { view: a });
         else if (a === 'exp') exportSheet(rec);
@@ -190,6 +190,7 @@
       { id: 'jpg', label: 'JPG', sub: T('Smaller pictures, one per page.', 'Daha küçük resimler, her sayfa bir tane.'), make: () => imgs('image/jpeg', 'jpg') },
       { id: 'md', label: 'Markdown', sub: T('The typed text with headings, lists and links. Handwriting, pictures and recordings are not included.', 'Başlık, liste ve bağlantılarıyla yazılı metin. El yazısı, resimler ve kayıtlar dahil değildir.'), make: async () => send(new Blob([N.toMarkdown(nb, pids)], { type: 'text/markdown' }), 'md', 'text/markdown') },
       { id: 'txt', label: 'TXT', sub: T('Plain text only.', 'Yalnızca düz metin.'), make: async () => send(new Blob([N.toText(nb, pids)], { type: 'text/plain' }), 'txt', 'text/plain') },
+      { id: 'html', label: 'HTML', sub: T('A web page with the text, tables and pictures. Opens in any browser or in Word.', 'Metin, tablo ve resimleriyle bir web sayfası. Her tarayıcıda ya da Word\'de açılır.'), make: async () => send(new Blob([await N.toHtml(nb, pids)], { type: 'text/html' }), 'html', 'text/html') },
     ];
     if (!one) fmts.push({ id: 'nb', label: 'Pagae', sub: T('The whole notebook in one file that Pagae can open again, with pictures, files and recordings.', 'Pagae\'nin yeniden açabileceği tek dosyada bütün not defteri; resimler, dosyalar ve kayıtlarla.'), make: async () => { const f = nbOpen ? (await L.nbedit.flush(), await A.db.get(rec.id)) : rec; return send(f.blob, N.KIND, N.TYPE); } });
     async function imgs(mime, ext) {

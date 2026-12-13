@@ -6,7 +6,7 @@
 (function () {
   'use strict';
   const L = (window.Lumen = window.Lumen || {}), N = () => window.LumenNative;
-  L.VERSION = '2.2.0';
+  L.VERSION = '2.3.0';
   const CHUNK = 768 * 1024; // multiple of 3, so every chunk is clean base64
   const b64 = (buf) => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
   async function sendFile(blob, name, mime, action = 'share', onProgress) {

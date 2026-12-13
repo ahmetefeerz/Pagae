@@ -901,6 +901,12 @@ html.zoomed #ask-fab,html.zoomed #book-pen,html.zoomed #rot-btn{opacity:0;pointe
 .nb-x a{color:var(--accent);text-decoration:underline}.nb-x mark{background:#fde047;color:#111;border-radius:2px}.nb-x code{font-family:ui-monospace,monospace;background:var(--panel2);border-radius:4px;padding:0 4px;font-size:.92em}
 .t-h1 .nb-x{font:700 24px/1.35 system-ui;margin-top:10px}.t-h2 .nb-x{font:700 20px/1.4 system-ui;margin-top:8px}.t-h3 .nb-x{font:650 17.5px/1.45 system-ui;margin-top:6px}
 .t-quote .nb-x{border-left:3px solid var(--accent);padding-left:12px;color:var(--dim);font-style:italic}
+/* 2.3 callout: a tinted box; the tint follows the icon (data-ic = index in N.CALLOUT_ICONS) */
+.nb-b.t-callout{--ct:255,196,64;display:flex;align-items:flex-start;gap:8px;background:rgba(var(--ct),.13);border:1px solid rgba(var(--ct),.32);border-radius:10px;padding:8px 10px;margin:6px 0}
+.nb-b.t-callout[data-ic="1"]{--ct:255,140,60}.nb-b.t-callout[data-ic="2"]{--ct:70,190,110}.nb-b.t-callout[data-ic="3"]{--ct:235,80,80}.nb-b.t-callout[data-ic="4"]{--ct:80,140,235}.nb-b.t-callout[data-ic="5"]{--ct:140,110,230}
+.t-callout .nb-x{flex:1;min-width:0}
+.nb-ci{flex:none;min-width:36px;min-height:36px;border:0;background:none;font-size:20px;line-height:1;cursor:pointer;border-radius:8px}
+.nb-ci:focus-visible{outline:2px solid var(--accent)}
 .t-code .nb-x{font:14px/1.55 ui-monospace,Menlo,monospace;background:var(--panel2);border-radius:10px;padding:10px 12px;white-space:pre;overflow-x:auto}
 .nb-num,.nb-dot{flex:none;min-width:20px;padding-top:3px;color:var(--dim);font:16.5px/1.6 system-ui;text-align:right}
 .nb-ck{flex:none;width:24px;height:24px;margin-top:5px;border:2px solid var(--dim);border-radius:7px;background:none;color:#fff;font:700 14px system-ui;display:grid;place-items:center;cursor:pointer;padding:0}.nb-ck.on{background:var(--accent);border-color:var(--accent)}

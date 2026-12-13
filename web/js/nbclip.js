@@ -109,6 +109,7 @@
     if (b.t === 'ul' || b.t === 'ol') return `<div class="li">• ${x}</div>`;
     if (b.t === 'todo') return `<div class="li">${b.ck ? '☑' : '☐'} ${x}</div>`;
     if (b.t === 'quote') return `<blockquote>${x}</blockquote>`;
+    if (b.t === 'callout') return `<blockquote>${N().calloutIcon(b)} ${x}</blockquote>`;
     if (b.t === 'code') return `<pre>${x}</pre>`;
     if (b.t === 'table') return `<table>${(b.rows || []).map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
     if (b.t === 'hr') return '<hr>';

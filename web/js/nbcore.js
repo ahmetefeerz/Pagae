@@ -14,7 +14,11 @@
   const PW = 1000, PH = Math.round(PW / ASPECT), ML = 92, MR = 92, MT = 104, MB = 96, CW = PW - ML - MR;
   const IDX = 'lumen.nbidx', MAX_TEXT = 6000;
   const uid = (p = '') => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  const TEXT_TYPES = new Set(['p', 'h1', 'h2', 'h3', 'ul', 'ol', 'todo', 'quote', 'code']);
+  const TEXT_TYPES = new Set(['p', 'h1', 'h2', 'h3', 'ul', 'ol', 'todo', 'quote', 'code', 'callout']);
+  /** 2.3 callout: a tinted box with an icon; the icon is one of these (b.ic), the tint follows it */
+  const CALLOUT_ICONS = ['💡', '⚠️', '✅', '❗', '📌', '❓'];
+  const CALLOUT_TINT = { '💡': '#fff4d6', '⚠️': '#ffe9d6', '✅': '#dff5e3', '❗': '#fde0e0', '📌': '#e3ecfb', '❓': '#ece6fb' };
+  const calloutIcon = (b) => (CALLOUT_ICONS.includes(b && b.ic) ? b.ic : CALLOUT_ICONS[0]);
   const PAPERS = ['lined', 'grid', 'dot', 'blank'];
   /** text colours (2.2): spans with class tc1..tc6 */
   const TEXT_COLORS = ['#d14343', '#e07b1a', '#2f9e44', '#1c7ed6', '#7048e8', '#868e96'];
@@ -149,7 +153,7 @@
   const FAM = 'system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif', MONO = 'ui-monospace, "Roboto Mono", Menlo, monospace';
   const ST = {
     title: { s: 46, lh: 58, w: 700, a: 26 }, h1: { s: 38, lh: 50, w: 700, b: 22, a: 10 }, h2: { s: 31, lh: 42, w: 700, b: 18, a: 8 }, h3: { s: 26, lh: 36, w: 600, b: 14, a: 6 },
-    p: { s: 24, lh: 36, w: 400, a: 8 }, ul: { s: 24, lh: 36, w: 400, a: 4 }, ol: { s: 24, lh: 36, w: 400, a: 4 }, todo: { s: 24, lh: 36, w: 400, a: 4 }, quote: { s: 24, lh: 36, w: 400, a: 10, it: 1 }, code: { s: 20, lh: 30, w: 400, a: 12, mono: 1 },
+    p: { s: 24, lh: 36, w: 400, a: 8 }, ul: { s: 24, lh: 36, w: 400, a: 4 }, ol: { s: 24, lh: 36, w: 400, a: 4 }, todo: { s: 24, lh: 36, w: 400, a: 4 }, quote: { s: 24, lh: 36, w: 400, a: 10, it: 1 }, callout: { s: 24, lh: 36, w: 400, a: 14 }, code: { s: 20, lh: 30, w: 400, a: 12, mono: 1 },
   };
   const INK = '#22252b', DIM = '#7a7f89', LINK = '#2d5fb3';
   let mctx = null; const measure = () => (mctx || (mctx = document.createElement('canvas').getContext('2d')));
@@ -229,8 +233,11 @@
           else if (b.t === 'ol') { num++; const n = num; x += 40; w -= 40; firstMark.first = (base) => pg.ops.push({ k: 't', s: n + '.', x: x - 38, y: base, f: `500 ${st.s}px ${FAM}`, c: INK }); }
           else if (b.t === 'todo') { x += 42; w -= 42; firstMark.first = (base) => pg.ops.push({ k: 'check', x: x - 40, y: base - st.s * 0.78, s: st.s * 0.86, on: !!b.ck }); }
           else if (b.t === 'quote') { x += 26; w -= 26; }
+          let cbox = null;
+          if (b.t === 'callout') { room(st.lh + 28); const ic = calloutIcon(b); cbox = { k: 'box', x: ML + ind, y, w: CW - ind, h: 0, c: CALLOUT_TINT[ic] }; pg.ops.push(cbox); y += 14; x += 56; w -= 72; firstMark.first = (base) => pg.ops.push({ k: 't', s: ic, x: x - 42, y: base, f: `400 ${st.s}px ${FAM}`, c: INK }); }
           const y0 = y, pg0 = pg;
           textLines(empty ? [{ s: ' ', f: {} }] : runs(b.x), st, x, w, b.t === 'todo' && b.ck ? DIM : b.t === 'quote' ? '#4a4f59' : INK, firstMark);
+          if (cbox) { if (pg === pg0) cbox.h = y - cbox.y + 14; y += 14; }
           if (b.t === 'quote') pg.ops.push({ k: 'bar', x: ML + ind + 4, y: pg === pg0 ? y0 + 4 : MT, h: y - (pg === pg0 ? y0 : MT) - 8, c: '#c3c8d2' });
           y += st.a;
         } else if (b.t === 'hr') { room(30); pg.ops.push({ k: 'hr', x: ML, y: y + 14, w: CW }); y += 30; }
@@ -437,7 +444,8 @@
         const ind = '  '.repeat(b.ind || 0); if (b.t !== 'ol') n = 0;
         if (b.t === 'p') out.push(mdInline(b.x), ''); else if (b.t === 'h1') out.push('## ' + mdInline(b.x), ''); else if (b.t === 'h2') out.push('### ' + mdInline(b.x), ''); else if (b.t === 'h3') out.push('#### ' + mdInline(b.x), '');
         else if (b.t === 'ul') out.push(ind + '- ' + mdInline(b.x)); else if (b.t === 'ol') out.push(ind + (++n) + '. ' + mdInline(b.x)); else if (b.t === 'todo') out.push(ind + (b.ck ? '- [x] ' : '- [ ] ') + mdInline(b.x));
-        else if (b.t === 'quote') out.push(...plain(b.x).split('\n').map((l) => '> ' + l), ''); else if (b.t === 'code') out.push('```', plain(b.x), '```', ''); else if (b.t === 'hr') out.push('---', '');
+        else if (b.t === 'quote') out.push(...plain(b.x).split('\n').map((l) => '> ' + l), '');
+        else if (b.t === 'callout') out.push(...plain(b.x).split('\n').map((l, k) => '> ' + (k ? '' : calloutIcon(b) + ' ') + l), ''); else if (b.t === 'code') out.push('```', plain(b.x), '```', ''); else if (b.t === 'hr') out.push('---', '');
         else if (b.t === 'table' && b.rows && b.rows.length) { const cols = Math.max(...b.rows.map((r) => r.length)); const row = (r) => '| ' + Array.from({ length: cols }, (_, i) => mdInline(r[i] || '').replace(/\|/g, '\\|')).join(' | ') + ' |'; out.push(row(b.rows[0]), '|' + ' --- |'.repeat(cols), ...b.rows.slice(1).map(row), ''); }
         else if (b.t === 'img') out.push(`![${(b.cap || (nb.atts[b.att] || {}).name || '').replace(/[\[\]]/g, '')}](${(nb.atts[b.att] || {}).name || 'image'})`, '');
         else if (b.t === 'file') out.push(`📎 ${(nb.atts[b.att] || {}).name || T('File', 'Dosya')}`, ''); else if (b.t === 'link') out.push(`[${plain(b.x) || b.url}](${b.url})`, '');
@@ -448,12 +456,42 @@
     }
     return out.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
   }
+  /** 2.3: the notebook (or some pages) as one self-contained HTML file that any browser or word processor opens. Typed text keeps
+   *  its formatting; pictures are embedded; files and recordings are named; handwriting is not included (PDF export has it). */
+  async function toHtml(nb, pids) {
+    const sel = pids ? new Set(pids) : null, out = [], dataUrl = (b) => new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(''); r.readAsDataURL(b); });
+    const inl = (x) => sanitize(x || '').replace(/href="#(page|book):[^"]*"/g, 'href="#"');
+    for (const { p, d } of ordered(nb)) {
+      if (sel && !sel.has(p.id)) continue;
+      out.push(`<section class="page"><h${Math.min(3, (sel && sel.size === 1 ? 0 : d) + 1)}>${escH(p.title || T('Untitled page', 'Adsız sayfa'))}</h${Math.min(3, (sel && sel.size === 1 ? 0 : d) + 1)}>`);
+      if (p.tags && p.tags.length) out.push(`<p class="tags">${p.tags.map((t) => '#' + escH(t)).join(' ')}</p>`);
+      let list = null; const close = () => { if (list) { out.push(`</${list}>`); list = null; } };
+      for (const b of p.blocks) {
+        const lt = b.t === 'ul' || b.t === 'todo' ? 'ul' : b.t === 'ol' ? 'ol' : null;
+        if (lt !== list) { close(); if (lt) { out.push(`<${lt}>`); list = lt; } }
+        const st = b.ind ? ` style="margin-left:${(b.ind | 0) * 1.5}em"` : '';
+        if (b.t === 'p') out.push(`<p${st}>${inl(b.x) || '&nbsp;'}</p>`); else if (b.t === 'h1') out.push(`<h2>${inl(b.x)}</h2>`); else if (b.t === 'h2') out.push(`<h3>${inl(b.x)}</h3>`); else if (b.t === 'h3') out.push(`<h4>${inl(b.x)}</h4>`);
+        else if (b.t === 'ul' || b.t === 'ol') out.push(`<li${st}>${inl(b.x)}</li>`); else if (b.t === 'todo') out.push(`<li class="todo"${st}>${b.ck ? '☑' : '☐'} ${inl(b.x)}</li>`);
+        else if (b.t === 'quote') out.push(`<blockquote>${inl(b.x)}</blockquote>`); else if (b.t === 'callout') out.push(`<div class="callout" style="background:${CALLOUT_TINT[calloutIcon(b)]}"><span>${calloutIcon(b)}</span><div>${inl(b.x)}</div></div>`);
+        else if (b.t === 'code') out.push(`<pre><code>${escH(plain(b.x))}</code></pre>`); else if (b.t === 'hr') out.push('<hr>');
+        else if (b.t === 'table' && b.rows && b.rows.length) out.push(`<table>${b.rows.map((r, i) => `<tr>${r.map((c) => i ? `<td>${inl(c)}</td>` : `<th>${inl(c)}</th>`).join('')}</tr>`).join('')}</table>`);
+        else if (b.t === 'img' && b.att && nb._blobs.has(b.att)) { const u = await dataUrl(nb._blobs.get(b.att)); if (u) out.push(`<figure><img src="${u}" alt="${escH(b.cap || '')}">${b.cap ? `<figcaption>${escH(b.cap)}</figcaption>` : ''}</figure>`); }
+        else if (b.t === 'file') out.push(`<p>📎 ${escH((nb.atts[b.att] || {}).name || T('File', 'Dosya'))}</p>`);
+        else if (b.t === 'link' && /^(https?:|mailto:)/i.test(b.url || '')) out.push(`<p>🔗 <a href="${escH(b.url)}">${escH(plain(b.x) || b.url)}</a></p>`);
+        else if (b.t === 'audio') out.push(`<p>🎙 ${escH(T('Voice recording', 'Ses kaydı'))}</p>`);
+        else if (b.t === 'page') { const q = pageById(nb, b.pid); if (q && !q.deleted) out.push(`<p>📄 ${escH(q.title || T('Untitled page', 'Adsız sayfa'))}</p>`); }
+      }
+      close(); out.push('</section>');
+    }
+    const css = 'body{font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:760px;margin:2em auto;padding:0 1em;color:#22252b}h1,h2,h3,h4{line-height:1.25}.tags{color:#7a7f89}blockquote{border-left:3px solid #c3c8d2;margin:1em 0;padding-left:1em;color:#4a4f59;font-style:italic}.callout{display:flex;gap:.6em;padding:.7em 1em;border-radius:8px;margin:1em 0}pre{background:#f1f2f5;padding:1em;border-radius:6px;overflow:auto}table{border-collapse:collapse}td,th{border:1px solid #d5d8de;padding:.3em .6em}img{max-width:100%}li.todo{list-style:none}section.page+section.page{border-top:1px solid #e3e5ea;margin-top:2em}';
+    return `<!DOCTYPE html>\n<html lang="${escH((L.i18n.code && L.i18n.code()) || 'en')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="generator" content="Pagae"><title>${escH(nb.title || 'Pagae')}</title><style>${css}</style></head><body>\n${out.join('\n')}\n</body></html>\n`;
+  }
   function toText(nb, pids) {
     const out = [], sel = pids ? new Set(pids) : null;
     for (const { p, d } of ordered(nb)) {
       if (sel && !sel.has(p.id)) continue; out.push((d ? '  '.repeat(d) : '') + (p.title || T('Untitled page', 'Adsız sayfa')).toUpperCase(), ''); let n = 0;
       for (const b of p.blocks) { if (b.t !== 'ol') n = 0; const t = plain(b.x || '');
-        if (b.t === 'ul') out.push('• ' + t); else if (b.t === 'ol') out.push((++n) + '. ' + t); else if (b.t === 'todo') out.push((b.ck ? '[x] ' : '[ ] ') + t); else if (b.t === 'quote') out.push('“' + t + '”'); else if (b.t === 'hr') out.push('—————');
+        if (b.t === 'ul') out.push('• ' + t); else if (b.t === 'ol') out.push((++n) + '. ' + t); else if (b.t === 'todo') out.push((b.ck ? '[x] ' : '[ ] ') + t); else if (b.t === 'quote') out.push('“' + t + '”'); else if (b.t === 'callout') out.push(calloutIcon(b) + ' ' + t); else if (b.t === 'hr') out.push('—————');
         else if (b.t === 'table' && b.rows) out.push(...b.rows.map((r) => r.map(plain).join('\t'))); else if (b.t === 'img') out.push('[' + (b.cap || T('Picture', 'Resim')) + ']'); else if (b.t === 'file') out.push('[' + ((nb.atts[b.att] || {}).name || T('File', 'Dosya')) + ']'); else if (b.t === 'link') out.push((plain(b.x) || '') + ' ' + (b.url || ''));
         else if (b.t === 'audio') out.push('[' + T('Voice recording', 'Ses kaydı') + ']'); else if (b.t === 'page') { const q = pageById(nb, b.pid); if (q && !q.deleted) out.push('→ ' + q.title); } else if (t || b.t === 'p') out.push(t); }
       out.push('', '');
@@ -479,7 +517,8 @@
       else if ((m = /^(\s*)[-*+]\s+\[([ xX])\]\s+(.*)$/.exec(line))) p.blocks.push(blk('todo', inl(m[3]), { ck: m[2] !== ' ', ind: Math.min(3, Math.floor(m[1].length / 2)) }));
       else if ((m = /^(\s*)[-*+]\s+(.*)$/.exec(line))) p.blocks.push(blk('ul', inl(m[2]), { ind: Math.min(3, Math.floor(m[1].length / 2)) }));
       else if ((m = /^(\s*)\d+[.)]\s+(.*)$/.exec(line))) p.blocks.push(blk('ol', inl(m[2]), { ind: Math.min(3, Math.floor(m[1].length / 2)) }));
-      else if ((m = /^>\s?(.*)$/.exec(line))) { const last = p.blocks[p.blocks.length - 1]; if (last && last.t === 'quote') last.x += '<br>' + inl(m[1]); else p.blocks.push(blk('quote', inl(m[1]))); }
+      else if ((m = /^>\s?(.*)$/.exec(line))) { const last = p.blocks[p.blocks.length - 1], ic = CALLOUT_ICONS.find((k) => m[1].startsWith(k + ' '));
+        if (ic) p.blocks.push(blk('callout', inl(m[1].slice(ic.length + 1)), { ic })); else if (last && (last.t === 'quote' || last.t === 'callout')) last.x += '<br>' + inl(m[1]); else p.blocks.push(blk('quote', inl(m[1]))); }
       else if (/^(-{3,}|\*{3,}|_{3,})$/.test(line.trim())) p.blocks.push(blk('hr'));
       else { const last = p.blocks[p.blocks.length - 1]; if (last && last.t === 'p' && last._cont) last.x += ' ' + inl(line.trim()); else p.blocks.push(Object.assign(blk('p', inl(line.trim())), { _cont: 1 })); }
     }
@@ -498,7 +537,7 @@
     return nb;
   }
 
-  L.nb = { TEXT_COLORS, FONTS, MANIFEST, TYPE, KIND, ASPECT, PW, PH, PAPERS, COLORS, TEMPLATES, TEXT_TYPES, uid, blk, newPage, create, sample, live, ordered, pageById, pack, unpack, isNotebook, attach, usedAtts, manifest, layout, source, cover, remapInk, inkCount, index, unindex, search, backlinks, allPages, pageText, sanitize, plain, escH, toMarkdown, toText, fromMarkdown, fromText, fmtDur, fmtSize, readIdx, fold };
+  L.nb = { toHtml, TEXT_COLORS, CALLOUT_ICONS, CALLOUT_TINT, calloutIcon, FONTS, MANIFEST, TYPE, KIND, ASPECT, PW, PH, PAPERS, COLORS, TEMPLATES, TEXT_TYPES, uid, blk, newPage, create, sample, live, ordered, pageById, pack, unpack, isNotebook, attach, usedAtts, manifest, layout, source, cover, remapInk, inkCount, index, unindex, search, backlinks, allPages, pageText, sanitize, plain, escH, toMarkdown, toText, fromMarkdown, fromText, fmtDur, fmtSize, readIdx, fold };
   /** for L.openBook: a notebook file opens as its pages */
   L.nb.detect = async (blob) => { if (!(await isNotebook(blob))) return null; const nb = await unpack(blob); return nb ? source(nb) : null; };
 })();

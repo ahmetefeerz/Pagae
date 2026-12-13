@@ -9,10 +9,10 @@
   const isOpen = () => !!st.nb && !scr.classList.contains('hidden');
   const cur = () => N.pageById(st.nb, st.pid);
   const TXT = N.TEXT_TYPES;
-  const PH = () => ({ p: T('Type, or / for blocks', 'Yaz ya da blok için /'), h1: T('Heading 1', 'Başlık 1'), h2: T('Heading 2', 'Başlık 2'), h3: T('Heading 3', 'Başlık 3'), ul: T('List', 'Liste'), ol: T('List', 'Liste'), todo: T('To do', 'Yapılacak'), quote: T('Quote', 'Alıntı'), code: T('Code', 'Kod') });
+  const PH = () => ({ p: T('Type, or / for blocks', 'Yaz ya da blok için /'), h1: T('Heading 1', 'Başlık 1'), h2: T('Heading 2', 'Başlık 2'), h3: T('Heading 3', 'Başlık 3'), ul: T('List', 'Liste'), ol: T('List', 'Liste'), todo: T('To do', 'Yapılacak'), quote: T('Quote', 'Alıntı'), code: T('Code', 'Kod'), callout: T('Note, tip or warning', 'Not, ipucu ya da uyarı') });
   const KINDS = () => [
     ['p', T('Text', 'Metin'), '¶'], ['h1', T('Heading 1', 'Başlık 1'), 'H1'], ['h2', T('Heading 2', 'Başlık 2'), 'H2'], ['h3', T('Heading 3', 'Başlık 3'), 'H3'],
-    ['ul', T('Bulleted list', 'Madde listesi'), '•'], ['ol', T('Numbered list', 'Numaralı liste'), '1.'], ['todo', T('To-do', 'Yapılacak'), '☐'], ['quote', T('Quote', 'Alıntı'), '❝'], ['code', T('Code', 'Kod'), '</>'],
+    ['ul', T('Bulleted list', 'Madde listesi'), '•'], ['ol', T('Numbered list', 'Numaralı liste'), '1.'], ['todo', T('To-do', 'Yapılacak'), '☐'], ['quote', T('Quote', 'Alıntı'), '❝'], ['callout', T('Callout', 'Bilgi kutusu'), '💡'], ['code', T('Code', 'Kod'), '</>'],
     ['hr', T('Divider', 'Ayırıcı'), '—'], ['table', T('Table', 'Tablo'), '▦'], ['img', T('Picture', 'Resim'), '🖼'], ['file', T('File', 'Dosya'), '📎'], ['link', T('Web link', 'Web bağlantısı'), '🔗'],
     ['audio', T('Voice recording', 'Ses kaydı'), '🎙'], ['page', T('Subpage', 'Alt sayfa'), '📄'], ['pdf', T('PDF or pictures as pages', 'Sayfa olarak PDF veya resim'), '📑'],
   ];
@@ -29,7 +29,7 @@
       if (!nb) { A.toast(T('This notebook file is damaged.', 'Bu not defteri dosyası bozuk.'), 4200); return; }
       if (full.title && full.title !== nb.title) nb.title = full.title; // renamed in the library
       const rescued = recover(full, nb);
-      st.rec = full; st.nb = nb; st.undo = []; st.redo = []; st.dirty = false; st.coverKey = coverKey();
+      st.rec = full; st.nb = nb; st.undo = []; st.redo = []; st.dirty = false; st.coverKey = coverKey(); baseline();
       if (rescued) { setTimeout(() => { markDirty(); A.toast(T('Changes that were not saved when the app closed have been restored.', 'Uygulama kapanırken kaydedilmemiş değişiklikler geri getirildi.'), 4200); }, 0); }
       st.pid = (opts.pid && N.pageById(nb, opts.pid)) ? opts.pid : (full.nbPage && N.pageById(nb, full.nbPage) && !N.pageById(nb, full.nbPage).deleted ? full.nbPage : (N.ordered(nb)[0] || {}).p.id);
       N.index(full, nb);
@@ -52,17 +52,65 @@
   /** 2.2 crash journal: between an edit and its save (about a second) the pages are also kept in a small journal; if the app is
    *  killed in that moment, the next open restores them. Removed after every good save; skipped when the pages are very large. */
   const JK = (id) => 'lumen.nbj.' + id;
-  function journal() { if (!st.nb || !st.rec || !st.dirty) return; try { const v = JSON.stringify({ t: Date.now(), title: st.nb.title, pages: st.nb.pages }); if (v.length < 1500000) localStorage.setItem(JK(st.rec.id), v); } catch (e) { /* full: the normal save still runs */ } }
+  function journal() { if (!st.nb || !st.rec || !st.dirty) return; try { const v = JSON.stringify({ t: Date.now(), title: st.nb.title, pages: st.nb.pages.map((p) => (p.hist ? Object.assign({}, p, { hist: undefined }) : p)) }); if (v.length < 1500000) localStorage.setItem(JK(st.rec.id), v); } catch (e) { /* full: the normal save still runs */ } }
   const unjournal = (id) => { try { localStorage.removeItem(JK(id)); } catch (e) { /* ignore */ } };
   function recover(full, nb) {
     let j = null; try { j = JSON.parse(localStorage.getItem(JK(full.id)) || 'null'); } catch (e) { j = null; }
     if (!j || !Array.isArray(j.pages) || !j.pages.length || !(j.t > (full.modified || 0))) { if (j) unjournal(full.id); return false; }
     for (const p of j.pages) { if (!p || !p.id || !Array.isArray(p.blocks)) return false; p.blocks = p.blocks.length ? p.blocks : [N.blk('p')]; p.tags = p.tags || []; p.audio = p.audio || []; }
+    const hist = new Map(nb.pages.filter((p) => p.hist).map((p) => [p.id, p.hist])); for (const p of j.pages) if (hist.has(p.id)) p.hist = hist.get(p.id);
     nb.pages = j.pages; if (j.title) nb.title = String(j.title).slice(0, 80); return true;
   }
   function status(s) {
     const el = $('nb-stat'); if (!el) return; el.dataset.s = s;
     el.textContent = s === 'dirty' ? T('Editing…', 'Düzenleniyor…') : s === 'saving' ? T('Saving…', 'Kaydediliyor…') : s === 'error' ? T('Not saved - tap to retry', 'Kaydedilmedi - yeniden dene') : T('Saved', 'Kaydedildi');
+  }
+  // ---- 2.3 page history ------------------------------------------------------------------------------------------------
+  /** Every page keeps earlier versions of itself in the notebook file (p.hist: [{t, title, blocks}], oldest first). When a save
+   *  finds a page changed, the page as it was before (its last saved state) becomes a version, at most one per HIST_GAP, so a
+   *  long session leaves a few useful points instead of hundreds. Bounded per page by count and size; pictures, files and
+   *  recordings that a version used and the page no longer has are dropped on restore (the notebook file does not keep them). */
+  const HIST_GAP = 10 * 60000, HIST_MAX = 20, HIST_CHARS = 200000;
+  const pageState = (p) => JSON.stringify({ title: p.title || '', blocks: p.blocks });
+  function baseline() { st.base = new Map(); st.baseT = new Map(); if (st.nb) for (const p of st.nb.pages) { st.base.set(p.id, pageState(p)); st.baseT.set(p.id, p.updated || Date.now()); } }
+  function trimHist(p) {
+    const h = p.hist; while (h.length > HIST_MAX) h.shift();
+    while (h.length > 1 && JSON.stringify(h).length > HIST_CHARS) h.shift();
+    if (h.length === 1 && JSON.stringify(h).length > HIST_CHARS) h.length = 0;
+  }
+  function keepVersions(nb) {
+    if (!st.base || nb !== st.nb) return; const now = Date.now();
+    for (const p of nb.pages) {
+      const curS = pageState(p), was = st.base.get(p.id);
+      if (was === undefined) { st.base.set(p.id, curS); st.baseT.set(p.id, now); continue; }
+      if (was === curS) continue;
+      const h = Array.isArray(p.hist) ? p.hist : (p.hist = []), last = h[h.length - 1];
+      if (!last || now - last.k >= HIST_GAP) {
+        const o = JSON.parse(was); if (!last || pageState(last) !== was) { h.push({ t: st.baseT.get(p.id) || now, k: now, title: o.title, blocks: o.blocks }); trimHist(p); }
+      }
+      st.base.set(p.id, curS); st.baseT.set(p.id, now);
+    }
+  }
+  const whenOf = (t) => { try { return new Date(t).toLocaleString(L.i18n.code ? L.i18n.code() : undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return new Date(t).toISOString(); } };
+  const firstLine = (v) => { for (const b of v.blocks || []) { const t = N.plain(b.x || '').trim(); if (t) return t.slice(0, 90); } return T('(empty page)', '(boş sayfa)'); };
+  function historySheet(pid) {
+    const p = N.pageById(st.nb, pid); if (!p) return; const h = (p.hist || []).slice().reverse();
+    if (!h.length) { A.toast(T('No earlier versions yet. Pagae keeps one when you change a page, at most every 10 minutes.', 'Henüz önceki sürüm yok. Bir sayfayı değiştirdiğinde Pagae en fazla 10 dakikada bir sürüm saklar.'), 4200); return; }
+    setTimeout(() => sheet(T('Page history', 'Sayfa geçmişi'), h.map((v, i) => opt('v' + i, whenOf(v.t), (v.title ? v.title + ' · ' : '') + firstLine(v))).join('')
+      + `<p class="note">${esc(T('Restoring keeps the current page as a version too, and Undo brings it back.', 'Geri yüklemek mevcut sayfayı da bir sürüm olarak saklar; Geri al ile de geri gelir.'))}</p>`, (a) => restoreVersion(p, h[+a.slice(1)])), 0);
+  }
+  function restoreVersion(p, v) {
+    if (!v) return; snap(true); const now = Date.now(), h = p.hist || (p.hist = []);
+    h.push({ t: p.updated || now, k: now, title: p.title || '', blocks: JSON.parse(JSON.stringify(p.blocks)) }); trimHist(p);
+    let lost = 0; const blocks = [];
+    for (const b0 of JSON.parse(JSON.stringify(v.blocks || []))) {
+      if (!b0 || typeof b0.t !== 'string') continue; if (b0.att && !st.nb._blobs.has(b0.att)) { lost++; continue; }
+      if (b0.t === 'page' && !N.pageById(st.nb, b0.pid)) continue;
+      if (b0.x) b0.x = b0.t === 'code' ? N.escH(N.plain(b0.x)) : N.sanitize(b0.x); if (b0.rows) b0.rows = b0.rows.map((r) => r.map((c) => N.sanitize(c))); b0.id = b0.id || N.uid('k'); blocks.push(b0);
+    }
+    p.title = String(v.title || '').slice(0, 140); p.blocks = blocks.length ? blocks : [N.blk('p')]; st.pid = p.id;
+    st.base.set(p.id, pageState(p)); st.baseT.set(p.id, now); markDirty(); render();
+    A.toast(lost ? T('Version restored. {0} picture(s) or file(s) from it are no longer in the notebook.', 'Sürüm geri yüklendi. İçindeki {0} resim ya da dosya artık not defterinde yok.').replace('{0}', lost) : T('Version restored.', 'Sürüm geri yüklendi.'), 3600);
   }
   /** writes the notebook into the library record and reads it back; a write that did not keep leaves the old file in place */
   async function save() {
@@ -71,7 +119,7 @@
     const rec = st.rec, nb = st.nb; st.dirty = false; status('saving');
     st.saving = (async () => {
       try {
-        const blob = await N.pack(nb), old = { blob: rec.blob, size: rec.size };
+        keepVersions(nb); const blob = await N.pack(nb), old = { blob: rec.blob, size: rec.size };
         rec.blob = blob; rec.size = blob.size; rec.modified = Date.now(); rec.nbPages = N.live(nb).length; rec.title = nb.title; if (!rec.count) rec.count = rec.nbPages;
         const ck = coverKey(); if (ck !== st.coverKey || !rec.thumb) { rec.thumb = N.cover(nb, 360); rec.thumbHi = N.cover(nb, 600); st.coverKey = ck; }
         await A.db.put(rec); const back = await A.db.get(rec.id);
@@ -94,7 +142,7 @@
     if (o && o.folder) rec.nbFolder = o.folder;
     try { await A.db.put(rec); const back = await A.db.get(id); if (!back || !back.blob || back.blob.size !== blob.size) throw new Error('not kept'); }
     catch (e) { await A.db.del(id).catch(() => {}); A.toast(T('Not enough storage to keep this notebook.', 'Bu not defterini saklamak için yeterli depolama yok.'), 4200); return null; }
-    N.index(rec, nb); st.rec = rec; st.nb = nb; st.undo = []; st.redo = []; st.dirty = false; st.coverKey = coverKey(); st.pid = (N.ordered(nb)[0] || {}).p.id;
+    N.index(rec, nb); st.rec = rec; st.nb = nb; st.undo = []; st.redo = []; st.dirty = false; st.coverKey = coverKey(); baseline(); st.pid = (N.ordered(nb)[0] || {}).p.id;
     if (A.hooks.notebookCreated) A.hooks.notebookCreated(rec);
     if (o && o.noOpen) { st.nb = null; st.rec = null; return rec; }
     if (nb.view === '3d') { show(); render(); await openAs('book'); } else { show(); render(); setTimeout(() => focusTitle(), 60); }
@@ -156,8 +204,8 @@
   function blockHtml(b, p, i) {
     const ind = b.ind ? ` style="--ind:${b.ind}"` : '', hd = `<button class="nb-h" data-menu="${b.id}" aria-label="${esc(T('Block options', 'Blok seçenekleri'))}">⋮⋮</button>`;
     if (TXT.has(b.t)) {
-      const pre = b.t === 'todo' ? `<button class="nb-ck${b.ck ? ' on' : ''}" data-ck="${b.id}" role="checkbox" aria-checked="${!!b.ck}" aria-label="${esc(T('Done', 'Tamamlandı'))}">${b.ck ? '✓' : ''}</button>` : b.t === 'ol' ? `<span class="nb-num">${olNum(p, i)}.</span>` : b.t === 'ul' ? '<span class="nb-dot">•</span>' : '';
-      return `<div class="nb-b t-${b.t}${b.ck ? ' done' : ''}" data-id="${b.id}"${ind}>${hd}${pre}<div class="nb-x" contenteditable="true" spellcheck="true" data-ph="${esc(PH()[b.t] || '')}" ${b.t === 'code' ? 'data-code="1"' : ''}>${b.t === 'code' ? esc(N.plain(b.x)) : (b.x || '')}</div></div>`;
+      const pre = b.t === 'todo' ? `<button class="nb-ck${b.ck ? ' on' : ''}" data-ck="${b.id}" role="checkbox" aria-checked="${!!b.ck}" aria-label="${esc(T('Done', 'Tamamlandı'))}">${b.ck ? '✓' : ''}</button>` : b.t === 'callout' ? `<button class="nb-ci" data-ci="${b.id}" aria-label="${esc(T('Change the icon', 'Simgeyi değiştir'))}">${N.calloutIcon(b)}</button>` : b.t === 'ol' ? `<span class="nb-num">${olNum(p, i)}.</span>` : b.t === 'ul' ? '<span class="nb-dot">•</span>' : '';
+      return `<div class="nb-b t-${b.t}${b.ck ? ' done' : ''}" data-id="${b.id}"${ind}${b.t === 'callout' ? ` data-ic="${N.CALLOUT_ICONS.indexOf(N.calloutIcon(b))}"` : ''}>${hd}${pre}<div class="nb-x" contenteditable="true" spellcheck="true" data-ph="${esc(PH()[b.t] || '')}" ${b.t === 'code' ? 'data-code="1"' : ''}>${b.t === 'code' ? esc(N.plain(b.x)) : (b.x || '')}</div></div>`;
     }
     let inner = '';
     if (b.t === 'hr') inner = '<hr>';
@@ -214,7 +262,7 @@
     markDirty(); render();
   }
   function dupPage(pid) {
-    const p = N.pageById(st.nb, pid); if (!p) return; const c = JSON.parse(JSON.stringify(p)); c.id = N.uid('p'); c.title = (p.title || T('Untitled page', 'Adsız sayfa')) + ' ' + T('(copy)', '(kopya)'); c.blocks.forEach((b) => { b.id = N.uid('k'); }); c.audio = []; c.blocks = c.blocks.filter((b) => b.t !== 'audio'); if (!c.blocks.length) c.blocks.push(N.blk('p')); c.created = c.updated = Date.now(); c.pin = false;
+    const p = N.pageById(st.nb, pid); if (!p) return; const c = JSON.parse(JSON.stringify(p)); delete c.hist; c.id = N.uid('p'); c.title = (p.title || T('Untitled page', 'Adsız sayfa')) + ' ' + T('(copy)', '(kopya)'); c.blocks.forEach((b) => { b.id = N.uid('k'); }); c.audio = []; c.blocks = c.blocks.filter((b) => b.t !== 'audio'); if (!c.blocks.length) c.blocks.push(N.blk('p')); c.created = c.updated = Date.now(); c.pin = false;
     st.nb.pages.splice(st.nb.pages.indexOf(p) + 1, 0, c); st.pid = c.id; markDirty(); render();
   }
   function movePage(pid, dir) {
@@ -231,12 +279,13 @@
     const p = N.pageById(st.nb, pid); if (!p) return;
     sheet(p.title || T('Untitled page', 'Adsız sayfa'),
       opt('ren', T('Rename', 'Yeniden adlandır')) + opt('sub', T('Add a subpage', 'Alt sayfa ekle')) + opt('dup', T('Duplicate', 'Çoğalt')) + opt('up', T('Move up', 'Yukarı taşı')) + opt('down', T('Move down', 'Aşağı taşı'))
-      + opt('move', T('Move into another page', 'Başka bir sayfanın altına taşı'), T('Or to the top level.', 'Ya da en üst düzeye.')) + opt('paper', T('Paper', 'Kâğıt'), paperName(p.paper || st.nb.paper)) + opt('exp', T('Export this page', 'Bu sayfayı dışa aktar'), 'PDF · PNG · Markdown · TXT') + opt('del', T('Delete', 'Sil'), T('Moves it to Recently deleted.', 'Son silinenlere taşır.')),
+      + opt('move', T('Move into another page', 'Başka bir sayfanın altına taşı'), T('Or to the top level.', 'Ya da en üst düzeye.')) + opt('paper', T('Paper', 'Kâğıt'), paperName(p.paper || st.nb.paper)) + opt('hist', T('Page history', 'Sayfa geçmişi'), (p.hist && p.hist.length ? T('{0} earlier versions', '{0} önceki sürüm').replace('{0}', p.hist.length) : T('No earlier versions yet', 'Henüz önceki sürüm yok'))) + opt('exp', T('Export this page', 'Bu sayfayı dışa aktar'), 'PDF · PNG · Markdown · HTML · TXT') + opt('del', T('Delete', 'Sil'), T('Moves it to Recently deleted.', 'Son silinenlere taşır.')),
       async (a) => {
         if (a === 'ren') { const v = await L.promptSheet(T('Page title', 'Sayfa başlığı'), p.title, T('Save', 'Kaydet')); if (v != null) { snap(true); p.title = v.slice(0, 140); markDirty(); render(); } }
         else if (a === 'sub') addPage(pid); else if (a === 'dup') dupPage(pid); else if (a === 'up') movePage(pid, -1); else if (a === 'down') movePage(pid, 1); else if (a === 'del') delPage(pid);
         else if (a === 'paper') paperSheet((k) => { p.paper = k; markDirty(); render(); });
         else if (a === 'exp') L.nbhub.exportSheet(st.rec, [pid], st.nb);
+        else if (a === 'hist') historySheet(pid);
         else if (a === 'move') {
           const bad = new Set([pid]); let grew = true; while (grew) { grew = false; for (const q of st.nb.pages) if (q.parent && bad.has(q.parent) && !bad.has(q.id)) { bad.add(q.id); grew = true; } }
           const cands = N.ordered(st.nb).filter(({ p: q }) => !bad.has(q.id));
@@ -439,6 +488,7 @@
     const t = e.target;
     const a = t.closest('.nb-x a, th a, td a'); if (a) { e.preventDefault(); linkTap(a); return; }
     const g = t.closest('[data-go]'); if (g) return go(g.dataset.go);
+    const ci = t.closest('[data-ci]'); if (ci) { const c = blockOf(ci); if (!c) return; snap(true); const I = N.CALLOUT_ICONS; c.b.ic = I[(I.indexOf(N.calloutIcon(c.b)) + 1) % I.length]; markDirty(); render(); return; }
     const ck = t.closest('[data-ck]'); if (ck) { const c = blockOf(ck); snap(true); c.b.ck = !c.b.ck; markDirty(); render(); return; }
     const m = t.closest('[data-menu]'); if (m) { const c = blockOf(m); if (c) blockMenu(c); return; }
     const sk = t.closest('[data-seek]'); if (sk) { const au = pageEl.querySelector(`.nb-audio[data-aud="${sk.dataset.seek}"] audio`); if (au) { au.currentTime = +sk.dataset.t; au.play().catch(() => {}); au.closest('.nb-b').scrollIntoView({ block: 'nearest' }); } if (sk.dataset.b) { const el = pageEl.querySelector(`.nb-b[data-id="${sk.dataset.b}"]`); if (el) { el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 1200); } } return; }

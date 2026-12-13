@@ -30,9 +30,9 @@ test('Library 2.0: a deleted book can be taken back from the message (Undo)', as
   assert(!errors.length, errors.join(' | ')); await ctx.close();
 });
 
-test('About shows the real version (2.2.0), not the old 1.0 placeholder', async ({ boot }) => {
+test('About shows the real version (2.3.0), not the old 1.0 placeholder', async ({ boot }) => {
   const { ctx, p, errors } = await boot({ lang: 'en' });
   const v = await p.evaluate(() => [document.getElementById('about-ver').textContent, Lumen.VERSION]);
-  assert(v[0] === 'Pagae · v' + v[1] && v[1] === '2.2.0', 'about ' + JSON.stringify(v));
+  assert(v[0] === 'Pagae · v' + v[1] && v[1] === '2.3.0', 'about ' + JSON.stringify(v));
   assert(!errors.length, errors.join(' | ')); await ctx.close();
 });

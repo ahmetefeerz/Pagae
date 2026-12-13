@@ -1,5 +1,19 @@
 # Pagae — Değişiklik günlüğü
 
+## 2.3.0 (versionCode 82) — Not defteri: sürüm geçmişi, bilgi kutusu, HTML
+
+### Not defteri
+- **Sayfa geçmişi**: Bir sayfa değiştiğinde, sayfanın önceki hâli bir sürüm olarak not defteri dosyasında saklanır. En fazla 10 dakikada bir sürüm alınır. Her sayfa için en fazla 20 sürüm ve yaklaşık 200 KB tutulur. Sayfa menüsü → "Sayfa geçmişi" ekranında sürümler en yenisi üstte listelenir. Geri yükleme mevcut hâli de sürüm olarak saklar ve Geri al ile tek adımda geri alınır. Not defterinde artık bulunmayan resim ve dosyalar geri yüklenemez; kaç tane olduğu kullanıcıya söylenir.
+- **Bilgi kutusu (callout)**: renkli, simgeli bir not, ipucu ya da uyarı bloğu. Simgeye dokununca 6 simge arasında geçilir (💡 ⚠️ ✅ ❗ 📌 ❓) ve renk simgeye göre değişir. 3D kitap görünümünde de çizilir. Markdown'a `> 💡 metin` biçiminde aktarılır ve geri okunur; TXT çıktısında da yer alır.
+- **HTML dışa aktarma**: tek parça bir web sayfası. Resimler sayfanın içine gömülür; başlıklar, listeler, tablolar ve bilgi kutuları korunur. Her tarayıcıda ve Word'de açılır. İçerik temizlenir, uygulama içi bağlantılar dışarıda kırık bırakılmaz.
+- Yeni metinler 12 dilin hepsine eklendi.
+- Çökme günlüğü sayfa geçmişini taşımaz; geçmiş yalnızca kayıtlı dosyada tutulur. 2.3 öncesindeki not defterleri olduğu gibi açılır.
+
+### Belgeler
+- `docs/PRODUCT_AUDIT.md`: ürün denetimi ve rakip karşılaştırması.
+- `docs/ROADMAP.md`: P0–P3 yol haritası ve 30/60/90 günlük plan.
+- `store/ASO_2.3_DRAFT.md`: mağaza metni taslağı.
+
 ## 2.2.0 (versionCode 81) — "Project Ascension"
 
 ### Kitap Stüdyosu (yeni)
