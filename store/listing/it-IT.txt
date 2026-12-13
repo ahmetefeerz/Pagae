@@ -1,0 +1,57 @@
+TITLE
+Pagae: lettore PDF ed EPUB
+
+SHORT DESCRIPTION
+Leggi PDF, EPUB e file Office come un vero libro 3D. Evidenzia e studia.
+
+FULL DESCRIPTION
+Pagae apre PDF, libri EPUB, fumetti e file Word, Excel e PowerPoint come un vero libro aperto, con pagine che si girano in 3D. Quando ti serve solo la pagina c'è la classica vista a scorrimento.
+
+LETTURA IN LIBRO 3D
+• Afferra un angolo e gira la pagina: curvatura, luce e ombre realistiche
+• Doppia pagina in orizzontale, vista grande sui tablet
+• Temi stanza, colori e sfondi personali, suono della pagina facoltativo
+• Grafica Lite e Auto per pagine fluide anche sui telefoni meno recenti
+
+PDF, EPUB E OFFICE
+• Lettore PDF con ricerca, indice, segnalibri e avanzamento di lettura
+• Lettore EPUB: dimensione del testo, interlinea, margini, carattere e carta (seppia, notte)
+• Apri e modifica Word, Excel e PowerPoint, poi leggili come un libro
+• Fumetti (CBZ) e album fotografici
+
+NOTE ED EVIDENZIAZIONI
+• Evidenzia il testo a colori, anche nel libro 3D
+• Penna, matita, evidenziatore, gomma e note adesive
+• Forme, timbri e note Cornell; annulla e ripeti
+
+MODALITÀ STUDIO
+• Domande, flashcard ed esami creati dal tuo libro
+• Ripetizione dilazionata e progressi di apprendimento
+• Lettura ad alta voce
+
+EFAI: ASSISTENTE DI STUDIO IA
+• Riassumi una pagina, spiega un passo, fai domande sul tuo libro
+• Mostra da quali pagine viene ogni risposta
+• Facoltativo: il testo viene inviato solo quando chiedi qualcosa a Efai
+
+SCANNER DI DOCUMENTI
+• Scansiona con la fotocamera o dalla galleria e regola gli angoli
+• Formati carta dall'A4 agli scontrini
+• L'OCR trasforma le scansioni in PDF ricercabili
+
+13 LINGUE
+Italiano, inglese, turco, tedesco, francese, spagnolo, portoghese, russo, arabo, cinese, giapponese, coreano e hindi.
+
+PRIVACY
+• Nessun account né registrazione
+• I tuoi libri restano sul tuo dispositivo
+• Solo le autorizzazioni necessarie
+
+Progettato e scritto da Ahmet Efe Erzurum.
+
+WHAT'S NEW (1.8.2)
+• Libri EPUB: come libro 3D o a scorrimento, con dimensione del testo, interlinea, margini, carattere e carta
+• Grafica Lite e Auto: pagine fluide anche sui telefoni meno recenti
+• Animazione di apertura più fluida, più grande su tablet e in orizzontale
+• Copertine più nitide nella libreria
+• Modifica di Word, Excel e PowerPoint migliorata

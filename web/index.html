@@ -1,0 +1,967 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0c10">
+<title>Pagae</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="efg-e" gradientUnits="userSpaceOnUse" x1="9" y1="53" x2="91" y2="53"><stop offset="0" style="stop-color:var(--ef1,#93c5fd)"/><stop offset=".5" style="stop-color:var(--ef2,#3b82f6)"/><stop offset="1" style="stop-color:var(--ef3,#60a5fa)"/></linearGradient>
+    <linearGradient id="efg-r" gradientUnits="userSpaceOnUse" x1="6" y1="30" x2="94" y2="70"><stop offset="0" stop-color="#f8fafc"/><stop offset=".45" stop-color="#8b95a5"/><stop offset=".7" stop-color="#e2e8f0"/><stop offset="1" stop-color="#6b7686"/></linearGradient>
+    <linearGradient id="efg-s" gradientUnits="userSpaceOnUse" x1="30" y1="30" x2="70" y2="72"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#b6c0cf"/></linearGradient>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M7 5v14M19 5l-9 7 9 7z"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M17 5v14M5 5l9 7-9 7z"/></symbol>
+    <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M12 4v13M7 12l5 5 5-5M6 21h12"/></symbol>
+    <symbol id="i-aa" viewBox="0 0 24 24"><path d="M3 18l5-12 5 12M5 14h6M15 18l3.5-8 3.5 8M16.3 15.5h4.4"/></symbol>
+    <symbol id="efai-mark" viewBox="0 0 100 100">
+      <!-- Efai: a silver ring, a blue orbit and a four-point star (drawn after the owner's Efai logo) -->
+      <ellipse cx="50" cy="53" rx="41" ry="12.5" fill="none" stroke="url(#efg-e)" stroke-width="3.2" stroke-linecap="round"/>
+      <g transform="rotate(-33 50 50)"><path fill-rule="evenodd" stroke="none" d="M50 27c24.300 0 44 10.300 44 23s-19.700 23-44 23S6 62.700 6 50s19.700-23 44-23Zm2.500 3.800c-21.800 0-39.500 8.600-39.500 19.200s17.700 19.200 39.500 19.200S92 60.600 92 50s-17.700-19.200-39.500-19.200Z" fill="url(#efg-r)"/></g>
+      <path stroke="none" d="M50 32c1 12.200 4.300 16.300 22 18-17.700 1.700-21 5.800-22 18-1-12.200-4.300-16.300-22-18 17.700-1.700 21-5.800 22-18Z" fill="url(#efg-s)"/>
+    </symbol>
+  </defs>
+</svg>
+<main id="library" class="screen">
+  <header class="bar lib-top">
+    <button id="btn-profile" class="avatar" aria-label="Profile"><span id="av-face" class="av-face"></span></button>
+    <div class="search-pill"><svg class="sp-ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="lib-q" type="search" placeholder="Search your books" aria-label="Search your books" autocomplete="off"><button id="btn-scan" class="pill-btn pill-lbl" aria-label="Scan a document"><svg viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10"/></svg><span>Scan</span></button></div>
+    <div class="bar-btns"><button id="btn-settings" class="icon-btn" aria-label="Settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/><circle cx="12" cy="12" r="6.6"/></svg></button></div>
+  </header>
+  <div class="lib-tools" id="lib-tools">
+    <div class="lib-row2"><div id="lib-chips" class="lib-chips"></div><select id="lib-sort" aria-label="Sort by"><option value="opened">Last opened</option><option value="name">Name</option><option value="added">Date added</option><option value="size">Size</option></select></div>
+  </div>
+  <div id="ws-bar" class="ws-bar hidden" aria-label="Workspace"></div>
+  <section id="lib-sugg" class="lib-sugg hidden" aria-label="Suggestions"></section>
+  <section id="shelf" class="shelf" aria-live="polite"></section>
+  <div class="lib-foot"><button id="foot-support" class="foot-link">Support us</button></div>
+  <div id="ad-slot" class="ad-slot hidden" aria-label="Advertisement"></div>
+  <div id="sel-bar" class="sel-bar hidden" role="toolbar" aria-label="Selected books">
+    <button id="sel-x" class="icon-btn" aria-label="Cancel selection"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span id="sel-n">0 selected</span>
+    <button id="sel-all" class="sbtn">All</button><button id="sel-fav" class="sbtn">Favorite</button><button id="sel-col" class="sbtn">Collect</button><button id="sel-del" class="sbtn danger">Delete</button>
+  </div>
+  <div id="empty" class="empty">
+    <div class="empty-book" aria-hidden="true"></div>
+    <h2>Your shelf is empty</h2>
+    <p>Add a PDF, an EPUB, a comic (CBZ) or a Word, Excel or PowerPoint file, or make a photo album. Everything can be read as an open book with real page turns.</p>
+    <div class="empty-acts"><button id="empty-add" class="btn primary" type="button">Add a file</button><button id="empty-scan" class="btn ghost" type="button">Scan a document</button></div>
+    <button id="empty-trash" class="btn small hidden" type="button"></button>
+  </div>
+  <section id="hub" class="hub hidden" aria-live="polite"></section>
+  <nav id="bnav" class="bnav" role="tablist" aria-label="Main">
+    <button data-t="home" role="tab"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg><span>Home</span></button>
+    <button data-t="library" role="tab" class="on"><svg viewBox="0 0 24 24"><path d="M5 4h4v16H5zM11 4h4v16h-4zM17 5l3 1-3 14-3-1z"/></svg><span>Library</span></button>
+    <button data-t="notes" role="tab"><svg viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M6 3v18M9.5 8h6M9.5 12h6"/></svg><span>Notes</span></button>
+    <button data-t="efai" role="tab"><svg viewBox="0 0 100 100" class="nav-efai"><use href="#efai-mark"/></svg><span>Efai</span></button>
+    <button data-t="study" role="tab"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4-8 4z"/><path d="M8 10v5c2 2 6 2 8 0v-5"/></svg><span>Study</span></button>
+    <button data-t="profile" role="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg><span>Profile</span></button>
+  </nav>
+  <button id="btn-add" class="fab" aria-label="Add a book"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Add file</span></button>
+</main>
+
+<main id="reader" class="screen hidden">
+  <canvas id="gl"></canvas>
+  <header id="top" class="chrome top">
+    <button id="btn-back" class="icon-btn" aria-label="Back to library"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="title"><strong id="book-title">Book</strong><span id="book-sub"></span></div>
+    <button class="icon-btn js-search" aria-label="Search in document"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+    <button id="btn-efai" class="icon-btn efai-btn js-efai" aria-label="Efai - summarize this page"><svg class="efai-ico" viewBox="0 0 100 100"><use href="#efai-mark"/></svg></button>
+    <button class="icon-btn js-study study-top hidden" aria-label="Study mode - take a test"><svg viewBox="0 0 24 24"><path d="M8 4h9a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M9.5 10l1.6 1.6L14.5 8M9.5 16h6"/></svg></button>
+    <button class="icon-btn js-hl" aria-label="Highlights"><svg viewBox="0 0 24 24"><path d="M5 19l4-1 9-9-3-3-9 9z"/><path d="M13.5 6.5l3 3M4 21h16"/></svg><i class="badge hidden"></i></button>
+    <button id="btn-reader-settings" class="icon-btn js-opts" aria-label="Reading options"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+  </header>
+  <footer id="bottom" class="chrome bottom">
+    <button id="btn-prev" class="icon-btn" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <input id="scrub" type="range" min="1" max="1" value="1" aria-label="Go to page">
+    <button id="btn-next" class="icon-btn" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <div id="page-label" class="page-label">1 / 1</div>
+  </footer>
+  <div id="loading" class="loading hidden"><div class="spinner"></div><span>Opening…</span></div>
+</main>
+
+<main id="docview" class="screen hidden">
+  <header class="dv-top">
+    <button id="dv-back" class="icon-btn" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="dv-ttl"><b id="dv-title"></b><span id="dv-sub"></span></div>
+    <button id="dv-find" class="icon-btn" aria-label="Search in document"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+    <button id="dv-efai" class="icon-btn" aria-label="Ask Efai"><svg viewBox="0 0 100 100" style="stroke:none"><use href="#efai-mark"/></svg></button>
+    <button id="dv-more" class="icon-btn" aria-label="More"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="19" r="1.4"/></svg></button>
+  </header>
+  <div id="dv-find-bar" class="dv-find hidden"><input id="dv-q" type="search" placeholder="Find in document" aria-label="Find in document"><span id="dv-n" aria-live="polite"></span><button id="dv-prev" class="icon-btn" aria-label="Previous match"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button><button id="dv-next" class="icon-btn" aria-label="Next match"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><button id="dv-fx" class="icon-btn" aria-label="Close search"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="dv-tabs" class="dv-tabs hidden" role="tablist" aria-label="Sheets"></div>
+  <div id="dv-body" class="dv-body"></div>
+  <button id="dv-selask" class="dv-selask hidden"><svg viewBox="0 0 100 100"><use href="#efai-mark"/></svg><span>Ask Efai</span></button>
+  <div id="dv-present" class="dv-present hidden" role="dialog" aria-label="Presentation"><div class="dv-pslide"></div><span class="dv-pn"></span><button class="dv-px" aria-label="End presentation">✕</button></div>
+</main>
+<main id="nbed" class="screen hidden" aria-label="Notebook">
+  <header class="nb-top">
+    <button id="nb-back" class="icon-btn" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="nb-pages" class="icon-btn" aria-label="Pages"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+    <div class="nb-ttl"><b id="nb-ttl"></b><button id="nb-stat" class="nb-stat" aria-live="polite" data-s="saved">Saved</button></div>
+    <button id="nb-undo" class="icon-btn" aria-label="Undo" disabled><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+    <button id="nb-redo" class="icon-btn" aria-label="Redo" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+    <button id="nb-book" class="icon-btn" aria-label="Open as a 3D book"><svg viewBox="0 0 24 24"><path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5z"/><path d="M12 6v14"/></svg></button>
+    <button id="nb-more" class="icon-btn" aria-label="More"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
+  </header>
+  <div class="nb-main">
+    <aside id="nb-drawer" class="nb-drawer" aria-label="Pages"></aside>
+    <div id="nb-body" class="nb-body"><article id="nb-page" class="nb-page"></article></div>
+  </div>
+  <div id="nb-rec" class="nb-rec hidden" role="status"></div>
+  <div id="nb-tb" class="nb-tb" role="toolbar" aria-label="Formatting">
+    <button data-f="bold" aria-label="Bold"><b>B</b></button><button data-f="italic" aria-label="Italic"><i>I</i></button><button data-f="underline" aria-label="Underline"><u>U</u></button><button data-f="strikeThrough" aria-label="Strikethrough"><s>S</s></button><button data-f="mark" aria-label="Highlight"><mark>H</mark></button>
+    <button data-f="h1" aria-label="Heading">H1</button><button data-f="h2" aria-label="Subheading">H2</button><button data-f="ul" aria-label="Bulleted list">•≡</button><button data-f="todo" aria-label="To-do">☐</button>
+    <button data-f="link" aria-label="Link">🔗</button><button data-f="plink" aria-label="Link to a page">↪</button><button data-f="img" aria-label="Picture">🖼</button><button data-f="rec" aria-label="Voice recording">🎙</button><button data-f="ins" aria-label="Insert a block">＋</button>
+  </div>
+  <div id="nb-pop" class="nb-pop hidden" role="listbox"></div>
+  <input id="nb-file" type="file" hidden>
+  <input id="nb-import" type="file" multiple accept=".md,.markdown,.txt,.pagae-notebook,text/plain,text/markdown,application/x-pagae-notebook,application/zip" hidden>
+</main>
+<section id="dv-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Document options">
+  <div class="sheet-card">
+    <button id="dvm-native" class="opt hidden"><b>Native viewer</b><span>The new native viewer: faster scrolling, search, PDF and CSV export, presentation mode.</span></button>
+    <button id="dvm-pages" class="opt hidden"><b>Pages view</b><span>Pagae pages: the 3D book, the PDF viewer and sharp zoom.</span></button>
+    <button id="dvm-present" class="opt"><b>Present slides</b><span>Full screen, one slide at a time. Tap or swipe to move.</span></button>
+    <button id="dvm-studio" class="opt hidden"><b>Edit document</b><span>Edit this Word, Excel or PowerPoint file for real: formatting, formulas, slides. Saved over this book.</span></button>
+    <button id="dvm-edit" class="opt"><b>Edit text</b><span>Fix words in the document. Edits are kept when you save it as PDF; the original .docx is not changed.</span></button>
+    <button id="dvm-pdf" class="opt"><b>Save as PDF</b><span>A simplified PDF copy in your library. The original stays as it is.</span></button>
+    <button id="dvm-csv" class="opt"><b>Share this sheet as CSV</b><span>Opens in any spreadsheet app.</span></button>
+    <button id="dvm-study" class="opt"><b>Study mode</b><span>Questions and flashcards from this document.</span></button>
+    <button id="dvm-share" class="opt"><b>Share the original file</b></button>
+  </div>
+</section>
+<main id="viewer" class="screen hidden" data-vtheme="paper">
+  <div id="v-scroll"><div id="v-pages"></div></div>
+  <header id="v-top" class="chrome top">
+    <button id="v-back" class="icon-btn js-back" aria-label="Back to library"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="title"><strong id="v-title">PDF</strong><span id="v-sub"></span></div>
+    <button class="icon-btn js-search" aria-label="Search in document"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg></button>
+    <button class="icon-btn efai-btn js-efai" aria-label="Efai - summarize this page"><svg class="efai-ico" viewBox="0 0 100 100"><use href="#efai-mark"/></svg></button>
+    <button class="icon-btn js-draw" aria-label="Draw and annotate"><svg viewBox="0 0 24 24"><path d="M3 17c3-6 5-6 6-3s3 3 5-2 4-4 7-1"/><path d="M4 21h16"/></svg></button>
+    <button class="icon-btn js-study study-top hidden" aria-label="Study mode - take a test"><svg viewBox="0 0 24 24"><path d="M8 4h9a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><path d="M9.5 10l1.6 1.6L14.5 8M9.5 16h6"/></svg></button>
+    <button class="icon-btn js-hl" aria-label="Highlights"><svg viewBox="0 0 24 24"><path d="M5 19l4-1 9-9-3-3-9 9z"/><path d="M13.5 6.5l3 3M4 21h16"/></svg><i class="badge hidden"></i></button>
+    <button class="icon-btn js-opts" aria-label="Reading options"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+  </header>
+  <footer id="v-bottom" class="chrome bottom">
+    <input id="v-scrub" type="range" min="1" max="1" value="1" aria-label="Go to page">
+    <div id="v-label" class="page-label">1 / 1</div>
+  </footer>
+</main>
+
+<button id="zoom-chip" class="zoom-chip hidden" aria-label="Reset zoom">100%</button>
+<div id="hl-bar" class="hl-bar hidden" role="toolbar" aria-label="Highlight">
+  <button class="dot" data-c="yellow" style="--c:#fde047" aria-label="Yellow"></button><button class="dot" data-c="green" style="--c:#86efac" aria-label="Green"></button><button class="dot" data-c="blue" style="--c:#93c5fd" aria-label="Blue"></button><button class="dot" data-c="red" style="--c:#f87171" aria-label="Red"></button>
+  <span class="sep"></span>
+  <button id="hl-ul" class="tool" aria-label="Underline instead of highlight" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 4v7a5 5 0 0 0 10 0V4M5 20h14"/></svg></button>
+  <button id="hl-st" class="tool" aria-label="Strikethrough instead of highlight" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 12h16M16.5 6.8C15.6 5.7 14 5 12 5c-2.5 0-4.2 1.2-4.2 3 0 4 8.4 2.2 8.4 7 0 1.9-1.9 3-4.2 3-2.2 0-3.9-.8-4.8-2.2"/></svg></button>
+  <button id="hl-copy" class="tool" aria-label="Copy text"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg></button>
+  <button id="hl-efai" class="hl-efai" aria-label="Ask Efai about the selection"><svg viewBox="0 0 100 100"><use href="#efai-mark"/></svg></button><button id="hl-tr" class="tool" aria-label="Translate selection"><svg viewBox="0 0 24 24"><path d="M4 5h9M8.5 3v2M6 5c.6 3.2 2.600 5.700 5.500 7M12 5c-.7 3.800-3.200 6.500-7.500 8M13 20l4-9 4 9M14.500 17h5"/></svg></button>
+  <button id="hl-note" class="tool" aria-label="Add to my notes"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></button><button id="hl-card" class="tool" aria-label="Make a quote card"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 10h3v3H8zM13 10h3v3h-3zM8 13c0 2 1 3 3 3M13 13c0 2 1 3 3 3"/></svg></button>
+  <button id="hl-del" class="tool hidden" aria-label="Delete highlight"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button>
+  <button id="hl-x" class="tool" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+<button id="ro-exit" class="ro-exit hidden" aria-label="Hold to leave read-only mode"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>
+
+<div id="read-prog" class="read-prog" aria-hidden="true"><i></i></div>
+<button id="ask-fab" class="ask-fab hidden" aria-label="Ask Efai about this book"><svg viewBox="0 0 100 100"><use href="#efai-mark"/></svg><span>Ask</span></button>
+<button id="rot-btn" class="rot-btn hidden" aria-label="Rotate screen" title="Rotate screen"><svg viewBox="0 0 24 24"><path d="M7 7h9l-2.5-2.5M17 17H8l2.5 2.5M16 7a3 3 0 0 1 3 3v1M8 17a3 3 0 0 1-3-3v-1"/></svg></button>
+<button id="book-pen" class="book-pen hidden" aria-label="Pen: draw and write on the page"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14.5 6.5l3 3"/></svg></button>
+
+<div id="draw-bar" class="draw-bar hidden" role="toolbar" aria-label="Annotation tools">
+  <div class="drow hidden" id="dr-pages"><button id="dr-prev" class="dt" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="dr-pg" class="dr-pg"></span><button id="dr-fx" class="dt" aria-label="Animated pen" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M5 19l2-6 9-9 4 4-9 9z"/><path d="M17 3v3M15.5 4.5h3M5 5v2M4 6h2"/></svg></button><button id="dr-next" class="dt" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div class="drow" id="dr-insert">
+    <button data-t="text" class="dt" aria-label="Text box"><svg viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg></button>
+    <button id="ed-image" class="dt" aria-label="Insert picture"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg></button>
+    <button id="ed-sign" class="dt" aria-label="Add signature"><svg viewBox="0 0 24 24"><path d="M3 17c3 0 4-9 6-9s-1 9 2 9 3-5 5-5 1 3 3 3M3 21h18"/></svg></button>
+    <button id="ed-page" class="dt" aria-label="Pages: add blank page, move, rotate, delete, merge, split"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M12 11v6M9 14h6"/></svg></button>
+    <button id="ed-export" class="dt" aria-label="Export as new PDF"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg></button>
+  </div>
+  <div class="drow" id="dr-tools">
+    <button data-t="hand" class="dt on" aria-label="Move and scroll"><svg viewBox="0 0 24 24"><path d="M8 12V6a1.5 1.5 0 0 1 3 0v5m0-1V4.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-1a5 5 0 0 1-4-2l-3-4.5a1.5 1.5 0 0 1 2.4-1.8L8 14"/></svg></button>
+    <button data-t="pen" class="dt" aria-label="Pen"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14.5 6.5l3 3"/></svg></button>
+    <button data-t="pencil" class="dt" aria-label="Pencil"><svg viewBox="0 0 24 24"><path d="M5 19l1.5-4.5L16 5a2 2 0 0 1 3 3l-9.5 9.5z"/><path d="M4 21h6"/></svg></button>
+    <button data-t="hi" class="dt" aria-label="Highlighter pen"><svg viewBox="0 0 24 24"><path d="M9 14l6-8 4 3-6 8z"/><path d="M9 14l-1 4 4-1M4 21h9"/></svg></button>
+    <button data-t="eraser" class="dt" aria-label="Eraser"><svg viewBox="0 0 24 24"><path d="M8 19L4 15l9-10 7 7-7 7z"/><path d="M7 12l7 7M12 19h8"/></svg></button>
+    <button data-t="sel" class="dt" aria-label="Select, move and resize"><svg viewBox="0 0 24 24"><path d="M5 4l6 15 2.3-6.2L19.5 10.5z"/><path d="M14 14l5 5"/></svg></button>
+    <button data-t="note" class="dt" aria-label="Sticky note"><svg viewBox="0 0 24 24"><path d="M5 4h14v11l-5 5H5z"/><path d="M14 20v-5h5M8 9h8M8 13h4"/></svg></button>
+    <span class="sep"></span>
+    <button id="dr-undo" class="dt" aria-label="Undo"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12"/></svg></button>
+    <button id="dr-redo" class="dt" aria-label="Redo"><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5"/><path d="M20 12H10a6 6 0 0 0 0 12"/></svg></button>
+    <button id="dr-done" class="dt done" aria-label="Done"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>
+  </div>
+  <div class="drow" id="dr-shapes">
+    <button data-t="rect" class="dt" aria-label="Rectangle"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg></button>
+    <button data-t="ellipse" class="dt" aria-label="Circle"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="8" ry="6.5"/></svg></button>
+    <button data-t="line" class="dt" aria-label="Line"><svg viewBox="0 0 24 24"><path d="M5 19L19 5"/></svg></button>
+    <button data-t="arrow" class="dt" aria-label="Arrow"><svg viewBox="0 0 24 24"><path d="M5 19L19 5M10 5h9v9"/></svg></button>
+    <button id="dr-tpl" class="dt" aria-label="Ready-made shapes and layouts"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8 6.8 19.6l1-5.8L3.5 9.7l5.9-.9z"/></svg></button>
+    <button id="dr-auto" class="dt" aria-label="Auto shape: clean up rough lines" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 16c3-9 7-11 16-6M17 4l3 2-2 3"/><path d="M5 20h4M12 20h2"/></svg></button>
+    <button id="dr-dash" class="dt" aria-label="Dashed line" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 12h3M10.5 12h3M18 12h3"/></svg></button>
+    <span class="sep"></span>
+    <div class="wseg" id="dr-w"><button data-w="2">S</button><button data-w="4" class="on">M</button><button data-w="8">L</button></div>
+  </div>
+  <div class="drow" id="dr-colors"></div>
+</div>
+
+<section id="note-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Note">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2 id="nt-title">Note</h2><button id="nt-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <textarea id="nt-text" class="nt-text" rows="5" maxlength="2000" placeholder="Write a note for this spot" aria-label="Note text"></textarea>
+    <div id="nt-colors" class="nt-colors"></div>
+    <div class="nt-actions"><button id="nt-del" class="btn ghost">Delete</button><button id="nt-save" class="btn primary" style="margin-top:10px">Save</button></div>
+  </div>
+</section>
+
+<section id="an-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Annotations">
+  <div class="sheet-card tall">
+    <div class="sheet-head"><h2>Annotations</h2><button id="an-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <input id="an-q" class="an-q" type="search" placeholder="Search your notes and highlights" aria-label="Search annotations" autocomplete="off">
+    <div id="an-types" class="an-chips"></div>
+    <div id="an-cols" class="an-cols"></div>
+    <div class="an-bar"><label>Group by <select id="an-group"><option value="page">Page</option><option value="color">Colour</option><option value="date">Date</option></select></label><span id="an-count" class="note"></span></div>
+    <div id="an-list" class="hl-list"></div>
+    <p id="an-empty" class="note"></p>
+    <div class="an-actions">
+      <button id="an-native" class="btn ghost hidden" title="Your highlights and notes on the new native screen.">Native annotations (preview)</button>
+      <button id="an-sum" class="btn ghost">Summarize highlights</button>
+      <button id="an-md" class="btn ghost">Share as notes (text)</button>
+      <button id="an-json" class="btn ghost">Export backup (JSON)</button>
+      <button id="an-imp" class="btn ghost">Import backup</button>
+    </div>
+    <div id="an-sumbox" class="an-sum hidden"></div>
+    <input id="an-file" type="file" accept="application/json,.json" class="hidden">
+  </div>
+</section>
+
+<section id="lib-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Book options">
+  <div class="sheet-card"><div class="sheet-head"><h2 id="ls-title">Book</h2><button id="ls-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="ls-body"></div></div>
+</section>
+
+<section id="pw-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Password">
+  <div class="sheet-card"><div class="sheet-head"><h2>Password needed</h2></div>
+    <p id="pw-note" class="note" style="margin-top:0">This PDF is protected. Pagae does not store the password; you will be asked each time you open it.</p>
+    <form id="pw-form" class="sr-form"><input id="pw-in" type="password" placeholder="Password" autocomplete="off" aria-label="PDF password"><button type="submit" class="btn small">Open</button></form>
+    <button id="pw-cancel" class="btn ghost">Cancel</button></div>
+</section>
+
+<section id="chat-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Ask Efai">
+  <div class="sheet-card chat-card">
+    <div class="sheet-head"><div class="efai-title"><span class="spark"><svg viewBox="0 0 100 100"><use href="#efai-mark"/></svg></span><div><h2>Ask Efai</h2><p id="ch-sub">About this book</p></div></div><div class="ch-head-btns"><button id="ch-clear" class="icon-btn" aria-label="Clear conversation"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button><button id="ch-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
+    <div id="ch-msgs" class="ch-msgs" aria-live="polite"></div>
+    <div id="ch-ctx" class="ch-ctx" role="radiogroup" aria-label="What Efai looks at"></div>
+    <div id="ch-chap" class="ch-chap hidden" role="listbox" aria-label="Chapters"></div>
+    <div id="ch-range" class="ch-range hidden"><input id="ch-rin" type="text" inputmode="numeric" placeholder="e.g. 12-18" aria-label="Pages"><button id="ch-rgo" class="btn small" type="button">Use pages</button></div>
+    <div id="ch-tabs" class="ch-tabs" role="tablist"></div>
+    <div id="ch-quick" class="ch-quick"></div>
+    <form id="ch-form" class="ch-form"><textarea id="ch-in" rows="1" maxlength="600" placeholder="Ask about this book…" aria-label="Your question"></textarea><button id="ch-send" class="btn small" type="submit">Send</button></form>
+    <p id="ch-note" class="note"></p>
+    <button id="ch-native" class="btn ghost small hidden" type="button" title="Ask about the open book on the new native screen.">Native Efai (preview)</button>
+  </div>
+</section>
+
+<section id="study-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Study mode">
+  <div class="sheet-card study-card tall">
+    <div class="sheet-head"><div><h2 id="sd-title">Study mode</h2><p id="sd-sub" class="note" style="margin:0"></p></div><button id="sd-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="sd-body" class="sd-body"></div>
+  </div>
+</section>
+
+<section id="tr-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Translate">
+  <div class="sheet-card study-card tall">
+    <div class="sheet-head"><h2>Translate</h2><button id="tr-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="seg two" id="tr-tabs"><button data-k="text">Selection</button><button data-k="page">This page</button></div>
+    <div class="tr-ctl"><label>To <select id="tr-lang" aria-label="Target language"></select></label><div class="seg two" id="tr-model"><button data-v="openai/gpt-oss-20b">Fast</button><button data-v="openai/gpt-oss-120b">Best</button></div></div>
+    <div id="tr-pager" class="tr-pager hidden"><button id="tr-prev" class="icon-btn" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><b id="tr-page"></b><button id="tr-next" class="icon-btn" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <p id="tr-status" class="note"></p>
+    <div id="tr-out" class="tr-out"></div>
+    <div class="sd-row"><button id="tr-copy" class="btn ghost">Copy</button><button id="tr-share" class="btn ghost">Share</button></div>
+    <button id="tr-redo" class="btn ghost">Translate again</button>
+  </div>
+</section>
+
+<section id="ocr-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Text recognition">
+  <div class="sheet-card study-card">
+    <div class="sheet-head"><h2 id="oc-title">Text recognition (OCR)</h2><button id="oc-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p id="oc-info" class="note"></p>
+    <div class="tr-ctl"><label><select id="oc-lang" aria-label="Language of the text"></select></label></div>
+    <div class="sd-row"><button id="oc-page" class="btn ghost"></button><button id="oc-all" class="btn primary" style="margin-top:10px"></button></div>
+    <div id="oc-prog" class="sd-gen hidden"><div class="bar-prog"><i id="oc-bar" style="width:3%"></i></div><p id="oc-msg" class="note"></p></div>
+    <button id="oc-stop" class="btn ghost hidden"></button><button id="oc-clear" class="btn ghost hidden"></button>
+  </div>
+</section>
+
+<section id="pt-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="PDF tools">
+  <div class="sheet-card study-card">
+    <div class="sheet-head"><div><h2 id="pt-title">PDF tools</h2><p id="pt-sub" class="note" style="margin:0"></p></div><button id="pt-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <button id="pt-native" class="btn ghost small hidden" type="button" title="The PDF tools on the new native screen.">Native PDF tools (preview)</button>
+    <div class="seg six" id="pt-tabs"></div>
+    <label id="pt-lab" class="note" for="pt-in" style="margin-top:14px"></label>
+    <input id="pt-in" class="pt-in" type="text" inputmode="text" autocomplete="off" maxlength="80">
+    <p id="pt-hint" class="note"></p>
+    <div id="pt-x" class="hidden"></div>
+    <input id="pt-file" type="file" accept="application/pdf,.pdf" class="hidden">
+    <button id="pt-go" class="btn primary"></button>
+    <p id="pt-msg" class="note"></p><p id="pt-note" class="note"></p>
+  </div>
+</section>
+
+<section id="di-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Document analysis">
+  <div class="sheet-card study-card tall">
+    <div class="sheet-head"><h2 id="di-title">Document analysis</h2><button id="di-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="di-body"></div>
+  </div>
+</section>
+
+<section id="cm-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Concept map">
+  <div class="sheet-card study-card">
+    <div class="sheet-head"><h2 id="cm-title">Concept map</h2><button id="cm-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="cm-wait" class="sd-prep"><div class="spinner"></div><p id="cm-note"></p></div>
+    <div id="cm-view" class="hidden"><canvas id="cm-canvas" width="1080" height="1350" class="qc-canvas" style="touch-action:pan-y"></canvas><div id="cm-tools" class="cm-tools hidden"></div><button id="cm-edit" class="btn ghost" style="margin-top:12px">Edit</button><div class="seg" id="cm-styles"></div><button id="cm-share" class="btn primary">Share</button></div>
+  </div>
+</section>
+
+<button id="back-pill" class="back-pill hidden" aria-label="Back to the page you left"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span></span></button>
+
+<section id="cp-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Compare PDFs"><div class="sheet-card study-card" id="cp-body"></div></section>
+
+<section id="sc-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Scanner"><div class="sheet-card study-card sc-card" id="sc-body"></div></section>
+
+<section id="qc-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Quote card">
+  <div class="sheet-card study-card">
+    <div class="sheet-head"><h2 id="qc-title">Quote card</h2><button id="qc-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <canvas id="qc-canvas" width="1080" height="1350" class="qc-canvas"></canvas>
+    <div class="seg" id="qc-styles"></div>
+    <button id="qc-share" class="btn primary">Share</button>
+  </div>
+</section>
+
+<section id="rf" class="hidden" role="dialog" aria-modal="true" aria-label="Reading mode">
+  <div id="rf-bars">
+    <header class="rf-top">
+      <button id="rf-close" class="icon-btn" aria-label="Back to the PDF"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="rf-title"><b>Reading mode</b><span id="rf-page">&nbsp;</span></div>
+      <button id="rf-open-set" class="icon-btn" aria-label="Text and voice settings"><svg viewBox="0 0 24 24"><use href="#i-aa"/></svg></button>
+    </header>
+    <footer class="rf-bot">
+      <input id="rf-scrub" type="range" min="0" max="1000" step="1" value="0" aria-label="Position in the text">
+      <div class="rf-ctl">
+        <button id="rf-prev" class="icon-btn" aria-label="Previous paragraph"><svg viewBox="0 0 24 24"><use href="#i-prev"/></svg></button>
+        <button id="rf-play" class="icon-btn big" aria-label="Read aloud"><svg viewBox="0 0 24 24"><use href="#i-play"/></svg></button>
+        <button id="rf-next" class="icon-btn" aria-label="Next paragraph"><svg viewBox="0 0 24 24"><use href="#i-next"/></svg></button>
+        <button id="rf-auto" class="icon-btn" aria-label="Auto-scroll" aria-pressed="false"><svg viewBox="0 0 24 24"><use href="#i-scroll"/></svg></button>
+      </div>
+    </footer>
+  </div>
+  <div id="rf-body" class="rf-body"><article id="rf-art" class="rf-art"></article></div>
+  <div class="rf-thin"><i id="rf-fill"></i></div>
+  <div id="rf-load" class="rf-load hidden"><div class="spinner"></div><p id="rf-load-t">Preparing the text…</p><div class="bar-prog"><i id="rf-load-b"></i></div></div>
+</section>
+
+<section id="rf-set" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Reading settings">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2>Reading settings</h2><button id="rf-set-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <h3>Text</h3>
+    <div class="seg four" id="rf-font"><button data-v="serif">Serif</button><button data-v="sans">Sans</button><button data-v="readable">Readable</button><button data-v="mono">Mono</button></div>
+    <label class="row rng"><span>Size</span><input id="rf-size" type="range" min="14" max="36" step="1"><b id="rf-size-v"></b></label>
+    <label class="row rng"><span>Line spacing</span><input id="rf-lh" type="range" min="1.2" max="2.4" step="0.05"><b id="rf-lh-v"></b></label>
+    <label class="row rng"><span>Paragraph spacing</span><input id="rf-ps" type="range" min="0" max="2" step="0.1"><b id="rf-ps-v"></b></label>
+    <label class="row rng"><span>Text width</span><input id="rf-width" type="range" min="28" max="80" step="2"><b id="rf-width-v"></b></label>
+    <div class="seg two" id="rf-align"><button data-v="left">Left aligned</button><button data-v="justify">Justified</button></div>
+    <h3>Colours</h3>
+    <div class="seg five" id="rf-themes"><button data-v="light">Light</button><button data-v="sepia">Sepia</button><button data-v="dark">Dark</button><button data-v="black">Black</button><button data-v="custom">Custom</button></div>
+    <div id="rf-custom" class="rf-custom hidden"><label>Background <input id="rf-bg" type="color"></label><label>Text <input id="rf-fg" type="color"></label></div>
+    <h3>Auto-scroll</h3>
+    <label class="row rng"><span>Speed</span><input id="rf-speed" type="range" min="10" max="200" step="5"><b id="rf-speed-v"></b></label>
+    <p class="note">Start it with the arrow button at the bottom. Touching the screen pauses it.</p>
+    <h3>Read aloud</h3>
+    <label class="field"><span>Voice</span><select id="rf-voice"><option value="">Automatic (by the language of the text)</option></select></label>
+    <p id="rf-voice-note" class="note"></p>
+    <label class="row rng"><span>Speed</span><input id="rf-rate" type="range" min="0.5" max="2" step="0.1"><b id="rf-rate-v"></b></label>
+    <label class="row rng"><span>Pitch</span><input id="rf-pitch" type="range" min="0.6" max="1.6" step="0.1"><b id="rf-pitch-v"></b></label>
+    <label class="row switch"><div><strong>Follow the voice</strong><p>Scroll to the paragraph that is being read.</p></div><input id="rf-follow" type="checkbox"></label>
+    <button id="rf-test" class="btn ghost">Test the voice</button>
+    <button id="rf-reset" class="btn ghost">Reset to defaults</button>
+    <p class="note">While reading aloud, tap a paragraph to move the voice there. The screen must stay on for speech to continue.</p>
+  </div>
+</section>
+
+<div id="fc-hud" class="fc-hud hidden" role="button" tabindex="0" aria-label="Focus timer. Tap for options.">
+  <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" class="trk"/><circle id="fc-arc" cx="20" cy="20" r="16" class="val" pathLength="100" style="stroke-dasharray:100 100"/></svg>
+  <div><b id="fc-time">25:00</b><span id="fc-lab">Focus</span></div>
+</div>
+
+<section id="fc-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Focus mode">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2 id="fc-title">Focus mode</h2><button id="fc-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p id="fc-text" class="note" style="margin-top:0"></p>
+    <div id="fc-chips" class="sr-opts hidden"></div>
+    <div id="fc-actions" class="fc-actions"></div>
+  </div>
+</section>
+
+<section id="st-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Reading statistics">
+  <div class="sheet-card st-card">
+    <div class="sheet-head"><h2>Reading statistics</h2><button id="st-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="seg" id="st-tabs"><button data-t="over">Overview</button><button data-t="book">This book</button><button data-t="set">Settings</button></div>
+    <div id="st-body" class="st-body"></div>
+    <p class="note">Only on this phone. Time counts while you read, never just because a page is open.</p>
+  </div>
+</section>
+
+<section id="mode-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="How do you want to read?">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2>How do you want to read?</h2><button id="mode-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p id="mode-title" class="note" style="margin-top:0"></p>
+    <div class="modes">
+      <button class="mode wide hidden" id="mode-edit" data-m="edit"><b>Edit</b><span>Change the text, cells or slides and save over this file.</span></button>
+      <button class="mode" data-m="book"><img src="img/mode-book.jpg" alt="Preview of the book view: an open book with two pages and a page curl" loading="lazy"><b>Book</b><span>An open book with real page turns, shadows and sound.</span></button>
+      <button class="mode" data-m="viewer"><img src="img/mode-viewer.jpg" alt="Preview of the PDF viewer: pages in a scrolling column on a black background with white text" loading="lazy"><b>PDF viewer</b><span>Smooth scrolling, pinch zoom, a night theme and highlights.</span></button>
+    </div>
+    <label class="row switch"><div><strong>Remember my choice</strong><p>You can change this later in Settings.</p></div><input id="mode-remember" type="checkbox"></label>
+  </div>
+</section>
+
+<section id="qs-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Reading settings">
+  <div class="sheet-card qs-card">
+    <div class="sheet-head"><h2>Reading settings</h2><button id="qs-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="seg two qs-scope" id="qs-scope" role="radiogroup" aria-label="Apply settings to"><button data-s="global" role="radio">All documents</button><button data-s="doc" role="radio">Only this document</button></div>
+    <h3 class="qs-h">Quick actions</h3>
+    <div class="qs-tiles" id="qs-tiles">
+      <button data-q="full" class="qs-t vonly"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Full screen</span></button>
+      <button data-q="mode" class="qs-t pdfonly"><svg viewBox="0 0 24 24"><path d="M3 6c3-1 6-1 9 1 3-2 6-2 9-1v13c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 7v13"/></svg><span id="qs-mode-t">Book view</span></button>
+      <button data-q="search" class="qs-t"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span>Search</span></button>
+      <button data-q="nav" class="qs-t"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></svg><span>Contents</span></button>
+      <button data-q="reflow" class="qs-t pdfonly"><svg viewBox="0 0 24 24"><path d="M5 5h14M5 10h14M5 15h10M5 20h7"/></svg><span>Reading mode</span></button>
+      <button data-q="export" class="qs-t"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Save</span></button>
+      <button data-q="share" class="qs-t"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.9l7.6-3.8M8.2 13.1l7.6 3.8"/></svg><span>Share</span></button>
+      <button data-q="print" class="qs-t pdfonly"><svg viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><path d="M7 14h10v7H7z"/></svg><span>Print</span></button>
+      <button data-q="closebook" class="qs-t bonly"><svg viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M6 3v18M10 8h5"/></svg><span>Close the book</span></button>
+      <button data-q="rotate" class="qs-t vonly"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg><span>Rotate</span></button>
+    </div>
+    <h3 class="qs-h">Appearance</h3>
+    <div class="qs-papers" id="qs-papers" role="radiogroup" aria-label="Paper colour"></div>
+    <label class="qs-range"><span>Brightness</span><input id="qs-bright" type="range" min="40" max="100" step="1" aria-label="Brightness"><b id="qs-bv"></b></label>
+    <div class="vonly-b">
+      <p class="qs-lab">Pages</p>
+      <div class="seg" id="qs-layout"><button data-l="cont">Continuous</button><button data-l="one">One page</button><button data-l="two">Two pages</button></div>
+      <p class="qs-lab">Fit</p>
+      <div class="seg" id="qs-fit"><button data-f="width">Fit width</button><button data-f="page">Fit page</button><button data-f="actual">Real size</button></div>
+    </div>
+    <h3 class="qs-h">Navigation</h3>
+    <label class="row switch"><div><strong>Keep screen on</strong></div><input id="qs-awake" type="checkbox"></label>
+    <label class="row switch"><div><strong>Turn pages with volume keys</strong></div><input id="qs-vol" type="checkbox"></label>
+    <label class="row switch bonly-b"><div><strong>Page-turn sound</strong></div><input id="qs-sound" type="checkbox"></label>
+    <div class="bonly-b"><p class="qs-lab">Graphics quality</p>
+      <div class="seg seg-wrap" id="qs-q"><button data-q="auto">Auto</button><button data-q="low">Battery saver</button><button data-q="normal">Balanced</button><button data-q="high">High</button><button data-q="ultra">Ultra</button><button data-q="lite">Lite</button></div>
+      <p class="note" id="qs-qnote" style="white-space:pre-line"></p></div>
+    <label class="row switch bonly-b"><div><strong>Book cover</strong><p>The book opens from its cover and closes at the first and last page.</p></div><input id="qs-cover" type="checkbox"></label>
+    <label class="row switch bonly-b"><div><strong>Table reflection</strong></div><input id="qs-refl" type="checkbox"></label>
+    <label class="row switch bonly-b"><div><strong>Light follows the phone</strong><p>Tilt the phone to move the shine on the cover.</p></div><input id="qs-tilt" type="checkbox"></label>
+    <label class="row switch bonly-b"><div><strong>Light shafts</strong><p>Golden beams of lamplight and dust in the air. Needs the light that follows the phone.</p></div><input id="qs-shafts" type="checkbox"></label>
+    <div class="bonly-b qs-bright" id="qs-shaft-row"><span class="qs-lab" style="margin:0">Strength</span><input id="qs-shaftk" type="range" min="10" max="150" step="5" aria-label="Light shafts strength"><span id="qs-shaftv">50%</span></div>
+    <div class="bonly-b"><p class="qs-lab">Cover material</p>
+      <div class="seg" id="qs-mat"><button data-m="leather">Leather</button><button data-m="matte">Matte</button><button data-m="gloss">Glossy</button></div>
+      <div class="qs-bright"><span class="qs-lab" style="margin:0">Shine</span><input id="qs-shine" type="range" min="0" max="150" step="5" aria-label="Shine"><span id="qs-shv">100%</span></div></div>
+    <div class="vonly-b"><p class="qs-lab">Double-tap a page</p>
+      <div class="seg" id="qs-dbl"><button data-d="full">Full screen</button><button data-d="zoom">Zoom</button><button data-d="off">Nothing</button></div></div>
+    <h3 class="qs-h">Advanced</h3>
+    <button id="qs-paper" class="opt"><b>Paper &amp; page look</b><span>Text colour, texture, page-turn feel.</span></button>
+    <button id="qs-view" class="opt vonly-b"><b>View &amp; zoom</b><span>Custom zoom, cover page with two pages.</span></button>
+    <button id="qs-all" class="opt"><b>All tools &amp; options</b><span>PDF tools, OCR, study, translate, focus mode and more.</span></button>
+  </div>
+</section>
+<section id="aic-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Efai uses the cloud">
+  <div class="sheet-card">
+    <div class="sheet-head"><div class="efai-title"><span class="spark"><svg viewBox="0 0 100 100"><use href="#efai-mark"/></svg></span><div><h2>Before Efai answers</h2></div></div></div>
+    <p>Efai's written answers come from an AI service in the cloud. To answer, Pagae sends only what the question needs:</p>
+    <ul class="aic-list"><li>the text you selected, the page you are on, or the few passages that match your question (never the whole book)</li><li>a picture of the page, only when you ask Efai to look at an image or chart</li><li>an anonymous random number for this installation, used to share the daily free allowance fairly</li></ul>
+    <p class="note">Your files, notes and library stay on this phone. Nothing is sent in the background, and no account is needed. <span id="aic-prov">Provider: Groq (through Pagae's own server, which does not store your text).</span></p>
+    <div style="display:flex;gap:10px;margin-top:14px"><button id="aic-no" class="btn ghost" style="flex:1">Keep it on the phone</button><button id="aic-yes" class="btn primary" style="flex:1">Allow</button></div>
+    <p class="note">You can change this any time in Settings → Efai.</p>
+  </div>
+</section>
+<section id="md-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Choose books">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2>Ask several books</h2><button id="md-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="note">Choose up to 5 PDFs. Efai finds the passages that match your question in each one and answers with book and page references.</p>
+    <div id="md-list" class="md-list"></div>
+    <button id="md-ok" class="btn primary" style="width:100%;margin-top:12px">Use these books</button>
+  </div>
+</section>
+<section id="rep-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Report an answer">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2>Report this answer</h2><button id="rep-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="note">Tell us what is wrong. The reason and the first part of Efai's answer are sent to the developer; your document and your question are not.</p>
+    <div id="rep-list" class="rep-list"><button data-r="wrong">It is wrong or made up</button><button data-r="harmful">It is harmful or dangerous</button><button data-r="offensive">It is offensive or inappropriate</button><button data-r="other">Something else</button></div>
+  </div>
+</section>
+<section id="diag-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Graphics diagnostics">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2>Graphics diagnostics</h2><button id="diag-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="note">For troubleshooting. Open a book in book view and turn a few pages first, then copy this and send it to the developer.</p>
+    <div id="diag-body" class="dg"></div>
+    <div class="nt-actions"><button id="diag-refresh" class="btn ghost" style="margin-top:0">Refresh</button><button id="diag-copy" class="btn" style="margin-top:0">Copy</button></div>
+  </div>
+</section>
+<section id="ep-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Text &amp; page">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2>Text &amp; page</h2><button id="ep-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <h3>Text size</h3>
+    <div class="seg" id="ep-size"><button data-d="-1" aria-label="Smaller text">A−</button><button id="ep-size-v" disabled>100%</button><button data-d="1" aria-label="Larger text">A+</button></div>
+    <h3>Line spacing</h3>
+    <div class="seg" id="ep-lh"><button data-v="1.3">Tight</button><button data-v="1.5">Normal</button><button data-v="1.75">Airy</button></div>
+    <h3>Margins</h3>
+    <div class="seg" id="ep-margin"><button data-v="0.6">Narrow</button><button data-v="1">Normal</button><button data-v="1.4">Wide</button></div>
+    <h3>Font</h3>
+    <div class="seg two" id="ep-font"><button data-v="serif">Serif</button><button data-v="sans">Sans</button></div>
+    <h3>Paper</h3>
+    <div class="seg" id="ep-theme"><button data-v="paper">Paper</button><button data-v="sepia">Sepia</button><button data-v="night">Night</button></div>
+    <p class="note">The pages are set again for the new look. Highlights belong to the look they were made in.</p>
+  </div>
+</section>
+<section id="opts-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Reading options">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2>Reading options</h2><button id="opts-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <button id="o-more" class="opt opt-set"><b>All settings</b><span>Screen, appearance, page sounds, Efai, privacy and backup.</span></button>
+    <button id="o-switch" class="opt"><b id="o-switch-t">Switch to PDF viewer</b><span id="o-switch-d">Scroll, zoom, night theme and highlights.</span></button>
+    <button id="o-epub" class="opt hidden"><b>Text &amp; page</b><span>Text size, line spacing, margins, font and paper for this EPUB book. Your place is kept.</span></button>
+    <button id="o-ostudio" class="opt hidden"><b>Edit document</b><span>Edit this Word, Excel or PowerPoint file for real: formatting, formulas, slides. Saved over this book.</span></button>
+    <button id="o-oedit" class="opt hidden"><b>Correct text</b><span>Correct words in this Word, PowerPoint or Excel file. Saved as a new copy; the original stays as it is.</span></button>
+    <button id="o-odoc" class="opt hidden"><b>Document view</b><span>The simple view: slide show, sheet tabs and CSV export.</span></button>
+    <button id="o-readonly" class="opt"><b>Read-only mode</b><span>Hides everything except the page. You can only change pages. Hold the lock icon to leave.</span></button>
+    <button id="o-view" class="opt vonly"><b>View &amp; zoom</b><span>Fit to width or page, real size, one page or two pages, and full screen.</span></button>
+    <button id="o-paper" class="opt"><b>Paper &amp; page look</b><span>Eight paper colours including Night Black and OLED Black, text colour, brightness, texture and page-turn feel.</span></button>
+    <button id="o-nav" class="opt"><b>Contents, pages &amp; bookmarks</b><span>Table of contents, page thumbnails, your bookmarks and jump to a page.</span></button>
+    <button id="o-reflow" class="opt hidden"><b>Reading mode</b><span id="o-reflow-d"></span></button>
+    <button id="o-nview" class="opt hidden"><b>Native viewer (preview)</b><span>Continuous, single or two pages, sharp zoom, contents, thumbnails and search.</span></button>
+    <button id="o-wrapped" class="opt"><b>Reading summary card</b><span>Your last 7 days of reading as a picture you can share.</span></button>
+    <button id="o-sign" class="opt"><b>Sign this PDF</b><span>Draw your signature once, place it on any page. Saved as a new book.</span></button>
+    <button id="o-compare" class="opt"><b>Compare with another PDF</b><span>See what is new and what is missing between two versions.</span></button>
+    <button id="o-cmap" class="opt"><b>Concept map</b><span>The main ideas of this book and how they connect. Tap an idea to find it.</span></button>
+    <button id="o-analyse" class="opt"><b>Document analysis</b><span>Type, language, reading time, structure, key terms and problems.</span></button>
+    <button id="o-pdftools" class="opt"><b>PDF tools</b><span>Extract, delete, split, merge, insert, redact, clean, fill forms and more. Saved as a new book.</span></button>
+    <button id="o-ocr" class="opt"><b>Text recognition (OCR)</b><span>Make scanned pages searchable and usable by Efai, study mode and translation.</span></button>
+    <button id="o-translate" class="opt"><b>Translate this page</b><span>AI translation into 14 languages, shown side by side with the original.</span></button>
+    <button id="o-study" class="opt"><b>Study mode</b><span>Quiz, flashcards and exams made from this PDF, with spaced repetition.</span></button>
+    <button id="o-focus" class="opt"><b>Focus mode</b><span>Full-screen reading with a timer and break reminders.</span></button>
+    <button id="o-stats" class="opt"><b>Reading statistics</b><span>Time, streak, goals and a heatmap of the pages you read.</span></button>
+    <button id="o-rotate" class="opt"><b>Rotate pages</b><span id="o-rot-d">Turn the whole document by 90°. Highlighting is paused while rotated.</span></button>
+    <button id="s-nbook" class="opt hidden"><b>Native 3D book (preview)</b><span>Opens this book in the new reader written in Kotlin: the closing cover, page turning, zoom, search, reading aloud and your highlights. Hold a word to select text and highlight it (Android 15+). Needs the native PDF engine.</span></button>
+    <button id="o-display" class="opt"><b>Screen &amp; controls</b><span>Full screen, keep screen on, volume-key page turns and the camera margin. In Settings.</span></button>
+    <button id="o-a11y" class="opt"><b>Accessibility &amp; help</b><span>Reduce motion, large text, high contrast, the tour and the default PDF app. In Settings.</span></button>
+    <p id="o-hint" class="note"></p>
+  </div>
+</section>
+
+<section id="search-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Search">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2>Search</h2><button id="sr-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <form id="sr-form" class="sr-form"><input id="sr-q" type="search" enterkeyhint="search" placeholder="Search this document" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search text"><button type="submit" class="btn small">Search</button></form>
+    <div class="sr-opts"><button id="sr-cs" class="chip" aria-pressed="false">Aa · Match case</button><button id="sr-word" class="chip" aria-pressed="false">Whole word</button></div>
+    <p id="sr-status" class="note"></p>
+    <div id="sr-hist" class="sr-hist"></div>
+    <div id="sr-list" class="sr-list"></div>
+  </div>
+</section>
+
+<div id="find-bar" class="find-bar hidden" role="toolbar" aria-label="Search results">
+  <button id="fb-prev" class="tool" aria-label="Previous result"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+  <button id="fb-count" class="fb-count" aria-label="Show all results">0 / 0</button>
+  <button id="fb-next" class="tool" aria-label="Next result"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+  <button id="fb-x" class="tool" aria-label="Clear search"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</div>
+
+<section id="nav-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Contents and pages">
+  <div class="sheet-card tall">
+    <div class="sheet-head"><h2>Navigate</h2><button id="nv-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <form id="nv-jump" class="sr-form"><input id="nv-page" type="number" inputmode="numeric" min="1" placeholder="Go to page" aria-label="Page number"><button type="submit" class="btn small">Go</button></form>
+    <div class="seg" id="nv-tabs"><button data-t="toc" class="on">Contents</button><button data-t="pages">Pages</button><button data-t="bm">Bookmarks</button></div>
+    <div id="nv-toc" class="nv-pane"></div>
+    <div id="nv-pages" class="nv-pane thumbs hidden"></div>
+    <div id="nv-bm" class="nv-pane hidden"><button id="nv-addbm" class="btn primary" style="margin-top:12px">Bookmark this page</button><div id="nv-bmlist" class="hl-list"></div></div>
+  </div>
+</section>
+
+<section id="hl-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Highlights">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2>Highlights</h2><button id="hl-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="hl-list" class="hl-list"></div>
+    <p id="hl-empty" class="note"></p>
+  </div>
+</section>
+
+<section id="def-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Default PDF app">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2>Make Pagae your PDF app?</h2><button id="def-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="note">Then every PDF you tap in Files, WhatsApp, Gmail or the browser opens here, with night mode, highlights and Study mode.</p>
+    <ol class="def-steps"><li>Tap Open settings and choose Pagae for PDF files.</li><li>If your phone does not list it, open any PDF from Files, pick Pagae and tap Always.</li></ol>
+    <div class="def-btns"><button id="def-go" class="btn">Open settings</button><button id="def-later" class="btn ghost">Not now</button></div>
+  </div>
+</section>
+<section id="view-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="View and zoom">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2>View &amp; zoom</h2><button id="vw-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <h3>Pages</h3>
+    <div class="seg" id="vw-layout" role="group" aria-label="Page layout"><button data-l="cont">Continuous</button><button data-l="single">One page</button><button data-l="two">Two pages</button></div>
+    <label class="row switch"><div><strong>Cover on its own</strong><p>In two-page view, the first page sits alone like a book cover.</p></div><input id="vw-cover" type="checkbox"></label>
+    <h3>Zoom</h3>
+    <div class="seg" id="vw-fit" role="group" aria-label="Fit"><button data-f="width">Fit width</button><button data-f="page">Fit page</button><button data-f="actual">Real size</button></div>
+    <div class="row"><input id="vw-zoom" type="range" min="25" max="400" step="5" value="100" aria-label="Zoom percent"><output id="vw-pct" for="vw-zoom">100%</output></div>
+    <button id="vw-full" class="btn">Full screen reading</button>
+    <p class="note">Tip: double-tap a page to enter or leave full screen. Pinch to zoom.</p>
+  </div>
+</section>
+<div id="tx-bar" class="tx-bar hidden" role="toolbar" aria-label="Text and picture options"></div>
+<section id="sig-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Signature">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2>Signature</h2><button id="sig-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <canvas id="sig-pad" class="sig-pad" width="600" height="240" aria-label="Sign here"></canvas>
+    <div class="def-btns"><div class="seg" id="sig-ink"><button data-c="#0b1f6b" class="on">Blue</button><button data-c="#111111">Black</button></div><button id="sig-clear" class="btn ghost">Clear</button></div>
+    <div class="def-btns"><button id="sig-use" class="btn">Place on page</button><button id="sig-saved" class="btn ghost hidden">Use saved signature</button></div>
+    <p class="note">Your signature is kept on this phone only. Drag it, resize it or turn it after placing.</p>
+  </div>
+</section>
+<section id="paper-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Paper and page look">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2>Paper &amp; page look</h2><button id="pp-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <h3>Paper</h3><div id="pp-grid" class="pp-grid" role="group" aria-label="Paper colour"></div>
+    <h3>Text colour</h3><div id="pp-ink" class="pp-ink" role="group" aria-label="Text colour"></div>
+    <div class="row"><strong>Brightness</strong><input id="pp-bright" type="range" min="50" max="100" value="100" aria-label="Page brightness"><output id="pp-bv">100%</output></div>
+    <h3>Texture (3D book)</h3><div class="seg" id="pp-grain" role="group" aria-label="Paper texture"><button data-v="none">Smooth</button><button data-v="normal">Fine</button><button data-v="rough">Rough</button></div>
+    <h3>Page-turn feel (3D book)</h3><div class="seg" id="pp-anim" role="group" aria-label="Page-turn animation"><button data-v="calm">Calm</button><button data-v="normal">Natural</button><button data-v="rich">Slow &amp; rich</button></div>
+    <div class="def-btns"><button id="pp-reset" class="btn ghost">Reset</button></div>
+    <p class="note">Your choice is saved and used for every PDF you open.</p>
+  </div>
+</section>
+<section id="prof-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Profile">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2>Profile</h2><button id="pf-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="pf-top"><button id="pf-photo" class="avatar big" aria-label="Change photo"><span id="pf-face" class="av-face"></span><i class="pf-cam"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></i></button>
+      <div class="pf-id"><input id="pf-name" maxlength="40" placeholder="Your name" aria-label="Your name" autocomplete="off"><button id="pf-rm" class="link-btn hidden">Remove photo</button></div></div>
+    <input id="pf-file" type="file" accept="image/*" hidden>
+    <div class="pf-stats" id="pf-stats"></div>
+    <div class="pf-list">
+      <button id="pf-guide" class="pf-row"><svg viewBox="0 0 24 24"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 9h5M9 13h5"/></svg><span>Welcome guide</span><b>›</b></button>
+      <button id="btn-stats" class="pf-row"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg><span>Reading statistics</span><b>›</b></button>
+      <button id="btn-lang" class="pf-row"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>Language</span><b>›</b></button>
+      <button id="pf-settings" class="pf-row"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span>Settings</span><b>›</b></button>
+      <button id="pf-support" class="pf-row"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>Support us</span><b>›</b></button>
+    </div>
+    <p class="note">Your name and photo stay on this phone only.</p>
+  </div>
+</section>
+<section id="sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Settings">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2>Settings</h2><button id="sheet-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+
+    <div class="set-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="set-q" type="search" placeholder="Search settings" aria-label="Search settings" autocomplete="off" spellcheck="false"></div>
+    <p id="set-none" class="note hidden">No setting matches. Try another word. Tools for one book (page look, contents, PDF tools) are in Reading options while a book is open.</p>
+    <details class="sg" id="sg-basic" data-g="basic" open>
+      <summary><svg class="sg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3.5"/></svg><span class="sg-t"><b>General</b><small>Language, full screen, keep screen on and volume-key page turns</small></span><svg class="sg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="sg-body">
+    <div class="ss">
+    <h3>Language</h3>
+    <select id="lang-sel" class="lang-sel" aria-label="Language"></select>
+    <p class="note">The whole app speaks your language. Efai answers in the language you ask in.</p>
+    </div>
+    <div class="ss">
+    <h3>Screen</h3>
+    <label class="row switch"><div><strong>Full screen</strong><p>Hides the phone's status and navigation bars. Always on when the phone is on its side. Swipe from the edge to peek.</p></div><input id="s-full" type="checkbox"></label>
+    <label class="row switch"><div><strong>Keep screen on</strong><p>Stops the screen from dimming while you read.</p></div><input id="o-awake" type="checkbox"></label>
+    <label class="row switch"><div><strong>Keep buttons clear of the camera</strong><p>In full screen, moves the top buttons away from the front camera or notch.</p></div><input type="checkbox" id="s-cam" checked></label>
+    <div class="row col"><div><strong>Extra top margin</strong><p>Phones differ - raise this if a button still touches the camera.</p></div>
+      <div class="seg four" id="s-camx"><button data-v="0" class="on">0</button><button data-v="10">10</button><button data-v="20">20</button><button data-v="30">30</button></div></div>
+    </div>
+    <div class="ss">
+    <h3>Page-turn keys</h3>
+    <label class="row switch"><div><strong>Turn pages with volume keys</strong><p>Volume down = next page, volume up = previous page, while a book is open.</p></div><input id="s-volkeys" type="checkbox"></label>
+    </div>
+      </div>
+    </details>
+    <details class="sg" id="sg-look" data-g="look">
+      <summary><svg class="sg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.3-1.7-.3-.9.2-1.8 1.2-1.8H17a4 4 0 0 0 4-4c0-5-4-10.5-9-10.5z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.2" r="1.2"/><circle cx="15" cy="7.8" r="1.2"/></svg><span class="sg-t"><b>Appearance</b><small>The room around your book and the app colours</small></span><svg class="sg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="sg-body">
+    <div class="ss">
+    <h3>Theme</h3>
+    <div id="themes" class="themes" role="listbox" aria-label="Book themes"></div>
+    <p class="note">Pick the room around your book, or add your own background image and colours.</p>
+    </div>
+    <div class="ss">
+    <h3>Colours</h3>
+    <div id="skin-box" class="skin-box"></div>
+    </div>
+      </div>
+    </details>
+    <details class="sg" id="sg-read" data-g="read">
+      <summary><svg class="sg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z"/></svg><span class="sg-t"><b>Reading &amp; PDF files</b><small>How PDFs open, the viewer theme and highlight colours</small></span><svg class="sg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="sg-body">
+    <div class="ss">
+    <h3>PDF files</h3>
+    <div class="row"><div><strong>Open PDFs as</strong><p>Choose a reading mode each time, or always use one.</p></div></div>
+    <div class="seg" id="m-seg"><button data-m="ask">Ask me</button><button data-m="book">Book</button><button data-m="viewer">Viewer</button></div>
+    <div id="om-wrap" class="hidden"><div class="row"><div><strong>Open Word, Excel and PowerPoint as</strong><p>Choose each time, or always edit, read as a book or use the viewer.</p></div></div>
+    <div class="seg" id="om-seg"><button data-m="ask">Ask me</button><button data-m="edit">Edit</button><button data-m="book">Book</button><button data-m="viewer">Viewer</button></div></div>
+    <div class="row"><div><strong>PDF viewer theme</strong><p>Original is the PDF as it was made. Night is a black page with soft white text; photos keep their colours.</p></div></div>
+    <div class="seg" id="vt-seg"><button data-v="paper">Original</button><button data-v="night">Night</button><button data-v="sepia">Sepia</button></div>
+
+    <div class="row"><div><strong>Highlight colours</strong><p>Give each colour a meaning. It shows in your annotation list.</p></div></div>
+    <div id="meanings" class="meanings"></div>
+    </div>
+    <div class="ss ss-opt">
+    <h3>PDF engine</h3>
+    <label class="row switch hidden" id="s-npdf-row"><div><strong>Native PDF engine (experimental)</strong><p>Pages are drawn by Android's own PDF engine: faster and lighter on memory. If a page looks wrong, switch this off. Applies to the next book you open.</p></div><input id="s-npdf" type="checkbox"></label>
+    <p class="note hidden" id="s-npdf-note"></p>
+    <button id="s-nbook-auto" class="opt hidden" role="switch" aria-checked="false"><b>Open PDFs in the native 3D book</b><span>When you open a PDF in book mode, the native 3D book opens instead of the web one (needs the native PDF engine).</span></button>
+    </div>
+      </div>
+    </details>
+    <details class="sg" id="sg-book" data-g="book">
+      <summary><svg class="sg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9l3 3v13H6z"/><path d="M15 4v3h3"/><path d="M9 12h6M9 16h4"/></svg><span class="sg-t"><b>3D book &amp; sound</b><small>Page-turn quality, the pen, page sounds and the opening</small></span><svg class="sg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="sg-body">
+    <div class="ss">
+    <h3>Page curl</h3>
+    <div class="row"><div><strong>Quality</strong><p id="q-desc"></p></div></div>
+    <div class="seg seg-wrap" id="q-seg"><button data-q="auto">Auto</button><button data-q="low">Battery saver</button><button data-q="normal">Balanced</button><button data-q="high">High</button><button data-q="ultra">Ultra</button><button data-q="lite">Lite</button></div>
+    <p id="q-note" class="note"></p>
+    <label class="row switch"><div><strong>Animated pen</strong><p>In the 3D book, a lifelike pen glides over the page while you draw, and ink looks glossy. Turn off for the plainest, fastest drawing.</p></div><input type="checkbox" id="s-penfx" checked></label>
+    </div>
+    <div class="ss">
+    <h3>Sound</h3>
+    <label class="row switch"><div><strong>Page turn sound</strong><p>Layered paper, air and landing sounds that change on every turn.</p></div><input id="sound" type="checkbox"></label>
+    <div class="seg four" id="s-seg"><button data-s="auto">Varied</button><button data-s="soft">Soft</button><button data-s="crisp">Crisp</button><button data-s="heavy">Heavy</button></div>
+    <div class="row"><strong>Volume</strong><input id="s-vol" type="range" min="0" max="100" value="70" aria-label="Sound volume"></div>
+    <button id="s-test" class="btn ghost">Play a page turn</button>
+    </div>
+      </div>
+    </details>
+    <details class="sg" id="sg-efai" data-g="efai">
+      <summary><svg class="sg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.6 5 2 6.4 7 7-5 .6-6.4 2-7 7-.6-5-2-6.4-7-7 5-.6 6.4-2 7-7z"/></svg><span class="sg-t"><b>Efai</b><small>The AI assistant: its look, where it thinks and its language</small></span><svg class="sg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="sg-body">
+    <div class="ss">
+    <h3>Efai's look</h3>
+    <div class="av-grid" id="av-grid" role="radiogroup" aria-label="Efai avatar"></div>
+    <input id="av-file" type="file" accept="image/*" class="hidden">
+    <label class="row switch"><div><strong>Floating Efai button</strong><p>Off: open Efai from the top bar or by selecting text.</p></div><input type="checkbox" id="av-fab" checked></label>
+    <div class="seg two" id="av-side" style="margin-top:8px"><button data-s="l">Left side</button><button data-s="r">Right side</button></div>
+    </div>
+    <div class="ss">
+    <h3>Efai</h3>
+    <p class="note" style="margin-top:0">Efai summarizes pages and answers questions about your book. Groq Cloud does the thinking on its servers, so your phone only sends a few paragraphs of text.</p>
+    <div class="seg" id="e-seg"><button data-e="groq">Groq Cloud</button><button data-e="device">On device</button><button data-e="claude">Claude</button></div>
+    <p id="e-note" class="note"></p>
+    <div id="e-groq" class="hidden">
+      <label class="field"><span>Model</span><select id="g-model"><option value="openai/gpt-oss-20b">GPT-OSS 20B (fast, simple)</option><option value="openai/gpt-oss-120b">GPT-OSS 120B (better answers, slower)</option></select></label>
+    </div>
+    <div id="e-claude" class="hidden">
+      <label class="field"><span>Anthropic API key</span><input id="e-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-..."></label>
+      <label class="field"><span>Model</span><select id="e-model"><option value="claude-haiku-5-5">Claude Haiku 5.5 (fast)</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5 (better)</option></select></label>
+    </div>
+    <div class="field"><span>Efai's look</span><div id="e-av" class="ef-avs" role="radiogroup" aria-label="Efai's look"></div></div>
+    <div id="e-shared" class="hidden"><label class="field"><span>Answer language</span><select id="e-lang"><option value="auto">Same as the question</option><option value="ui">Same as the app</option><option value="tr">Türkçe</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option><option value="fr">Français</option><option value="it">Italiano</option><option value="pt">Português</option><option value="ru">Русский</option><option value="ar">العربية</option><option value="hi">हिन्दी</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="zh">中文</option></select></label></div>
+    </div>
+      </div>
+    </details>
+    <details class="sg" id="sg-a11y" data-g="a11y">
+      <summary><svg class="sg-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="1.8"/><path d="M5 8l7 1.5L19 8M12 9.5V14l-3 6M12 14l3 6"/></svg><span class="sg-t"><b>Accessibility &amp; help</b><small>Reduce motion, large text, high contrast, the tour and the default PDF app</small></span><svg class="sg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="sg-body">
+    <div class="ss">
+    <h3>Accessibility</h3>
+    <label class="row switch"><div><strong>Reduce motion</strong><p>Fewer animations and a calmer page turn. Follows your phone setting until you change it.</p></div><input id="s-rm" type="checkbox"></label>
+    <label class="row switch"><div><strong>Large text in menus</strong><p>Makes menus, sheets and settings about 15% bigger. Use pinch zoom for page text.</p></div><input id="s-big" type="checkbox"></label>
+    <label class="row switch"><div><strong>High contrast</strong><p>Stronger borders and text colours in menus.</p></div><input id="s-hc" type="checkbox"></label>
+    </div>
+    <div class="ss">
+    <h3>Help &amp; shortcuts</h3>
+    <div class="row"><div><strong>Introduction tour</strong><p>Replay the animated tour and the little tips that appear the first time you use a feature.</p></div><button id="s-tour" class="btn small ghost">Start</button></div>
+    <div class="row"><div><strong>Default PDF app</strong><p>Open PDFs from Files, WhatsApp or the web straight in Pagae. Choose Pagae and tap Always.</p></div><button id="s-defpdf" class="btn small ghost">Set up</button></div>
+    <div class="row"><div><strong>Floating buttons</strong><p>Efai, pen and rotate buttons can be dragged anywhere. Put them back in their places.</p></div><button id="s-fabreset" class="btn small ghost">Reset</button></div>
+    </div>
+    <div class="ss ss-opt">
+    <h3>Previews of new screens</h3>
+    <button id="s-nstudy" class="opt hidden"><b>Native study mode (preview)</b><span>Your decks, reviews and exams on the new native screen.</span></button>
+    <button id="s-nset" class="opt hidden"><b>Native settings (preview)</b><span>The settings on the new native screen.</span></button>
+    <button id="s-nlib" class="opt hidden"><b>Native library (preview)</b><span>Shows your shelf on the new native screen. A preview: your books stay where they are.</span></button>
+    </div>
+      </div>
+    </details>
+    <details class="sg" id="sg-privacy" data-g="privacy">
+      <summary><svg class="sg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><span class="sg-t"><b>Privacy &amp; ads</b><small>Personalised ads, ad privacy choices and your Efai questions</small></span><svg class="sg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="sg-body">
+    <div class="ss">
+    <h3>Ads</h3>
+    <label class="row switch hidden" id="set-adp-row"><div><strong>Personalised ads</strong><p>Off: ads are not chosen from your interests.</p></div><input id="set-adp" type="checkbox"></label>
+    <div class="row hidden" id="set-adpriv-row"><div><strong>Ad privacy choices</strong><p>Review or change the consent you gave for ads.</p></div><button id="set-adpriv" class="btn small ghost">Open</button></div>
+    <div class="row"><div><strong>Efai questions</strong><p>Your question balance, and watching an ad to earn more.</p></div><button id="set-credits" class="btn small ghost">Open</button></div>
+    <p class="note hidden" id="set-noads">This version of Pagae shows no ads, so there are no ad choices to make.</p>
+    </div>
+      </div>
+    </details>
+    <details class="sg" id="sg-lib" data-g="lib">
+      <summary><svg class="sg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12H4z"/><path d="M8 7V4h8v3M9 12h6"/></svg><span class="sg-t"><b>Library &amp; backup</b><small>Export or import your books, notes and decks</small></span><svg class="sg-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary>
+      <div class="sg-body">
+    <div class="ss">
+    <h3>Your library</h3>
+    <p class="note">Books, notes and study decks stay on this phone and are not copied to any cloud backup. To move them to a new phone, export a backup file and import it there.</p>
+    <label class="row switch"><div><strong>Include the book files</strong><p>Off: only notes, highlights, decks and settings (small file).</p></div><input type="checkbox" id="bk-files" checked></label>
+    <div class="bk-btns" style="display:flex;gap:10px;margin:8px 0 4px"><button id="bk-export" class="btn ghost" style="flex:1">Export library</button><button id="bk-import" class="btn ghost" style="flex:1">Import backup</button></div>
+    <p id="bk-msg" class="note"></p>
+    <input id="bk-file" type="file" accept=".zip,application/zip" class="hidden">
+    </div>
+      </div>
+    </details>
+    <div class="ss ss-tail">
+    <h3>Support us</h3>
+    <div class="support">
+      <p class="note">Pagae is free. If you like it, you can help us keep it going by watching a short ad. It is always optional.</p>
+      <button id="btn-support" class="btn ghost">Watch an ad to support us</button>
+    </div>
+    </div>
+    <div class="ss ss-tail">
+    <h3>About</h3>
+    <div class="about">
+      <img src="icon.png" alt="" width="56" height="56">
+      <div><strong id="about-ver">Pagae · v1.0</strong>
+        <p>A new-generation PDF reader. Read in a real 3D book, study with AI, scan and sign documents, and see any PDF at a glance.</p>
+        <div class="chips"><span>3D book</span><span>Efai AI</span><span>Study mode</span><span>Scanner</span><span>13 languages</span></div>
+        <p>Designed and written by <b>Ahmet Efe Erzurum</b>.</p></div>
+    </div>
+  
+    </div>
+  </div>
+</section>
+
+<section id="al-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Photo album">
+  <div class="sheet-card al-card">
+    <div class="sheet-head"><h2 id="al-head">New photo album</h2><button id="al-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <label class="field"><span>Album name</span><input id="al-title" type="text" maxlength="80" autocomplete="off" spellcheck="false"></label>
+    <p id="al-count" class="note" aria-live="polite"></p>
+    <div id="al-grid" class="al-grid" role="listbox" aria-label="Photos"></div>
+    <div id="al-acts" class="al-acts hidden" role="toolbar" aria-label="Selected photo">
+      <div class="al-btns"><button data-a="prev" class="sbtn" aria-label="Move earlier">◀</button><button data-a="next" class="sbtn" aria-label="Move later">▶</button><button data-a="cover" class="sbtn">★ Cover</button><button data-a="del" class="sbtn danger">Remove</button></div>
+      <input id="al-cap" class="pt-in" maxlength="300" placeholder="Caption (optional)" aria-label="Caption" autocomplete="off">
+    </div>
+    <div class="al-row"><button id="al-add" class="btn ghost">+ Add photos</button><button id="al-sort" class="btn ghost">Sort by date</button></div>
+    <p class="note">Photos are copied into Pagae and stay on this phone. The originals in your gallery are never changed or deleted.</p>
+    <button id="al-save" class="btn primary">Create album</button>
+    <input id="al-file" type="file" accept="image/*" multiple hidden>
+  </div>
+</section>
+
+<section id="tpl-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Ready-made shapes and layouts">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2>Ready-made</h2><button id="tpl-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="seg three" id="tpl-tabs"></div>
+    <div id="tpl-grid" class="tpl-grid"></div>
+    <p class="note">Pick one, then tap the page to place it or drag to choose its size. They use your pen colour and thickness, and can be erased or undone like any drawing.</p>
+  </div>
+</section>
+
+<section id="theme-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Custom theme">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2 id="te-title">New theme</h2><button id="te-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="te-preview" class="te-preview"><div id="te-book"></div></div>
+    <label class="field"><span>Name</span><input id="te-name" type="text" maxlength="28" placeholder="My theme"></label>
+    <div class="row"><strong>Background image</strong><span><button id="te-pick" class="btn small">Choose</button> <button id="te-clear" class="btn small ghost">Remove</button></span></div>
+    <div class="row"><strong>Dim image</strong><input id="te-dim" type="range" min="0" max="85" value="30" aria-label="Dim background"></div>
+    <label class="row switch"><div><strong>Soft focus</strong><p>Blurs the image so the book stands out.</p></div><input id="te-blur" type="checkbox"></label>
+    <div class="colors">
+      <label class="field"><span>Glow</span><input id="te-inner" type="color" value="#30261c"></label>
+      <label class="field"><span>Edge</span><input id="te-outer" type="color" value="#050405"></label>
+      <label class="field"><span>Cover</span><input id="te-cloth" type="color" value="#3b2619"></label>
+    </div>
+    <div class="seg four" id="te-paper"><button data-p="white">White</button><button data-p="ivory">Ivory</button><button data-p="sepia">Sepia</button><button data-p="cool">Cool</button></div>
+    <button id="te-save" class="btn primary">Save theme</button>
+    <input id="te-file" type="file" accept="image/*" hidden>
+  </div>
+</section>
+
+<section id="efai-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Efai">
+  <div class="sheet-card">
+    <div class="sheet-head"><div class="efai-title"><span class="spark"><svg viewBox="0 0 100 100"><use href="#efai-mark"/></svg></span><div><h2>Efai <small>AI agent</small></h2><p id="efai-sub">Page summary</p></div></div><button id="efai-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div id="efai-body" class="efai-body" aria-live="polite"></div>
+    <div class="efai-actions"><button id="efai-again" class="btn ghost">Summarize again</button><button id="efai-simple" class="btn ghost">Explain simply</button><button id="efai-chat" class="btn primary" style="margin-top:10px">Ask about this book</button><button id="efai-study" class="btn ghost">Study mode · quiz &amp; cards</button><button id="efai-copy" class="btn ghost">Copy</button></div>
+  </div>
+</section>
+
+<div id="toast" class="toast hidden" role="status"></div>
+<input id="picker" type="file" accept=".pdf,.epub,.cbz,.zip,.docx,.xlsx,.pptx,.pagae-notebook,.md,.markdown,.txt,text/plain,text/markdown,application/pdf,application/epub+zip,application/zip,application/x-cbz,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden>
+<script src="js/shaders.js"></script>
+<script src="js/shaders_ext.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/native.js"></script>
+<script src="js/kv.js"></script>
+<script src="js/core.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/themes.js"></script>
+<script src="js/skins.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/efai.js"></script>
+<script src="js/office.js"></script>
+<script src="js/epub.js"></script>
+<script src="js/nativepdf.js"></script>
+<script src="js/sources.js"></script>
+<script src="js/reader.js"></script>
+<script src="js/bookcover.js"></script>
+<script src="js/gfx.js"></script>
+<script src="js/annots.js"></script>
+<script src="js/search.js"></script>
+<script src="js/viewer.js"></script>
+<script src="js/app.js"></script>
+<script src="js/prefs.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/notes.js"></script>
+<script src="js/library.js"></script>
+<script src="js/efaimd.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/multidoc.js"></script>
+<script src="js/tts.js"></script>
+<script src="js/reflow.js"></script>
+<script src="js/focus.js"></script>
+<script src="js/study_core.js"></script>
+<script src="js/study.js"></script>
+<script src="js/translate.js"></script>
+<script src="js/ocr.js"></script>
+<script src="js/pdftools.js"></script>
+<script src="js/pdfplus.js"></script>
+<script src="js/conceptmap.js"></script>
+<script src="js/scan.js"></script>
+<script src="js/compare.js"></script>
+<script src="js/extras.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/selmove.js"></script>
+<script src="js/penfx.js"></script>
+<script src="js/polish.js"></script>
+<script src="js/profile.js"></script>
+<script src="js/credits.js"></script>
+<script src="js/lightbook.js"></script>
+<script src="js/guide.js"></script>
+<script src="js/defpdf.js"></script>
+<script src="js/vview.js"></script>
+<script src="js/textbox.js"></script>
+<script src="js/paper.js"></script>
+<script src="js/onboard.js"></script>
+<script src="js/a11y.js"></script>
+<script src="js/backup.js"></script>
+<script src="js/docview.js"></script>
+<script src="js/hub.js"></script>
+<script src="js/share.js"></script>
+<script src="js/album.js"></script>
+<script src="js/nbcore.js"></script>
+<script src="js/nbedit.js"></script>
+<script src="js/nbhub.js"></script>
+<script src="js/studio.js"></script>
+<script src="js/nbclip.js"></script>
+<script src="js/setnav.js"></script>
+<script src="js/qs.js"></script>
+<script src="js/report.js"></script>
+<script src="js/efailook.js"></script>
+<script src="js/efaiav.js"></script>
+<script src="js/nativeshell.js"></script>
+<script src="js/handback.js"></script>
+</body>
+</html>

@@ -1,0 +1,288 @@
+{
+ "tr": {
+  "library": {
+   "t": "Tüm kitapların tek rafta",
+   "s": "PDF, EPUB, Word, Excel, PowerPoint ve çizgi roman"
+  },
+  "curl": {
+   "t": "Gerçek sayfa çevirme hissi",
+   "s": "Köşeden tut ve çevir: 3D açık kitap"
+  },
+  "highlight": {
+   "t": "Vurgula, not al, çiz",
+   "s": "Renkli vurgular, kalem ve yapışkan notlar"
+  },
+  "epub": {
+   "t": "EPUB'u kendine göre ayarla",
+   "s": "Yazı boyutu, satır aralığı, yazı tipi ve kâğıt"
+  },
+  "landscape": {
+   "t": "Yan çevir, çift sayfa oku",
+   "s": "Telefonda ve tablette geniş kitap görünümü"
+  }
+ },
+ "en": {
+  "library": {
+   "t": "Your whole library on one shelf",
+   "s": "PDF, EPUB, Word, Excel, PowerPoint and comics"
+  },
+  "curl": {
+   "t": "The feel of a real page turn",
+   "s": "Grab a corner and turn: a 3D open book"
+  },
+  "highlight": {
+   "t": "Highlight, write and draw",
+   "s": "Colour highlights, pens and sticky notes"
+  },
+  "epub": {
+   "t": "Make every EPUB yours",
+   "s": "Text size, line spacing, font and paper"
+  },
+  "landscape": {
+   "t": "Turn sideways for two pages",
+   "s": "A wide book view on phones and tablets"
+  }
+ },
+ "de": {
+  "library": {
+   "t": "Deine Bibliothek in einem Regal",
+   "s": "PDF, EPUB, Word, Excel, PowerPoint und Comics"
+  },
+  "curl": {
+   "t": "Umblättern wie bei einem echten Buch",
+   "s": "Ecke greifen und blättern: ein 3D-Buch"
+  },
+  "highlight": {
+   "t": "Markieren, schreiben, zeichnen",
+   "s": "Farbige Markierungen, Stifte und Haftnotizen"
+  },
+  "epub": {
+   "t": "Jedes EPUB nach deinem Geschmack",
+   "s": "Schriftgröße, Zeilenabstand, Schrift und Papier"
+  },
+  "landscape": {
+   "t": "Quer halten für zwei Seiten",
+   "s": "Breite Buchansicht auf Handy und Tablet"
+  }
+ },
+ "fr": {
+  "library": {
+   "t": "Toute votre bibliothèque sur une étagère",
+   "s": "PDF, EPUB, Word, Excel, PowerPoint et BD"
+  },
+  "curl": {
+   "t": "Tournez les pages comme dans un vrai livre",
+   "s": "Saisissez un coin et tournez : un livre 3D"
+  },
+  "highlight": {
+   "t": "Surlignez, écrivez, dessinez",
+   "s": "Surligneurs, stylos et notes adhésives"
+  },
+  "epub": {
+   "t": "Chaque EPUB à votre goût",
+   "s": "Taille du texte, interligne, police et papier"
+  },
+  "landscape": {
+   "t": "À l'horizontale, deux pages",
+   "s": "Une grande vue livre sur téléphone et tablette"
+  }
+ },
+ "es": {
+  "library": {
+   "t": "Toda tu biblioteca en un estante",
+   "s": "PDF, EPUB, Word, Excel, PowerPoint y cómics"
+  },
+  "curl": {
+   "t": "Pasa páginas como en un libro real",
+   "s": "Coge una esquina y pasa: un libro 3D"
+  },
+  "highlight": {
+   "t": "Subraya, escribe y dibuja",
+   "s": "Subrayados de color, bolígrafos y notas"
+  },
+  "epub": {
+   "t": "Cada EPUB a tu gusto",
+   "s": "Tamaño de texto, interlineado, fuente y papel"
+  },
+  "landscape": {
+   "t": "En horizontal, dos páginas",
+   "s": "Vista de libro amplia en móvil y tableta"
+  }
+ },
+ "it": {
+  "library": {
+   "t": "Tutta la tua libreria su uno scaffale",
+   "s": "PDF, EPUB, Word, Excel, PowerPoint e fumetti"
+  },
+  "curl": {
+   "t": "Gira le pagine come in un vero libro",
+   "s": "Afferra un angolo e gira: un libro 3D"
+  },
+  "highlight": {
+   "t": "Evidenzia, scrivi e disegna",
+   "s": "Evidenziatori, penne e note adesive"
+  },
+  "epub": {
+   "t": "Ogni EPUB come piace a te",
+   "s": "Dimensione del testo, interlinea, carattere e carta"
+  },
+  "landscape": {
+   "t": "In orizzontale, due pagine",
+   "s": "Vista libro ampia su telefono e tablet"
+  }
+ },
+ "pt": {
+  "library": {
+   "t": "Toda a sua biblioteca numa estante",
+   "s": "PDF, EPUB, Word, Excel, PowerPoint e quadrinhos"
+  },
+  "curl": {
+   "t": "Vire páginas como num livro de verdade",
+   "s": "Pegue um canto e vire: um livro 3D"
+  },
+  "highlight": {
+   "t": "Destaque, escreva e desenhe",
+   "s": "Destaques coloridos, canetas e notas"
+  },
+  "epub": {
+   "t": "Cada EPUB do seu jeito",
+   "s": "Tamanho do texto, espaçamento, fonte e papel"
+  },
+  "landscape": {
+   "t": "Na horizontal, duas páginas",
+   "s": "Visão de livro ampla no celular e no tablet"
+  }
+ },
+ "ru": {
+  "library": {
+   "t": "Вся библиотека на одной полке",
+   "s": "PDF, EPUB, Word, Excel, PowerPoint и комиксы"
+  },
+  "curl": {
+   "t": "Листайте как настоящую книгу",
+   "s": "Возьмитесь за угол и переверните: 3D-книга"
+  },
+  "highlight": {
+   "t": "Выделяйте, пишите, рисуйте",
+   "s": "Цветные выделения, ручки и стикеры"
+  },
+  "epub": {
+   "t": "Любой EPUB под себя",
+   "s": "Размер текста, интервал, шрифт и бумага"
+  },
+  "landscape": {
+   "t": "Поверните — и читайте разворот",
+   "s": "Широкая книга на телефоне и планшете"
+  }
+ },
+ "ar": {
+  "library": {
+   "t": "مكتبتك كلها على رف واحد",
+   "s": "PDF وEPUB وWord وExcel وPowerPoint والقصص المصورة"
+  },
+  "curl": {
+   "t": "إحساس قلب الصفحة الحقيقي",
+   "s": "أمسك الزاوية واقلب: كتاب ثلاثي الأبعاد"
+  },
+  "highlight": {
+   "t": "ظلّل واكتب وارسم",
+   "s": "تظليل بالألوان وأقلام وملاحظات لاصقة"
+  },
+  "epub": {
+   "t": "اجعل كل كتاب EPUB على ذوقك",
+   "s": "حجم النص وتباعد الأسطر والخط والورق"
+  },
+  "landscape": {
+   "t": "أدر الهاتف لصفحتين",
+   "s": "عرض كتاب واسع على الهاتف واللوحي"
+  }
+ },
+ "hi": {
+  "library": {
+   "t": "पूरी लाइब्रेरी एक शेल्फ़ पर",
+   "s": "PDF, EPUB, Word, Excel, PowerPoint और कॉमिक्स"
+  },
+  "curl": {
+   "t": "असली किताब जैसा पन्ना पलटना",
+   "s": "कोना पकड़ें और पलटें: 3D खुली किताब"
+  },
+  "highlight": {
+   "t": "हाइलाइट करें, लिखें, बनाएँ",
+   "s": "रंगीन हाइलाइट, पेन और स्टिकी नोट"
+  },
+  "epub": {
+   "t": "हर EPUB अपनी पसंद का",
+   "s": "टेक्स्ट का आकार, पंक्ति अंतर, फ़ॉन्ट और कागज़"
+  },
+  "landscape": {
+   "t": "फ़ोन घुमाएँ, दो पन्ने पढ़ें",
+   "s": "फ़ोन और टैबलेट पर चौड़ी किताब"
+  }
+ },
+ "ja": {
+  "library": {
+   "t": "すべての本をひとつの本棚に",
+   "s": "PDF、EPUB、Word、Excel、PowerPoint、コミック"
+  },
+  "curl": {
+   "t": "本物のページをめくる感覚",
+   "s": "角をつかんでめくる3Dの本"
+  },
+  "highlight": {
+   "t": "ハイライト、書き込み、手描き",
+   "s": "カラーハイライト、ペン、付箋"
+  },
+  "epub": {
+   "t": "EPUBを自分好みに",
+   "s": "文字サイズ、行間、フォント、用紙"
+  },
+  "landscape": {
+   "t": "横向きで見開き",
+   "s": "スマホでもタブレットでも大きな本"
+  }
+ },
+ "ko": {
+  "library": {
+   "t": "모든 책을 하나의 책장에",
+   "s": "PDF, EPUB, Word, Excel, PowerPoint, 만화"
+  },
+  "curl": {
+   "t": "진짜 책장을 넘기는 느낌",
+   "s": "모서리를 잡고 넘기는 3D 책"
+  },
+  "highlight": {
+   "t": "하이라이트, 필기, 그리기",
+   "s": "컬러 하이라이트, 펜, 메모지"
+  },
+  "epub": {
+   "t": "EPUB을 내 취향대로",
+   "s": "글자 크기, 줄 간격, 글꼴, 종이"
+  },
+  "landscape": {
+   "t": "가로로 돌려 두 쪽 보기",
+   "s": "휴대폰과 태블릿에서 넓은 책 보기"
+  }
+ },
+ "zh": {
+  "library": {
+   "t": "所有书放在一个书架上",
+   "s": "PDF、EPUB、Word、Excel、PowerPoint 和漫画"
+  },
+  "curl": {
+   "t": "真实的翻页手感",
+   "s": "捏住页角翻页：3D 打开的书"
+  },
+  "highlight": {
+   "t": "高亮、书写、绘图",
+   "s": "彩色高亮、画笔和便签"
+  },
+  "epub": {
+   "t": "按你的喜好阅读 EPUB",
+   "s": "字号、行距、字体和纸张"
+  },
+  "landscape": {
+   "t": "横屏阅读双页",
+   "s": "手机和平板上的宽屏书本视图"
+  }
+ }
+}

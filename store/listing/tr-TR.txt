@@ -1,0 +1,57 @@
+TITLE
+Pagae: PDF ve EPUB Okuyucu
+
+SHORT DESCRIPTION
+PDF, EPUB ve Office dosyalarını gerçek bir 3D kitap gibi oku, not al, çalış.
+
+FULL DESCRIPTION
+Pagae; PDF'lerini, EPUB kitaplarını, çizgi romanlarını ve Word, Excel, PowerPoint dosyalarını 3D sayfa çevirmeli gerçek, açık bir kitap gibi açar. Yalnızca sayfaya bakmak istediğinde klasik kaydırmalı görünüm de hazır.
+
+3D KİTAP OKUMA
+• Köşeden tut ve sayfayı çevir: gerçekçi kıvrım, ışık ve gölge
+• Telefonu yan çevirince çift sayfa, tablette büyük görünüm
+• Oda temaları, kendi renklerin ve arka planın, isteğe bağlı sayfa sesi
+• Lite ve Otomatik grafik eski telefonlarda bile akıcı çevirme sağlar
+
+PDF, EPUB VE OFFICE
+• Arama, içindekiler, yer imleri ve okuma ilerlemesiyle PDF okuyucu
+• EPUB okuyucu: yazı boyutu, satır aralığı, kenar boşluğu, yazı tipi ve kâğıt (sepya, gece)
+• Word, Excel ve PowerPoint dosyalarını aç, düzenle, sonra kitap gibi oku
+• Çizgi roman (CBZ) ve fotoğraf albümü
+
+NOT VE VURGULAR
+• 3D kitapta bile metni renkli vurgula
+• Kalem, kurşun kalem, fosforlu kalem, silgi ve yapışkan not
+• Şekiller, damgalar ve Cornell not düzeni; geri al ve yinele
+
+ÇALIŞMA MODU
+• Kitabından soru, bilgi kartı ve sınav üretir
+• Aralıklı tekrar ve öğrenme ilerlemesi
+• Sesli okuma
+
+EFAİ: YAPAY ZEKÂ ÇALIŞMA YARDIMCISI
+• Sayfayı özetle, bir bölümü açıkla, kitabına soru sor
+• Her cevabın hangi sayfalardan geldiğini gösterir
+• İsteğe bağlı: metin yalnızca Efai'ye bir şey sorduğunda gönderilir
+
+BELGE TARAYICI
+• Kamerayla ya da galeriden tara, köşeleri ayarla
+• A4'ten fişe kadar kâğıt boyutları
+• OCR ile taranan belge aranabilir PDF olur
+
+13 DİL
+Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, Portekizce, İtalyanca, Rusça, Arapça, Çince, Japonca, Korece ve Hintçe.
+
+GİZLİLİK
+• Hesap ya da üyelik gerekmez
+• Kitapların cihazında kalır
+• Yalnızca gereken izinler
+
+Ahmet Efe Erzurum tarafından tasarlandı ve yazıldı.
+
+WHAT'S NEW (1.8.2)
+• EPUB kitaplar: 3D kitap ya da kaydırmalı görünümde; yazı boyutu, satır aralığı, kenar boşluğu, yazı tipi ve kâğıt ayarı
+• Lite ve Otomatik grafik: eski telefonlarda da akıcı sayfa çevirme
+• Daha akıcı açılış animasyonu, tablette ve yatayda daha büyük
+• Kitaplıkta daha net kapaklar
+• Word, Excel ve PowerPoint düzenleme iyileştirmeleri

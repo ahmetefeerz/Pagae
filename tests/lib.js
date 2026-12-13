@@ -1,0 +1,15 @@
+const { chromium } = require('playwright');
+const R='/tmp/claude-0/scratch/rfpdf/';
+exports.R=R;
+exports.start=async(opts={})=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const ctx=await b.newContext({viewport:{width:360,height:640},deviceScaleFactor:opts.dsf||3,hasTouch:true,isMobile:true});const p=await ctx.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
+await p.addInitScript((m)=>{localStorage.setItem('lumen.lang','tr');localStorage.setItem('lumen.onboard','1');localStorage.setItem('lumen.defpdf','1');localStorage.setItem('lumen.tips','{"all":1}');localStorage.setItem('lumen.pdfMode',JSON.stringify(m))},opts.mode||'book');
+await p.goto('http://localhost:8765/index.html?v='+Date.now());await p.waitForTimeout(1500);
+await p.route('https://lumen-efai-proxy-ahmetefeerz.vercel.app/**',async(route)=>{const rq=route.request();const h={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'POST,OPTIONS'};
+ if(rq.method()==='OPTIONS')return route.fulfill({status:204,headers:h});
+ const out=await new Promise(res=>require('child_process').execFile('curl',['-sS','-m','90','-w','\n%{http_code}','-X','POST',rq.url(),'-H','content-type: application/json','-H','origin: https://appassets.androidplatform.net','--data-binary','@-'],{maxBuffer:1e8},(e,so)=>res(so||'')).stdin.end(rq.postData()));
+ const i=out.lastIndexOf('\n');await route.fulfill({status:+out.slice(i+1)||502,headers:Object.assign({'content-type':'text/event-stream'},h),body:out.slice(0,i)})});
+const open=async(f)=>{{const fp=f.startsWith('/')?f:R+f;await p.setInputFiles('#picker',{name:fp.split('/').pop(),mimeType:'application/pdf',buffer:require('fs').readFileSync(fp)});}await p.waitForFunction(()=>Lumen.app.current&&Lumen.app.current.last!==undefined,null,{timeout:30000}).catch(()=>{});await p.waitForTimeout(2500)};
+const close=async()=>{await p.evaluate(()=>{(document.getElementById('btn-back').offsetParent?document.getElementById('btn-back'):document.getElementById('v-back')).click()});await p.waitForTimeout(1200)};
+const shot=(n)=>p.screenshot({path:'store/'+n+'.png',timeout:120000});
+return {b,ctx,p,open,close,shot}};

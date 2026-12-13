@@ -1,0 +1,57 @@
+TITLE
+Pagae : lecteur PDF et EPUB
+
+SHORT DESCRIPTION
+Lisez PDF, EPUB et fichiers Office comme un vrai livre 3D. Surlignez, révisez.
+
+FULL DESCRIPTION
+Pagae ouvre vos PDF, livres EPUB, BD et fichiers Word, Excel et PowerPoint comme un vrai livre ouvert, avec des pages qui se tournent en 3D. Une vue classique à défilement est aussi là quand vous voulez seulement la page.
+
+LECTURE EN LIVRE 3D
+• Saisissez un coin et tournez la page : courbure, lumière et ombres réalistes
+• Double page à l'horizontale, grand affichage sur tablette
+• Thèmes de pièce, vos couleurs et fonds, son de page en option
+• Graphismes Lite et Auto pour des pages fluides même sur un ancien téléphone
+
+PDF, EPUB ET OFFICE
+• Lecteur PDF avec recherche, table des matières, signets et progression
+• Lecteur EPUB : taille du texte, interligne, marges, police et papier (sépia, nuit)
+• Ouvrez et modifiez Word, Excel et PowerPoint, puis lisez-les comme un livre
+• BD (CBZ) et albums photo
+
+NOTES ET SURLIGNAGES
+• Surlignez le texte en couleur, même dans le livre 3D
+• Stylo, crayon, surligneur, gomme et notes adhésives
+• Formes, tampons et notes Cornell ; annuler et rétablir
+
+MODE RÉVISION
+• Questions, fiches et examens créés à partir de votre livre
+• Répétition espacée et suivi des progrès
+• Lecture à voix haute
+
+EFAI : ASSISTANT D'ÉTUDE IA
+• Résumez une page, expliquez un passage, posez des questions sur votre livre
+• Indique les pages d'où vient chaque réponse
+• Facultatif : le texte n'est envoyé que lorsque vous interrogez Efai
+
+SCANNER DE DOCUMENTS
+• Numérisez avec l'appareil photo ou depuis la galerie et ajustez les coins
+• Formats du A4 au ticket de caisse
+• L'OCR rend les numérisations consultables en PDF
+
+13 LANGUES
+Français, anglais, turc, allemand, espagnol, portugais, italien, russe, arabe, chinois, japonais, coréen et hindi.
+
+CONFIDENTIALITÉ
+• Aucun compte ni inscription
+• Vos livres restent sur votre appareil
+• Uniquement les autorisations nécessaires
+
+Conçu et écrit par Ahmet Efe Erzurum.
+
+WHAT'S NEW (1.8.2)
+• Livres EPUB : en livre 3D ou en défilement, avec taille du texte, interligne, marges, police et papier
+• Graphismes Lite et Auto : pages fluides même sur un ancien téléphone
+• Animation d'ouverture plus fluide, plus grande sur tablette et à l'horizontale
+• Couvertures plus nettes dans la bibliothèque
+• Édition Word, Excel et PowerPoint améliorée

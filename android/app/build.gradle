@@ -1,0 +1,127 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.plugin.compose'
+    id 'com.google.devtools.ksp'
+}
+// Real release key: create android/keystore.properties (see docs/tr/PLAY_STORE_GUIDE_TR.md). Without it the prototype key is used (NOT for Play).
+def ksFile = rootProject.file('keystore.properties')
+def ks = new Properties()
+if (ksFile.exists()) ks.load(new FileInputStream(ksFile))
+// AdMob: the real app and ad unit ids live in android/ads.properties (not in git: admob.appId, admob.rewarded, admob.banner).
+// Without that file Google's public test ids are used, so a build can never show real ads by accident or earn from them.
+def adsFile = rootProject.file('ads.properties')
+def ads = new Properties()
+if (adsFile.exists()) ads.load(new FileInputStream(adsFile))
+def adsTest = !(ads['admob.appId'] && ads['admob.rewarded'] && ads['admob.banner'])
+def adApp = adsTest ? 'ca-app-pub-3940256099942544~3347511713' : ads['admob.appId']
+def adRewarded = adsTest ? 'ca-app-pub-3940256099942544/5224354917' : ads['admob.rewarded']
+def adBanner = adsTest ? 'ca-app-pub-3940256099942544/9214589741' : ads['admob.banner']
+android {
+    namespace = 'com.ahmetefe.lumen'
+    compileSdk = 36
+    defaultConfig {
+        applicationId = 'com.ahmetefe.pagae'
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 81
+        testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
+        versionName = '2.2.0'
+        ndk { debugSymbolLevel = 'SYMBOL_TABLE' }
+        manifestPlaceholders = [admobAppId: adApp]
+        buildConfigField 'String', 'AD_REWARDED', '"' + adRewarded + '"'
+        buildConfigField 'String', 'AD_BANNER', '"' + adBanner + '"'
+        buildConfigField 'boolean', 'ADS_TEST', adsTest.toString()
+    }
+    signingConfigs {
+        release {
+            storeFile = ksFile.exists() ? file(ks['storeFile']) : file('../lumen-release.jks')
+            storePassword = ksFile.exists() ? ks['storePassword'] : 'lumen-proto'
+            keyAlias = ksFile.exists() ? ks['keyAlias'] : 'lumen'
+            keyPassword = ksFile.exists() ? ks['keyPassword'] : 'lumen-proto'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig = signingConfigs.release
+            // 64- and 32-bit ARM phones, and x86_64 (Chromebooks, emulators). 32-bit x86 phones are gone; only debug builds keep it.
+            ndk { abiFilters += ['arm64-v8a', 'armeabi-v7a', 'x86_64'] }
+        }
+        // the release's code shrinking, but debug-signed and testable: the on-device suite runs against it (gradle -PpagaeTest=minified)
+        minified {
+            initWith debug
+            minifyEnabled = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            proguardFile 'minified-test-keeps.pro'
+            testProguardFiles 'test-proguard-rules.pro'
+            matchingFallbacks = ['debug']
+        }
+    }
+    testBuildType = project.findProperty('pagaeTest') ?: 'debug'
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    buildFeatures { compose = true; buildConfig = true }
+    // the reader picks the app's language inside Pagae, so every language must be on the phone (not only the phone's own)
+    bundle { language { enableSplit = false } }
+    androidResources {
+        noCompress += ['gz']   // the guide PDFs are read as a stream by the WebView: deflated they are ~24% smaller
+        // not in the app (web/ keeps them for the browser tests): the WebAssembly Tesseract; the app reads text with native
+        // Tesseract and the same language data
+        ignoreAssetsPatterns.addAll(['tesseract-core-lstm.wasm.js', 'tesseract-core-simd-lstm.wasm.js', 'tesseract.min.js', 'worker.min.js', 'LICENSE-tesseract-js.txt'])
+    }
+    // PdfBox brings BouncyCastle for encrypted PDFs; its post-quantum tables and certificate-path messages are never used here.
+    // Library version stamps and the coroutines debugger table are not read by the app either.
+    packaging { resources { excludes += ['org/bouncycastle/pqc/**', 'org/bouncycastle/x509/*.properties', 'META-INF/*.version', 'DebugProbesKt.bin', 'kotlin-tooling-metadata.json'] } }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+    // ads (rewarded video for Efai questions, one small banner on the library) and the consent form they need (KVKK/GDPR)
+    implementation 'com.google.android.gms:play-services-ads:25.5.0'
+    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+    // "buy Pagae a coffee": one-time tips paid through Google Play
+    implementation 'com.android.billingclient:billing:8.3.0'
+    // native screens (K4): Jetpack Compose for the interface, Room for the library copy
+    implementation platform('androidx.compose:compose-bom:2024.12.01')
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.activity:activity-compose:1.9.3'
+    // Play Console: the ads and consent SDKs bring androidx.fragment 1.1.0 (marked outdated by its developer). A direct
+    // dependency on the current stable line wins Gradle's version choice for every path, so 1.1.0 is no longer packaged.
+    implementation 'androidx.fragment:fragment:1.8.9'
+    // edge to edge on every Android version for the plain Activity screens (WindowCompat.enableEdgeToEdge, core 1.17+)
+    implementation 'androidx.core:core-ktx:1.17.0'
+    implementation 'androidx.room:room-runtime:2.7.1'
+    ksp 'androidx.room:room-compiler:2.7.1'
+    // installs the baseline profile (src/main/baseline-prof.txt) on phones that did not get the app from Play
+    implementation 'androidx.profileinstaller:profileinstaller:1.4.1'
+    // PDF text with positions on every Android version (the platform reads text only from Android 15 on), and PDF writing (K6)
+    implementation 'com.tom-roush:pdfbox-android:2.0.27.0'
+    // scanning: the camera in the app (live page outline) and text recognition on the phone: Tesseract (the engine and the
+    // Turkish + English data the web OCR used, now native and multi-threaded instead of WebAssembly)
+    def camerax = '1.4.1'
+    implementation "androidx.camera:camera-core:$camerax"
+    implementation "androidx.camera:camera-camera2:$camerax"
+    implementation "androidx.camera:camera-lifecycle:$camerax"
+    implementation "androidx.camera:camera-view:$camerax"
+    implementation 'com.github.adaptech-cz.Tesseract4Android:tesseract4android-openmp:4.8.0'
+    // the book core is checked against the JavaScript engine's own numbers (gradle testDebugUnitTest)
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+    // on-device checks of the Kotlin shell (run with: gradle connectedDebugAndroidTest); not part of the app
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+}
+
+// The app's web interface lives in web/ (the browser tests run it there). Every build copies it into the assets first, so an
+// APK or AAB can never ship an older copy of the interface than the one that was tested (v1.4-v1.5 did: the copy was manual).
+def syncWebAssets = tasks.register('syncWebAssets', Sync) {
+    from(rootProject.file('../web'))
+    into(layout.projectDirectory.dir('src/main/assets'))
+}
+tasks.named('preBuild') { dependsOn(syncWebAssets) }

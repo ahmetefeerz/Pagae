@@ -1,0 +1,57 @@
+TITLE
+Pagae: leitor de PDF e EPUB
+
+SHORT DESCRIPTION
+Leia PDF, EPUB e arquivos do Office como um livro 3D real. Destaque e estude.
+
+FULL DESCRIPTION
+O Pagae abre seus PDFs, livros EPUB, quadrinhos e arquivos do Word, Excel e PowerPoint como um livro aberto de verdade, com páginas virando em 3D. Quando você só precisa da página, a visualização clássica com rolagem está lá.
+
+LEITURA EM LIVRO 3D
+• Pegue um canto e vire a página: curvatura, luz e sombras realistas
+• Página dupla na horizontal e visualização grande em tablets
+• Temas de ambiente, suas cores e fundos, som de página opcional
+• Gráficos Lite e Auto mantêm a virada fluida até em celulares antigos
+
+PDF, EPUB E OFFICE
+• Leitor de PDF com busca, sumário, marcadores e progresso de leitura
+• Leitor de EPUB: tamanho do texto, espaçamento, margens, fonte e papel (sépia, noite)
+• Abra e edite Word, Excel e PowerPoint e depois leia como livro
+• Quadrinhos (CBZ) e álbuns de fotos
+
+NOTAS E DESTAQUES
+• Destaque texto em cores, até no livro 3D
+• Caneta, lápis, marca-texto, borracha e notas adesivas
+• Formas, carimbos e notas Cornell; desfazer e refazer
+
+MODO ESTUDO
+• Perguntas, flashcards e provas criados a partir do seu livro
+• Repetição espaçada e progresso de aprendizado
+• Leitura em voz alta
+
+EFAI: ASSISTENTE DE ESTUDO COM IA
+• Resuma uma página, explique um trecho, faça perguntas sobre o livro
+• Mostra de quais páginas vem cada resposta
+• Opcional: o texto só é enviado quando você pergunta algo ao Efai
+
+SCANNER DE DOCUMENTOS
+• Digitalize com a câmera ou da galeria e ajuste os cantos
+• Tamanhos de papel do A4 ao cupom
+• O OCR transforma digitalizações em PDFs pesquisáveis
+
+13 IDIOMAS
+Português, inglês, turco, alemão, francês, espanhol, italiano, russo, árabe, chinês, japonês, coreano e hindi.
+
+PRIVACIDADE
+• Sem conta e sem cadastro
+• Seus livros ficam no seu aparelho
+• Só as permissões necessárias
+
+Criado e escrito por Ahmet Efe Erzurum.
+
+WHAT'S NEW (1.8.2)
+• Livros EPUB: como livro 3D ou com rolagem, com tamanho do texto, espaçamento, margens, fonte e papel
+• Gráficos Lite e Auto: páginas fluidas até em celulares antigos
+• Animação de abertura mais fluida e maior em tablets e na horizontal
+• Capas mais nítidas na biblioteca
+• Edição de Word, Excel e PowerPoint melhorada

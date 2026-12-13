@@ -1,0 +1,441 @@
+{
+ "docx": {
+  "blocks": [
+   {
+    "k": "h1",
+    "t": "Kuantum Fiziğine Giriş"
+   },
+   {
+    "k": "h2",
+    "t": "Temel kavramlar ve örnekler"
+   },
+   {
+    "k": "h1",
+    "t": "1. Dalga ve Parçacık"
+   },
+   {
+    "k": "p",
+    "t": "Işık hem dalga hem de parçacık gibi davranır. Önemli bir sonuçtur.",
+    "b": [
+     "dalga"
+    ],
+    "i": [
+     "parçacık"
+    ],
+    "u": []
+   },
+   {
+    "k": "p",
+    "t": "Fotoelektrik olay, ışığın fotonlardan oluştuğunu gösterir.",
+    "b": [],
+    "i": [],
+    "u": []
+   },
+   {
+    "k": "h2",
+    "t": "Özet"
+   },
+   {
+    "k": "li",
+    "o": false,
+    "t": "Işık ikili doğaya sahiptir"
+   },
+   {
+    "k": "li",
+    "o": false,
+    "t": "Ölçüm sistemi etkiler"
+   },
+   {
+    "k": "li",
+    "o": false,
+    "t": "Belirsizlik ilkesi geçerlidir"
+   },
+   {
+    "k": "li",
+    "o": true,
+    "t": "Deneyi kur"
+   },
+   {
+    "k": "li",
+    "o": true,
+    "t": "Ölçümü yap"
+   },
+   {
+    "k": "li",
+    "o": true,
+    "t": "Sonucu yaz"
+   },
+   {
+    "k": "table",
+    "rows": [
+     [
+      "Kavram",
+      "Sembol",
+      "Birim"
+     ],
+     [
+      "Enerji",
+      "E",
+      "J"
+     ],
+     [
+      "Frekans",
+      "ν",
+      "Hz"
+     ]
+    ]
+   },
+   {
+    "k": "img"
+   },
+   {
+    "k": "h1",
+    "t": "2. Belirsizlik İlkesi"
+   },
+   {
+    "k": "p",
+    "t": "Heisenberg belirsizlik ilkesi, konum ve momentumun aynı anda kesin olarak bilinemeyeceğini söyler.",
+    "b": [],
+    "i": [],
+    "u": []
+   },
+   {
+    "k": "h3",
+    "t": "Ayrıntı"
+   },
+   {
+    "k": "p",
+    "t": "Ölçüm yapıldığında dalga fonksiyonu çöker.",
+    "b": [],
+    "i": [],
+    "u": []
+   }
+  ],
+  "titles": [
+   "Kuantum Fiziğine Giriş",
+   "Temel kavramlar ve örnekler",
+   "1. Dalga ve Parçacık",
+   "Özet",
+   "2. Belirsizlik İlkesi"
+  ],
+  "count": 5,
+  "texts": [
+   "Kuantum Fiziğine Giriş",
+   "Temel kavramlar ve örnekler",
+   "1. Dalga ve Parçacık\nIşık hem dalga hem de parçacık gibi davranır. Önemli bir sonuçtur.\nFotoelektrik olay, ışığın fotonlardan oluştuğunu gösterir.",
+   "Özet\nIşık ikili doğaya sahiptirÖlçüm sistemi etkilerBelirsizlik ilkesi geçerlidir\nDeneyi kurÖlçümü yapSonucu yaz\nKavramSembolBirimEnerjiEJFrekansνHz",
+   "2. Belirsizlik İlkesi\nHeisenberg belirsizlik ilkesi, konum ve momentumun aynı anda kesin olarak bilinemeyeceğini söyler.\nAyrıntı\nÖlçüm yapıldığında dalga fonksiyonu çöker."
+  ]
+ },
+ "xlsx": {
+  "sheets": [
+   {
+    "name": "Notlar",
+    "cols": 7,
+    "truncated": false,
+    "rows": [
+     [
+      "Öğrenci",
+      "Vize",
+      "Final",
+      "Tarih",
+      "Geçti",
+      "",
+      ""
+     ],
+     [
+      "Ayşe Çelik",
+      "78",
+      "85.5",
+      "2026-06-12",
+      "TRUE",
+      "",
+      "yan not"
+     ],
+     [
+      "Mehmet Öz",
+      "45",
+      "52",
+      "2026-06-13",
+      "FALSE",
+      "",
+      ""
+     ],
+     [
+      "Şule Ağaoğlu",
+      "92",
+      "0.3",
+      "2026-06-14 09:30",
+      "TRUE",
+      "",
+      ""
+     ]
+    ]
+   },
+   {
+    "name": "Özet",
+    "cols": 3,
+    "truncated": false,
+    "rows": [
+     [
+      "Ortalama",
+      "72.25",
+      ""
+     ],
+     null,
+     [
+      "Toplam öğrenci",
+      "3",
+      ""
+     ],
+     null,
+     [
+      "",
+      "",
+      "İstanbul"
+     ]
+    ]
+   }
+  ],
+  "texts": [
+   "Sheet \"Notlar\"\nÖğrenci\tVize\tFinal\tTarih\tGeçti\nAyşe Çelik\t78\t85.5\t2026-06-12\tTRUE\t\tyan not\nMehmet Öz\t45\t52\t2026-06-13\tFALSE\nŞule Ağaoğlu\t92\t0.3\t2026-06-14 09:30\tTRUE",
+   "Sheet \"Özet\"\nOrtalama\t72.25\nToplam öğrenci\t3\n\t\tİstanbul"
+  ]
+ },
+ "pptx": {
+  "W": 9144000,
+  "H": 6858000,
+  "slides": [
+   {
+    "bg": "",
+    "text": "# Işığın Doğası\nBir sunum denemesi",
+    "items": [
+     {
+      "k": "text",
+      "box": {
+       "x": 685800,
+       "y": 2130425,
+       "w": 7772400,
+       "h": 1470025,
+       "rot": 0
+      },
+      "title": true,
+      "fill": "",
+      "paras": [
+       {
+        "runs": [
+         {
+          "t": "Işığın Doğası",
+          "sz": 0,
+          "b": null,
+          "i": null,
+          "c": ""
+         }
+        ],
+        "lvl": 0,
+        "bul": false,
+        "algn": ""
+       }
+      ]
+     },
+     {
+      "k": "text",
+      "box": {
+       "x": 1371600,
+       "y": 3886200,
+       "w": 6400800,
+       "h": 1752600,
+       "rot": 0
+      },
+      "title": false,
+      "fill": "",
+      "paras": [
+       {
+        "runs": [
+         {
+          "t": "Bir sunum denemesi",
+          "sz": 0,
+          "b": null,
+          "i": null,
+          "c": ""
+         }
+        ],
+        "lvl": 0,
+        "bul": false,
+        "algn": ""
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "bg": "",
+    "text": "# Ana Fikirler\nDalga-parçacık ikiliği\nFotoelektrik olay\nGirişim deseni",
+    "items": [
+     {
+      "k": "text",
+      "box": {
+       "x": 457200,
+       "y": 274638,
+       "w": 8229600,
+       "h": 1143000,
+       "rot": 0
+      },
+      "title": true,
+      "fill": "",
+      "paras": [
+       {
+        "runs": [
+         {
+          "t": "Ana Fikirler",
+          "sz": 0,
+          "b": null,
+          "i": null,
+          "c": ""
+         }
+        ],
+        "lvl": 0,
+        "bul": false,
+        "algn": ""
+       }
+      ]
+     },
+     {
+      "k": "text",
+      "box": {
+       "x": 457200,
+       "y": 1600200,
+       "w": 8229600,
+       "h": 4525963,
+       "rot": 0
+      },
+      "title": false,
+      "fill": "",
+      "paras": [
+       {
+        "runs": [
+         {
+          "t": "Dalga-parçacık ikiliği",
+          "sz": 0,
+          "b": null,
+          "i": null,
+          "c": ""
+         }
+        ],
+        "lvl": 0,
+        "bul": false,
+        "algn": ""
+       },
+       {
+        "runs": [
+         {
+          "t": "Fotoelektrik olay",
+          "sz": 0,
+          "b": null,
+          "i": null,
+          "c": ""
+         }
+        ],
+        "lvl": 1,
+        "bul": false,
+        "algn": null
+       },
+       {
+        "runs": [
+         {
+          "t": "Girişim deseni",
+          "sz": 0,
+          "b": null,
+          "i": null,
+          "c": ""
+         }
+        ],
+        "lvl": 0,
+        "bul": false,
+        "algn": ""
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "bg": "",
+    "text": "# Bir Resim\nKalın ve büyük",
+    "items": [
+     {
+      "k": "text",
+      "box": {
+       "x": 457200,
+       "y": 274638,
+       "w": 8229600,
+       "h": 1143000,
+       "rot": 0
+      },
+      "title": true,
+      "fill": "",
+      "paras": [
+       {
+        "runs": [
+         {
+          "t": "Bir Resim",
+          "sz": 0,
+          "b": null,
+          "i": null,
+          "c": ""
+         }
+        ],
+        "lvl": 0,
+        "bul": false,
+        "algn": ""
+       }
+      ]
+     },
+     {
+      "k": "img",
+      "box": {
+       "x": 914400,
+       "y": 1828800,
+       "w": 2743200,
+       "h": 1645920,
+       "rot": 0
+      },
+      "mime": "image/png"
+     },
+     {
+      "k": "text",
+      "box": {
+       "x": 4572000,
+       "y": 1828800,
+       "w": 3657600,
+       "h": 914400,
+       "rot": 0
+      },
+      "title": false,
+      "fill": "",
+      "paras": [
+       {
+        "runs": [
+         {
+          "t": "Kalın ve büyük",
+          "sz": 28,
+          "b": true,
+          "i": false,
+          "c": ""
+         }
+        ],
+        "lvl": 0,
+        "bul": false,
+        "algn": ""
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "texts": [
+   "Slide 1\n# Işığın Doğası\nBir sunum denemesi",
+   "Slide 2\n# Ana Fikirler\nDalga-parçacık ikiliği\nFotoelektrik olay\nGirişim deseni",
+   "Slide 3\n# Bir Resim\nKalın ve büyük"
+  ]
+ }
+}

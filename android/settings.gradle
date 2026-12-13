@@ -1,0 +1,20 @@
+pluginManagement {
+    repositories {
+        google()
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
+        mavenCentral()
+        // only for Tesseract4Android (Apache-2.0), built by JitPack from its GitHub release tag
+        maven { url = 'https://jitpack.io'; content { includeGroup 'com.github.adaptech-cz.Tesseract4Android' } }
+    }
+}
+rootProject.name = "Pagae"
+include ':app'

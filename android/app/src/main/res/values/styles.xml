@@ -1,0 +1,7 @@
+<resources>
+    <!-- The system bars take no colour from the theme (android:statusBarColor / navigationBarColor are deprecated from
+         Android 15): every screen is drawn edge to edge and paints what shows behind the bars itself. -->
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0B0C10</item>
+    </style>
+</resources>

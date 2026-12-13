@@ -1,0 +1,105 @@
+/* Book sources: PDF (pdf.js) and CBZ (JSZip). Each exposes { title, count, aspect, render(i, targetH) -> canvas }. */
+(function () {
+  'use strict';
+  const L = (window.Lumen = window.Lumen || {});
+  let pdfjsPromise = null;
+  function loadPdfjs() {
+    if (!pdfjsPromise) {
+      pdfjsPromise = import(new URL('vendor/pdf.min.mjs', document.baseURI).href).then((m) => {
+        m.GlobalWorkerOptions.workerSrc = new URL('vendor/pdf.worker.min.mjs', document.baseURI).href;
+        return m;
+      });
+    }
+    return pdfjsPromise;
+  }
+
+  const pwCache = new WeakMap(); // password for a protected PDF, kept in memory only for this Blob object (never stored)
+  async function openPdf(blob) {
+    const pdfjs = await loadPdfjs();
+    const data = new Uint8Array(await blob.arrayBuffer());
+    let locked = false, cancelled = false, tried = null; const task = pdfjs.getDocument({ data, isEvalSupported: false });
+    task.onPassword = async (update, reason) => {
+      locked = true; const known = pwCache.get(blob); if (known && reason !== 2) { tried = known; update(known); return; }
+      const pw = L.askPassword ? await L.askPassword(reason === 2) : null; tried = pw; // reason 2 = the last password was wrong
+      if (pw === null || pw === undefined) { cancelled = true; try { task.destroy(); } catch (e) { /* ignore */ } return; } update(pw);
+    };
+    let doc; try { doc = await task.promise; if (locked && tried) pwCache.set(blob, tried); } catch (e) { if (cancelled) { const err = new Error('This PDF is password protected.'); err.cancelled = true; throw err; } throw e; }
+    const wordCache = new Map(), first = await doc.getPage(1), v = first.getViewport({ scale: 1 });
+    // native page pictures (Kotlin PdfEngine): attached in the background; until it is ready, and whenever it cannot draw a page, pdf.js draws
+    const nat = { h: null, closed: false }; if (L.nativePdf && L.nativePdf.enabled() && !locked) new Promise((r) => setTimeout(r, 900)).then(() => (nat.closed ? null : L.nativePdf.attach(blob))).then((h) => { if (h && h.pages === doc.numPages && !nat.closed) nat.h = h; else if (h) L.nativePdf.close(h); });
+    return {
+      type: 'pdf', locked, count: doc.numPages, aspect: v.width / v.height, pdf: { doc, pdfjs, nat },
+      async render(i, targetH) {
+        const page = await doc.getPage(i + 1), base = page.getViewport({ scale: 1 });
+        const scale = Math.max(0.2, targetH / base.height), vp = page.getViewport({ scale });
+        if (nat.h && nat.h.doc) { const w = Math.round(vp.width), hh = Math.round(vp.height); if (L.nativePdf.sameShape(nat.h, i, w, hh)) { const nc = await L.nativePdf.render(nat.h, i, w, hh); if (nc) return nc; } }
+        const t0 = performance.now();
+        const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+        await page.render({ canvasContext: c.getContext('2d', { alpha: false }), viewport: vp, background: '#ffffff' }).promise;
+        if (L.nativePdf) L.nativePdf.noteJs(performance.now() - t0);
+        return c;
+      },
+      async text(i) {
+        const page = await doc.getPage(i + 1), tc = await page.getTextContent(); let out = '';
+        for (const it of tc.items) { out += it.str; out += it.hasEOL ? '\n' : ' '; }
+        return out.replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').trim();
+      },
+      /** word boxes of page i in page fractions: [{t, x, y, w, h, ln}] in reading order (used to select text in the 3D book) */
+      async words(i) {
+        if (!wordCache.has(i)) wordCache.set(i, (async () => {
+          const page = await doc.getPage(i + 1), vp = page.getViewport({ scale: 1 }), tc = await page.getTextContent(), out = []; let ln = -1, lastY = null, lastH = 1;
+          for (const it of tc.items) {
+            if (!it.str || !it.str.trim()) continue; const m = it.transform, v = vp.transform;
+            const a = v[0] * m[0] + v[2] * m[1], b = v[1] * m[0] + v[3] * m[1], c = v[0] * m[2] + v[2] * m[3], d = v[1] * m[2] + v[3] * m[3];
+            const e = v[0] * m[4] + v[2] * m[5] + v[4], f = v[1] * m[4] + v[3] * m[5] + v[5];
+            if (Math.abs(b) > Math.abs(a) * 0.2) continue; // rotated text is skipped
+            const h = Math.hypot(c, d), wTot = (it.width || it.str.length * h * 0.5) * (vp.scale || 1), n = it.str.length;
+            if (lastY === null || Math.abs(f - lastY) > Math.max(lastH, h) * 0.5) ln++; lastY = f; lastH = h;
+            const re = /\S+/g; let mt;
+            while ((mt = re.exec(it.str))) {
+              const x0 = e + wTot * (mt.index / n), x1 = e + wTot * ((mt.index + mt[0].length) / n);
+              out.push({ t: mt[0], x: x0 / vp.width, y: (f - h * 0.84) / vp.height, w: (x1 - x0) / vp.width, h: (h * 1.06) / vp.height, ln });
+            }
+          }
+          return out;
+        })().catch(() => []));
+        return wordCache.get(i);
+      },
+      /** the book let go of page i: pdf.js may drop what it decoded for it (a scanned page holds a full-size picture) */
+      release(i) { doc.getPage(i + 1).then((pg) => pg.cleanup()).catch(() => {}); },
+      async meta() { try { const m = await doc.getMetadata(); return m && m.info ? m.info : {}; } catch (e) { return {}; } },
+      async close() { nat.closed = true; if (nat.h && L.nativePdf) L.nativePdf.close(nat.h); nat.h = null; try { await doc.destroy(); } catch (e) { /* ignore */ } },
+    };
+  }
+
+  const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+  async function openCbz(blob) {
+    const zip = await (await L.zip()).loadAsync(blob);
+    const names = Object.keys(zip.files).filter((n) => !zip.files[n].dir && /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(n) && !/(^|\/)(__MACOSX|\.)/.test(n)).sort(natural);
+    if (!names.length) throw new Error('No images found in this archive.');
+    const bmp = async (n) => createImageBitmap(await zip.files[n].async('blob'));
+    const f = await bmp(names[0]), aspect = f.width / f.height; f.close && f.close();
+    return {
+      type: 'cbz', count: names.length, aspect,
+      async render(i, targetH) {
+        const b = await bmp(names[i]), s = targetH / b.height;
+        const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(b.width * s)); c.height = Math.max(1, Math.round(targetH));
+        const g = c.getContext('2d', { alpha: false }); g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(b, 0, 0, c.width, c.height); b.close && b.close(); return c;
+      },
+      async text() { return ''; },
+      async words() { return []; },
+      async close() {},
+    };
+  }
+
+  L.openBook = async function (blob, name) {
+    const isPdf = /\.pdf$/i.test(name || '') || blob.type === 'application/pdf';
+    const head = new Uint8Array(await blob.slice(0, 5).arrayBuffer());
+    const sig = String.fromCharCode(...head);
+    if (isPdf || sig.startsWith('%PDF')) return openPdf(blob);
+    if (head[0] === 0x50 && head[1] === 0x4b) { if (L.epub) { const ep = await L.epub.detect(blob); if (ep) return ep; } if (L.nb) { const nb = await L.nb.detect(blob); if (nb) return nb; } if (L.album) { const a = await L.album.detect(blob); if (a) return a; } if (L.officeFormats) { const o = await L.officeFormats.detect(blob, name); if (o) return o; } return openCbz(blob); }
+    if (head[0] === 0xd0 && head[1] === 0xcf && head[2] === 0x11 && head[3] === 0xe0) throw new Error('This is an old Office file (.doc, .xls or .ppt). Save it as .docx, .xlsx or .pptx, or as PDF, and open it again.');
+    const e = new Error('Unsupported file. Use PDF, EPUB, CBZ, DOCX, XLSX or PPTX.'); e.unsupported = true; throw e;
+  };
+})();

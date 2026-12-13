@@ -1,0 +1,24 @@
+# Baseline profile (ART): the code a reader runs from the first second is compiled ahead of time at install instead of being
+# interpreted, so the home screen, the library, opening a book and turning pages start fast. Compose, Room and the other
+# AndroidX libraries ship their own profiles; these rules cover Pagae's own code on those paths. R8 rewrites them to the
+# shrunk names in the release build.
+HSPLcom/ahmetefe/lumen/MainActivity;->**(**)**
+HSPLcom/ahmetefe/lumen/MainActivity$**;->**(**)**
+HSPLcom/ahmetefe/lumen/PdfEngine;->**(**)**
+HSPLcom/ahmetefe/lumen/PdfEngine$**;->**(**)**
+HSPLcom/ahmetefe/lumen/FileIo;->**(**)**
+HSPLcom/ahmetefe/lumen/ui/HomeActivity**;->**(**)**
+HSPLcom/ahmetefe/lumen/ui/HomeActivityKt**;->**(**)**
+HSPLcom/ahmetefe/lumen/ui/Skin**;->**(**)**
+HSPLcom/ahmetefe/lumen/ui/LibraryActivityKt**;->**(**)**
+HSPLcom/ahmetefe/lumen/ui/ViewerActivity**;->**(**)**
+HSPLcom/ahmetefe/lumen/shell/**;->**(**)**
+HSPLcom/ahmetefe/lumen/data/**;->**(**)**
+HSPLcom/ahmetefe/lumen/book/**;->**(**)**
+HSPLcom/ahmetefe/lumen/viewer/**;->**(**)**
+HSPLcom/ahmetefe/lumen/annot/**;->**(**)**
+Lcom/ahmetefe/lumen/ui/HomeActivity**;
+Lcom/ahmetefe/lumen/shell/**;
+Lcom/ahmetefe/lumen/data/**;
+Lcom/ahmetefe/lumen/book/**;
+Lcom/ahmetefe/lumen/viewer/**;

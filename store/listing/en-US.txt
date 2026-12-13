@@ -1,0 +1,57 @@
+TITLE
+Pagae: PDF & EPUB Book Reader
+
+SHORT DESCRIPTION
+Read PDF, EPUB and Office files as a real 3D book. Highlight, take notes, study.
+
+FULL DESCRIPTION
+Pagae opens your PDFs, EPUB books, comics and Word, Excel and PowerPoint files as a real open book with 3D page turns, or in a classic scrolling view when you just need the page.
+
+3D BOOK READING
+• Grab a corner and turn the page: realistic curl, light and shadow
+• Two-page spread when you turn the phone sideways, large on tablets
+• Room themes, your own colours and background, optional page-turn sound
+• Lite and Auto graphics keep page turns smooth on older phones
+
+PDF, EPUB AND OFFICE
+• PDF reader with search, table of contents, bookmarks and reading progress
+• EPUB reader: text size, line spacing, margins, font and paper (sepia, night)
+• Open and edit Word, Excel and PowerPoint files, then read them as a book
+• Comics (CBZ) and photo albums
+
+NOTES AND HIGHLIGHTS
+• Highlight text in colour, even in the 3D book
+• Pen, pencil, highlighter, eraser and sticky notes
+• Shapes, stamps and Cornell notes; undo and redo
+
+STUDY MODE
+• Questions, flashcards and exams made from your book
+• Spaced repetition and learning progress
+• Read aloud
+
+EFAI: AI STUDY HELPER
+• Summarise a page, explain a passage, ask questions about your book
+• Shows the pages each answer comes from
+• Optional: your text is sent only when you ask Efai something
+
+DOCUMENT SCANNER
+• Scan with the camera or from the gallery and adjust the corners
+• Paper sizes from A4 to receipts
+• OCR turns scans into searchable PDFs
+
+13 LANGUAGES
+English, Turkish, German, French, Spanish, Portuguese, Italian, Russian, Arabic, Chinese, Japanese, Korean and Hindi.
+
+PRIVACY
+• No account or sign-up needed
+• Your books stay on your device
+• Only the permissions it needs
+
+Designed and written by Ahmet Efe Erzurum.
+
+WHAT'S NEW (1.8.2)
+• EPUB books: read them as a 3D book or in the scrolling view, with text size, spacing, margins, font and paper
+• Lite and Auto graphics: smooth page turns on older phones
+• Smoother opening animation, larger on tablets and sideways
+• Sharper covers in the library
+• Word, Excel and PowerPoint editing improvements

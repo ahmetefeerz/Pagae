@@ -1,0 +1,57 @@
+TITLE
+Pagae: PDF & EPUB Reader
+
+SHORT DESCRIPTION
+PDF, EPUB und Office-Dateien wie ein echtes 3D-Buch lesen, markieren, lernen.
+
+FULL DESCRIPTION
+Pagae öffnet deine PDFs, EPUB-Bücher, Comics sowie Word-, Excel- und PowerPoint-Dateien als echtes, aufgeschlagenes Buch mit 3D-Umblättern. Wenn du nur die Seite brauchst, gibt es die klassische Scrollansicht.
+
+3D-BUCH LESEN
+• Ecke greifen und umblättern: realistische Wölbung, Licht und Schatten
+• Doppelseite im Querformat, groß auf Tablets
+• Raumthemen, eigene Farben und Hintergründe, optionaler Blättersound
+• Lite- und Auto-Grafik halten das Blättern auch auf älteren Handys flüssig
+
+PDF, EPUB UND OFFICE
+• PDF-Reader mit Suche, Inhaltsverzeichnis, Lesezeichen und Lesefortschritt
+• EPUB-Reader: Schriftgröße, Zeilenabstand, Ränder, Schrift und Papier (Sepia, Nacht)
+• Word-, Excel- und PowerPoint-Dateien öffnen, bearbeiten und als Buch lesen
+• Comics (CBZ) und Fotoalben
+
+NOTIZEN UND MARKIERUNGEN
+• Text farbig markieren, sogar im 3D-Buch
+• Stift, Bleistift, Textmarker, Radierer und Haftnotizen
+• Formen, Stempel und Cornell-Notizen; Rückgängig und Wiederholen
+
+LERNMODUS
+• Fragen, Karteikarten und Prüfungen aus deinem Buch
+• Wiederholung in Abständen und Lernfortschritt
+• Vorlesen
+
+EFAI: KI-LERNHILFE
+• Seite zusammenfassen, Abschnitt erklären, Fragen zum Buch stellen
+• Zeigt, aus welchen Seiten jede Antwort stammt
+• Optional: Text wird nur gesendet, wenn du Efai etwas fragst
+
+DOKUMENTSCANNER
+• Mit der Kamera oder aus der Galerie scannen und Ecken anpassen
+• Papierformate von A4 bis Kassenbon
+• OCR macht Scans zu durchsuchbaren PDFs
+
+13 SPRACHEN
+Deutsch, Englisch, Türkisch, Französisch, Spanisch, Portugiesisch, Italienisch, Russisch, Arabisch, Chinesisch, Japanisch, Koreanisch und Hindi.
+
+DATENSCHUTZ
+• Kein Konto und keine Anmeldung nötig
+• Deine Bücher bleiben auf deinem Gerät
+• Nur die nötigen Berechtigungen
+
+Entworfen und geschrieben von Ahmet Efe Erzurum.
+
+WHAT'S NEW (1.8.2)
+• EPUB-Bücher: als 3D-Buch oder in der Scrollansicht, mit Schriftgröße, Abstand, Rändern, Schrift und Papier
+• Lite- und Auto-Grafik: flüssiges Blättern auch auf älteren Handys
+• Flüssigere Startanimation, größer auf Tablets und im Querformat
+• Schärfere Cover in der Bibliothek
+• Verbesserte Bearbeitung von Word, Excel und PowerPoint

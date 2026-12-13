@@ -1,0 +1,39 @@
+# --- Signing and secrets: never committed ---
+pagae-upload.jks
+*.jks
+*.keystore
+*.p12
+keystore.properties
+PAGAE_ANAHTAR_BILGISI.txt
+*local.properties
+android/ads.properties
+.env
+.env.*
+!.env.example
+
+# --- Build output ---
+android/.gradle/
+android/.kotlin/
+android/app/build/
+android/build/
+android/app/release/
+android/app/debug/
+*.apk
+*.aab
+*.idsig
+*.zip
+
+# a copy of web/ made by the syncWebAssets Gradle task before every build
+android/app/src/main/assets/
+
+# store screenshots: made by store/shots.js, delivered as a zip (not kept in git)
+store/shots/
+
+# --- Tooling ---
+node_modules/
+.vercel/
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+*.log
