@@ -1,0 +1,20 @@
+Copyright (c) 2026 Ahmet Efe Erzurum. All rights reserved.
+
+This repository contains the source code of Pagae, a proprietary Android
+application published on Google Play.
+
+The source is made publicly visible for reading, reference and portfolio
+purposes only. No license is granted to copy, modify, distribute, sublicense,
+publish, or create derivative works from this software or any part of it, or
+to use it to build or publish another application, without prior written
+permission from the copyright holder.
+
+The names "Pagae" and "Efai", the app icon and the brand artwork are not
+licensed for any use.
+
+Third-party components included in this repository remain under their own
+licenses, listed in THIRD_PARTY_NOTICES.md. Nothing in this notice restricts
+the rights those licenses grant.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED.
