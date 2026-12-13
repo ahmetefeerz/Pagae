@@ -486,6 +486,85 @@
     const css = 'body{font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:760px;margin:2em auto;padding:0 1em;color:#22252b}h1,h2,h3,h4{line-height:1.25}.tags{color:#7a7f89}blockquote{border-left:3px solid #c3c8d2;margin:1em 0;padding-left:1em;color:#4a4f59;font-style:italic}.callout{display:flex;gap:.6em;padding:.7em 1em;border-radius:8px;margin:1em 0}pre{background:#f1f2f5;padding:1em;border-radius:6px;overflow:auto}table{border-collapse:collapse}td,th{border:1px solid #d5d8de;padding:.3em .6em}img{max-width:100%}li.todo{list-style:none}section.page+section.page{border-top:1px solid #e3e5ea;margin-top:2em}';
     return `<!DOCTYPE html>\n<html lang="${escH((L.i18n.code && L.i18n.code()) || 'en')}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="generator" content="Pagae"><title>${escH(nb.title || 'Pagae')}</title><style>${css}</style></head><body>\n${out.join('\n')}\n</body></html>\n`;
   }
+  /** 2.4: a Word document (.docx) written by hand as WordprocessingML: headings, inline marks and colours, lists, to-dos,
+   * quotes, callouts, code, rules, tables, links and pictures. Pictures other than PNG/JPEG are converted to PNG. */
+  async function toDocx(nb, pids) {
+    const sel = pids ? new Set(pids) : null, escX = (s) => String(s == null ? '' : s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f￾￿]/g, '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const rels = [], media = []; let rid = 10;
+    const link = (url) => { const id = 'rId' + (++rid); rels.push(`<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${escX(url)}" TargetMode="External"/>`); return id; };
+    const run = (text, f) => {
+      const pr = (f.b ? '<w:b/>' : '') + (f.i ? '<w:i/>' : '') + (f.u ? '<w:u w:val="single"/>' : '') + (f.s ? '<w:strike/>' : '') + (f.code ? '<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/>' : '') + (f.color ? `<w:color w:val="${f.color}"/>` : '') + (f.mark ? '<w:highlight w:val="yellow"/>' : '');
+      return text.split('\n').map((t, k) => (k ? '<w:r><w:br/></w:r>' : '') + (t ? `<w:r>${pr ? '<w:rPr>' + pr + '</w:rPr>' : ''}<w:t xml:space="preserve">${escX(t)}</w:t></w:r>` : '')).join('');
+    };
+    /** sanitized inline HTML -> runs */
+    const runs = (html, base) => {
+      const s = sanitize(html || ''); if (!s) return '';
+      const root = new DOMParser().parseFromString('<div>' + s + '</div>', 'text/html').body.firstChild;
+      const walk = (n, f) => {
+        if (n.nodeType === 3) return run(n.nodeValue, f); if (n.nodeType !== 1) return '';
+        const t = n.tagName; if (t === 'BR') return '<w:r><w:br/></w:r>';
+        const g = Object.assign({}, f); if (t === 'B') g.b = 1; else if (t === 'I') g.i = 1; else if (t === 'U') g.u = 1; else if (t === 'S') g.s = 1; else if (t === 'CODE') g.code = 1; else if (t === 'MARK') g.mark = 1;
+        else if (t === 'SPAN') { const m = /\btc([1-6])\b/.exec(n.className || ''); if (m) g.color = TEXT_COLORS[m[1] - 1].slice(1); }
+        const inner = Array.from(n.childNodes).map((c) => walk(c, g)).join('');
+        if (t === 'A') { const h = n.getAttribute('href') || ''; if (/^(https?:|mailto:)/i.test(h)) return `<w:hyperlink r:id="${link(h)}">${Array.from(n.childNodes).map((c) => walk(c, Object.assign({}, g, { u: 1, color: '1C5FD6' }))).join('')}</w:hyperlink>`; }
+        return inner;
+      };
+      return Array.from(root.childNodes).map((c) => walk(c, base || {})).join('');
+    };
+    const para = (body, pr) => `<w:p>${pr ? '<w:pPr>' + pr + '</w:pPr>' : ''}${body}</w:p>`;
+    const ind = (b) => (b.ind ? `<w:ind w:left="${(b.ind | 0) * 425}"/>` : '');
+    async function picture(blob, cap) {
+      let b = blob, w = 0, h = 0;
+      try { const bm = await createImageBitmap(blob); w = bm.width; h = bm.height;
+        if (!/^image\/(png|jpe?g)$/i.test(blob.type || '')) { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(bm, 0, 0); b = await new Promise((res) => c.toBlob(res, 'image/png')); }
+        if (bm.close) bm.close(); } catch (e) { return ''; }
+      if (!b || !w || !h) return '';
+      const ext = /jpe?g/i.test(b.type) ? 'jpeg' : 'png', n = media.length + 1, id = 'rId' + (++rid), name = `image${n}.${ext}`;
+      media.push({ path: 'word/media/' + name, blob: b }); rels.push(`<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${name}"/>`);
+      const maxW = 5486400, cx = Math.min(maxW, w * 9525), cy = Math.round(cx * h / w);
+      const g = `<w:r><w:drawing><wp:inline><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="Picture ${n}" descr="${escX(cap || '')}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${n}" name="${name}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+      return para(g, '<w:jc w:val="center"/>') + (cap ? para(run(cap, { i: 1 }), '<w:pStyle w:val="Caption"/><w:jc w:val="center"/>') : '');
+    }
+    const out = []; let first = true;
+    for (const { p } of ordered(nb)) {
+      if (sel && !sel.has(p.id)) continue;
+      out.push(para(run(p.title || T('Untitled page', 'Adsız sayfa'), {}), '<w:pStyle w:val="Heading1"/>' + (first ? '' : '<w:pageBreakBefore/>'))); first = false;
+      if (p.tags && p.tags.length) out.push(para(run(p.tags.map((t) => '#' + t).join(' '), { color: '7A7F89' })));
+      let n = 0;
+      for (const b of p.blocks) {
+        if (b.t !== 'ol') n = 0;
+        if (b.t === 'p') out.push(para(runs(b.x), ind(b)));
+        else if (b.t === 'h1' || b.t === 'h2' || b.t === 'h3') out.push(para(runs(b.x), `<w:pStyle w:val="Heading${+b.t[1] + 1}"/>`));
+        else if (b.t === 'ul') out.push(para(run('•\t', {}) + runs(b.x), `<w:tabs><w:tab w:val="left" w:pos="${(b.ind | 0) * 425 + 360}"/></w:tabs><w:ind w:left="${(b.ind | 0) * 425 + 360}" w:hanging="360"/>`));
+        else if (b.t === 'ol') out.push(para(run(++n + '.\t', {}) + runs(b.x), `<w:tabs><w:tab w:val="left" w:pos="${(b.ind | 0) * 425 + 425}"/></w:tabs><w:ind w:left="${(b.ind | 0) * 425 + 425}" w:hanging="425"/>`));
+        else if (b.t === 'todo') out.push(para(run((b.ck ? '☑' : '☐') + '\t', {}) + runs(b.x, b.ck ? { s: 1, color: '7A7F89' } : {}), `<w:tabs><w:tab w:val="left" w:pos="${(b.ind | 0) * 425 + 425}"/></w:tabs><w:ind w:left="${(b.ind | 0) * 425 + 425}" w:hanging="425"/>`));
+        else if (b.t === 'quote') out.push(para(runs(b.x, { i: 1 }), '<w:pStyle w:val="Quote"/>'));
+        else if (b.t === 'callout') out.push(para(run(calloutIcon(b) + '  ', {}) + runs(b.x), `<w:pBdr><w:left w:val="single" w:sz="18" w:space="8" w:color="D9A400"/></w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="${CALLOUT_TINT[calloutIcon(b)].slice(1)}"/><w:spacing w:before="120" w:after="120"/><w:ind w:left="170" w:right="170"/>`));
+        else if (b.t === 'code') out.push(para(run(plain(b.x), { code: 1 }), '<w:shd w:val="clear" w:color="auto" w:fill="F1F3F5"/><w:spacing w:after="0"/>'));
+        else if (b.t === 'hr') out.push(para('', '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="C3C8D0"/></w:pBdr>'));
+        else if (b.t === 'table' && b.rows && b.rows.length) {
+          const cols = Math.max(...b.rows.map((r) => r.length)), bd = '<w:top w:val="single" w:sz="4" w:color="C3C8D0"/><w:left w:val="single" w:sz="4" w:color="C3C8D0"/><w:bottom w:val="single" w:sz="4" w:color="C3C8D0"/><w:right w:val="single" w:sz="4" w:color="C3C8D0"/><w:insideH w:val="single" w:sz="4" w:color="C3C8D0"/><w:insideV w:val="single" w:sz="4" w:color="C3C8D0"/>';
+          out.push(`<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${bd}</w:tblBorders></w:tblPr><w:tblGrid>${'<w:gridCol/>'.repeat(cols)}</w:tblGrid>${b.rows.map((r, i) => `<w:tr>${Array.from({ length: cols }, (_, k) => `<w:tc>${i ? '' : '<w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="F1F3F5"/></w:tcPr>'}${para(runs(r[k] || '', i ? {} : { b: 1 }))}</w:tc>`).join('')}</w:tr>`).join('')}</w:tbl>`, para(''));
+        }
+        else if (b.t === 'img' && b.att && nb._blobs.has(b.att)) out.push(await picture(nb._blobs.get(b.att), b.cap));
+        else if (b.t === 'file') out.push(para(run('📎 ' + ((nb.atts[b.att] || {}).name || T('File', 'Dosya')), {})));
+        else if (b.t === 'link' && /^(https?:|mailto:)/i.test(b.url || '')) out.push(para(run('🔗 ', {}) + `<w:hyperlink r:id="${link(b.url)}">${run(plain(b.x) || b.url, { u: 1, color: '1C5FD6' })}</w:hyperlink>`));
+        else if (b.t === 'audio') out.push(para(run('🎙 ' + T('Voice recording', 'Ses kaydı'), { i: 1 })));
+        else if (b.t === 'page') { const q = pageById(nb, b.pid); if (q && !q.deleted) out.push(para(run('📄 ' + (q.title || T('Untitled page', 'Adsız sayfa')), {}))); }
+      }
+    }
+    const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
+    const lang = escX((L.i18n.code && L.i18n.code()) || 'en');
+    const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:document ${W}><w:body>${out.join('')}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+    const hs = (id, name, sz, extra) => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/>${extra || ''}</w:pPr><w:rPr><w:b/><w:sz w:val="${sz}"/></w:rPr></w:style>`;
+    const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:lang w:val="${lang}"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${hs('Heading1', 'heading 1', 36, '<w:outlineLvl w:val="0"/>')}${hs('Heading2', 'heading 2', 30, '<w:outlineLvl w:val="1"/>')}${hs('Heading3', 'heading 3', 26, '<w:outlineLvl w:val="2"/>')}${hs('Heading4', 'heading 4', 23, '<w:outlineLvl w:val="3"/>')}<w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:pBdr><w:left w:val="single" w:sz="18" w:space="8" w:color="C3C8D0"/></w:pBdr><w:ind w:left="284"/></w:pPr><w:rPr><w:color w:val="4A4F59"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:basedOn w:val="Normal"/><w:qFormat/><w:rPr><w:sz w:val="18"/><w:color w:val="7A7F89"/></w:rPr></w:style></w:styles>`;
+    const ct = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`;
+    const root = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`;
+    const drels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${rels.join('')}</Relationships>`;
+    const core = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${escX(nb.title || '')}</dc:title><dc:creator>Pagae</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${new Date().toISOString().replace(/\.\d+Z$/, 'Z')}</dcterms:created></cp:coreProperties>`;
+    const x = (path, s) => ({ path, blob: new Blob([s], { type: 'application/xml' }) });
+    return zip().zipStore([x('[Content_Types].xml', ct), x('_rels/.rels', root), x('word/document.xml', doc), x('word/styles.xml', styles), x('word/_rels/document.xml.rels', drels), x('docProps/core.xml', core), ...media], null, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  }
   function toText(nb, pids) {
     const out = [], sel = pids ? new Set(pids) : null;
     for (const { p, d } of ordered(nb)) {
@@ -537,7 +616,7 @@
     return nb;
   }
 
-  L.nb = { toHtml, TEXT_COLORS, CALLOUT_ICONS, CALLOUT_TINT, calloutIcon, FONTS, MANIFEST, TYPE, KIND, ASPECT, PW, PH, PAPERS, COLORS, TEMPLATES, TEXT_TYPES, uid, blk, newPage, create, sample, live, ordered, pageById, pack, unpack, isNotebook, attach, usedAtts, manifest, layout, source, cover, remapInk, inkCount, index, unindex, search, backlinks, allPages, pageText, sanitize, plain, escH, toMarkdown, toText, fromMarkdown, fromText, fmtDur, fmtSize, readIdx, fold };
+  L.nb = { toHtml, toDocx, TEXT_COLORS, CALLOUT_ICONS, CALLOUT_TINT, calloutIcon, FONTS, MANIFEST, TYPE, KIND, ASPECT, PW, PH, PAPERS, COLORS, TEMPLATES, TEXT_TYPES, uid, blk, newPage, create, sample, live, ordered, pageById, pack, unpack, isNotebook, attach, usedAtts, manifest, layout, source, cover, remapInk, inkCount, index, unindex, search, backlinks, allPages, pageText, sanitize, plain, escH, toMarkdown, toText, fromMarkdown, fromText, fmtDur, fmtSize, readIdx, fold };
   /** for L.openBook: a notebook file opens as its pages */
   L.nb.detect = async (blob) => { if (!(await isNotebook(blob))) return null; const nb = await unpack(blob); return nb ? source(nb) : null; };
 })();

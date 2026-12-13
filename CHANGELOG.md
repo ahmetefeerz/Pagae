@@ -1,5 +1,23 @@
 # Pagae — Değişiklik günlüğü
 
+## 2.4.0 (versionCode 83) — Daha sade okuyucu, Word dışa aktarma
+
+### Arayüz: daha az karmaşa
+- **Okuyucu üst çubuğu sadeleşti**: 7 simge yerine Ara, Efai, **Araçlar** ve Okuma ayarları kaldı. Kitap adı artık okunabiliyor (önce iki harfe düşüyordu).
+- **Araçlar** sayfası kategorilere ayrıldı: *İşaretle ve çalış*, *Okuma ve görünüm*, *Belge ve PDF araçları*, *Okumaların*, *Ayarlar*. Önceden 25'ten fazla seçenek tek listedeydi. Hiçbir özellik kaldırılmadı: Çiz ve açıklama ekle, Vurgular ve notlar ve Çalışma modu artık bu sayfanın en üstünde. Vurgu sayısı rozeti Araçlar düğmesinde görünür. Okuma ayarları paneli aynı kaldı ve "tüm seçenekler" yine aynı sayfaya gider.
+- **Boş kitaplıkta ipucu kartları gösterilmiyor**: Kartlar boş raf rehberinin üstüne biniyordu. Kitap eklenince kartlar geri gelir.
+- İpuçları ve açıklama metinleri yeni yerleri gösterecek biçimde güncellendi.
+
+### Not defteri
+- **Word (DOCX) dışa aktarma**: başlıklar, kalın/italik/altı çizili/üstü çizili/vurgu, yazı renkleri, madde ve numaralı listeler, yapılacaklar, alıntı, bilgi kutusu, kod, ayırıcı, tablo, web bağlantıları ve resimler (PNG/JPEG olmayanlar PNG'ye çevrilir) aktarılır. Word, Google Dokümanlar ve LibreOffice'te açılır. Yeni kütüphane eklenmedi; dosya elle yazılan WordprocessingML'dir.
+- **Blokları sürükleyerek taşıma**: ⋮⋮ tutamacını sürükleyince blok yeni yerine gider; taşıma tek Geri al adımıdır. Tutamaca dokunmak yine blok menüsünü açar; menüdeki Yukarı/Aşağı taşı TalkBack için duruyor.
+
+### Derleme ve güvenlik
+- Kaynaktaki prototip imza yedeği ve açık şifresi kaldırıldı. Release imzası yalnızca `android/keystore.properties` dosyasından gelir.
+- Gerçek upload anahtarıyla derlenen bir release'de `android/ads.properties` eksikse build durur. Böylece Play'e test reklam kimlikleriyle bir sürüm çıkamaz.
+- GitHub Actions CI eklendi (`.github/workflows/ci.yml`): web testleri, proxy testleri, Android birim testleri, release lint ve imzasız release build.
+- Yeni metinler 12 dilin hepsine eklendi.
+
 ## 2.3.0 (versionCode 82) — Not defteri: sürüm geçmişi, bilgi kutusu, HTML
 
 ### Not defteri

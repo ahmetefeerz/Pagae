@@ -93,7 +93,7 @@
     $('an-types').innerHTML = TYPES.map(([k, n]) => `<button data-k="${k}" class="${F.type === k ? 'on' : ''}">${n}</button>`).join('');
     $('an-cols').innerHTML = used.length > 1 || F.color ? used.map((c) => `<button data-c="${c}" class="${F.color === c ? 'on' : ''}" style="--c:${L.HL_COLORS[c] || '#ccc'}"><i></i>${esc(colorName(c))}</button>`).join('') : '';
     $('an-count').textContent = list.length === all.length ? `${all.length} item${all.length === 1 ? '' : 's'}` : `${list.length} of ${all.length}`;
-    $('an-empty').textContent = list.length ? '' : (all.length ? 'Nothing matches these filters.' : 'No annotations yet. In the PDF viewer, select text to highlight it, or open Draw (the pen-wave icon) for pens, shapes and sticky notes.');
+    $('an-empty').textContent = list.length ? '' : (all.length ? 'Nothing matches these filters.' : 'No annotations yet. In the PDF viewer, select text to highlight it, or open Tools → Draw & annotate for pens, shapes and sticky notes.');
     const groups = new Map(), keyOf = (a) => (F.group === 'color' ? colorName(a.color) : F.group === 'date' ? new Date(a.t || 0).toLocaleDateString() : 'Page ' + (a.page + 1));
     const ord = F.group === 'date' ? list.slice().sort((a, b) => (b.t || 0) - (a.t || 0)) : F.group === 'color' ? list.slice().sort((a, b) => (a.color < b.color ? -1 : a.color > b.color ? 1 : a.page - b.page)) : list;
     for (const a of ord) { const k = keyOf(a); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(a); }

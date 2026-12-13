@@ -26,9 +26,11 @@ Gerekenler: JDK 17+, Gradle 8+, Android SDK (platform 34, build-tools 34).
 export ANDROID_HOME=/yol/android-sdk
 cd android && ./gradlew assembleRelease bundleRelease   # çıktı: android/app/build/outputs/
 ```
-İmza anahtarı `android/lumen-release.jks` (prototip için üretilmiş; **şifre: lumen-proto**).
-Mağazaya (Google Play) yüklemeden önce kendi anahtarını üret ve `android/app/build.gradle` içindeki
-`signingConfigs`'i değiştir; aynı anahtarı kaybetme, güncellemeler aynı anahtarla imzalanmalı.
+Release imzası yalnızca `android/keystore.properties` dosyasından gelir (`storeFile`, `storePassword`, `keyAlias`,
+`keyPassword`; dosya git'e girmez). Dosya yoksa release paketi imzasız çıkar; kaynakta yedek anahtar ya da şifre yoktur.
+Play'e gidecek bir build için `android/ads.properties` da gerekir; o dosya eksikken upload anahtarıyla release derlenirse
+build test reklam kimlikleriyle yayına çıkmasın diye durdurulur. Upload anahtarını kaybetme: kaybolursa Play Console'dan
+"Yükleme anahtarını sıfırla" istenir.
 
 ## Dürüst notlar
 - APK bu ortamda derlenip imzası doğrulandı, ancak **gerçek bir telefonda çalıştırılamadı** (emülatör/cihaz yok).

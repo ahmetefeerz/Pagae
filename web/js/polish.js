@@ -12,9 +12,9 @@
   const TIPS = () => [
     { k: 'pen', t: T('Write on the book', 'Kitabın üstüne yaz'), s: T('Tap the pen button while reading. Turn the animated pen on or off in the draw bar.', 'Okurken kalem düğmesine dokun. Animasyonlu kalem çizim çubuğundan açılıp kapanır.') },
     { k: 'tpl', t: T('Ready-made stamps', 'Hazır kalıplar'), s: T('Stars, checks, tables and Cornell notes are one tap away in the draw bar.', 'Yıldız, onay, tablo ve Cornell notu çizim çubuğunda tek dokunuşla.') },
-    { k: 'quiz', t: T('Turn a book into a quiz', 'Kitabı sınava çevir'), s: T('Open a book, tap the options button and choose Study mode.', 'Bir kitabı aç, seçenekler düğmesine dokun ve Çalışma modunu seç.') },
+    { k: 'quiz', t: T('Turn a book into a quiz', 'Kitabı sınava çevir'), s: T('Open a book, tap Tools and choose Study mode.', 'Bir kitabı aç, Araçlar’a dokun ve Çalışma modunu seç.') },
     { k: 'scan', t: T('Scan a document', 'Belge tara'), s: T('Pick A4 or ID card, drag the corners, save as a searchable PDF.', 'A4 ya da kimlik seç, köşeleri sürükle, aranabilir PDF olarak kaydet.'), a: 'btn-scan' },
-    { k: 'night', t: T('Prefer a dark PDF?', 'Koyu PDF mi istersin?'), s: T('Reading options → PDF viewer theme. PDFs open in their original colours by default.', 'Okuma seçenekleri → PDF görünümü teması. PDF’ler varsayılan olarak orijinal renkte açılır.') },
+    { k: 'night', t: T('Prefer a dark PDF?', 'Koyu PDF mi istersin?'), s: T('Tools → Paper & page look. PDFs open in their original colours by default.', 'Araçlar → Kağıt ve sayfa görünümü. PDF’ler varsayılan olarak orijinal renkte açılır.') },
     { k: 'lang', t: T('Your language', 'Kendi dilin'), s: T('Pagae speaks 13 languages. Tap your profile picture → Language.', 'Pagae 13 dil konuşur. Profil resmine dokun → Dil.'), a: 'btn-lang' },
     { k: 'theme', t: T('Change your reading room', 'Okuma odanı değiştir'), s: T('Settings → Theme: nine rooms, or add your own photo.', 'Ayarlar → Tema: dokuz oda ya da kendi fotoğrafın.'), a: 'btn-settings' },
     { k: 'ask', t: T('Ask your book', 'Kitabına sor'), s: T('Open a book and tap Ask. Efai answers and shows the pages it used.', 'Bir kitabı aç ve Sor’a dokun. Efai cevaplar ve kullandığı sayfaları gösterir.') }];
@@ -22,6 +22,7 @@
   function sugg(books) {
     const box = $('lib-sugg'); if (!box) return;
     const live = (books || []).filter((b) => !b.trash && !b.deleted).sort((a, b) => (b.opened || 0) - (a.opened || 0));
+    if (!live.length) { box.innerHTML = ''; box.classList.add('hidden'); return; }   // 2.4: an empty shelf has its own guide; tips on top of it were clutter
     const cards = []; const last = live.find((b) => b.count > 1 && (b.last || 0) > 0 && (b.last || 0) < b.count - 1) || live[0];
     if (last) { const pct = last.count > 1 ? Math.round(100 * (last.last || 0) / (last.count - 1)) : 0;
       cards.push(`<button class="sg main" data-open="${esc(last.id)}"><small>${esc(T('Continue reading', 'Okumaya devam et'))}</small><b>${esc(last.title)}</b><span>${esc(T('Page', 'Sayfa'))} ${(last.last || 0) + 1} / ${last.count}${pct ? ' · ' + pct + '%' : ''}</span><i style="width:${pct}%"></i></button>`); }

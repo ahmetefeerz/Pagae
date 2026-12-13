@@ -3,7 +3,8 @@ plugins {
     id 'org.jetbrains.kotlin.plugin.compose'
     id 'com.google.devtools.ksp'
 }
-// Real release key: create android/keystore.properties (see docs/tr/PLAY_STORE_GUIDE_TR.md). Without it the prototype key is used (NOT for Play).
+// Real release key: create android/keystore.properties (see docs/tr/PLAY_STORE_GUIDE_TR.md). Without it a release build is unsigned
+// (or signed with -Pandroid.injected.signing.* for a local test); there is no fallback key or password in the source.
 def ksFile = rootProject.file('keystore.properties')
 def ks = new Properties()
 if (ksFile.exists()) ks.load(new FileInputStream(ksFile))
@@ -23,9 +24,9 @@ android {
         applicationId = 'com.ahmetefe.pagae'
         minSdk = 24
         targetSdk = 36
-        versionCode = 82
+        versionCode = 83
         testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
-        versionName = '2.3.0'
+        versionName = '2.4.0'
         ndk { debugSymbolLevel = 'SYMBOL_TABLE' }
         manifestPlaceholders = [admobAppId: adApp]
         buildConfigField 'String', 'AD_REWARDED', '"' + adRewarded + '"'
@@ -33,11 +34,13 @@ android {
         buildConfigField 'boolean', 'ADS_TEST', adsTest.toString()
     }
     signingConfigs {
-        release {
-            storeFile = ksFile.exists() ? file(ks['storeFile']) : file('../lumen-release.jks')
-            storePassword = ksFile.exists() ? ks['storePassword'] : 'lumen-proto'
-            keyAlias = ksFile.exists() ? ks['keyAlias'] : 'lumen'
-            keyPassword = ksFile.exists() ? ks['keyPassword'] : 'lumen-proto'
+        if (ksFile.exists()) {
+            release {
+                storeFile = file(ks['storeFile'])
+                storePassword = ks['storePassword']
+                keyAlias = ks['keyAlias']
+                keyPassword = ks['keyPassword']
+            }
         }
     }
     buildTypes {
@@ -45,7 +48,7 @@ android {
             minifyEnabled = true
             shrinkResources = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig = signingConfigs.release
+            if (ksFile.exists()) signingConfig = signingConfigs.release
             // 64- and 32-bit ARM phones, and x86_64 (Chromebooks, emulators). 32-bit x86 phones are gone; only debug builds keep it.
             ndk { abiFilters += ['arm64-v8a', 'armeabi-v7a', 'x86_64'] }
         }
@@ -125,3 +128,9 @@ def syncWebAssets = tasks.register('syncWebAssets', Sync) {
     into(layout.projectDirectory.dir('src/main/assets'))
 }
 tasks.named('preBuild') { dependsOn(syncWebAssets) }
+
+// A build signed with the real upload key is meant for Play: it must carry the real AdMob ids, never Google's test ids.
+gradle.taskGraph.whenReady { graph ->
+    def forPlay = graph.allTasks.any { it.project == project && it.name in ['bundleRelease', 'assembleRelease'] }
+    if (forPlay && ksFile.exists() && adsTest) throw new org.gradle.api.GradleException('android/ads.properties is missing or incomplete: a Play release would show test ads. Add admob.appId, admob.rewarded and admob.banner.')
+}

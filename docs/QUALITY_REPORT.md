@@ -1,3 +1,51 @@
+# Pagae 2.4.0 — Kalite raporu (2026-12-13, bu makine)
+
+## Neden
+Kullanıcılar arayüzü karışık buluyor. Ekran görüntüleriyle (360×640) bakıldığında en kalabalık yerler şunlardı:
+- okuyucu üst çubuğu: 7 simge; kitap adı "bi…" diye iki harfe düşüyordu;
+- tek listede 25'ten fazla seçenek bulunan "Okuma seçenekleri / tüm seçenekler" sayfası;
+- boş kitaplıkta rehberin üstüne binen ipucu kartları.
+
+Play Console'da yalnızca bir yorum var (5 yıldız). Karışıklık şikâyeti Play yorumlarından değil, uygulama sahibinin ilettiği geri bildirimden geliyor.
+
+## Testler
+- Yeni süit `tests/suites/27_v24.js` → **6 passed**. Kapsadığı akışlar:
+  - üst çubukta 4 eylem kalması ve başlığın okunabilmesi;
+  - Araçlar'daki 5 kategori; Araçlar'dan vurgular listesinin ve çizim modunun açılması; Okuma ayarları → tüm seçenekler yolunun korunması;
+  - boş rafta ipucu kartı olmaması;
+  - DOCX: 6 XML parçasının hepsinin geçerli olması, WebP resmin PNG'ye çevrilmesi, Pagae'nin kendi DOCX okuyucusu (mammoth) ile geri okunduğunda başlık, biçim, liste, yapılacak, bilgi kutusu, alıntı, kod, tablo, resim ve bağlantının yerinde olması, script içeriğinin temizlenmesi;
+  - bloğu sürükleyerek taşıma, taşımanın tek Geri al adımı olması ve dokununca menünün açılması;
+  - 13 yeni metnin 12 dilde bulunması.
+- Tam koşu `node tests/run.js` → **118 passed, 2 failed** (375,5 s):
+  1. `page colours … pixel loop`: 2.3'teki başlangıç hatasıyla birebir aynı (max 17 / mean 0,29); ortama bağlı.
+  2. Yeni sürükleme testi: sürüklemeden sonra gelen tıklamayı yutan koruma 400 ms sürüyordu ve testin hemen ardından yaptığı gerçek dokunuşu da yuttu. Pencere 80 ms'ye indirildi. Ardından 2.4 süiti 3 kez art arda 6/6 geçti, not defteri süitleri **17 passed, 0 failed**. Tam koşu bu düzeltmeden sonra tekrarlanmadı.
+- `node tests/proxy.test.js`, `node tests/report.test.js` → all passed.
+
+## Android
+- Build betiğindeki her değişiklik, JDK 27 ile derlenirken "Unsupported class file major version 71" hatası veriyor. Önceki build'ler önbelleğe alınmış betiği kullanıyordu. Betik önce IntelliJ JBR (JDK 25) ile derlendi (`gradlew help`), ardından build JDK 27 ile alındı. CI JDK 21 kullanır.
+- `./gradlew test lintRelease` → **EXIT 0**: 153 test, 0 başarısız, 2 atlandı.
+- `bundleRelease assembleRelease`, yerel test anahtarıyla (enjekte imza) → **EXIT 0**. Sürükleme düzeltmesinden sonra yeniden derlendi; APK'da 80 ms koruma, `toDocx`, `js-tools` ve VERSION 2.4.0 var. `gsk_` anahtarı yok.
+- aapt2: versionCode **83**, versionName **2.4.0**. İmza SHA-256: `9e4576057d71ba92ae33ea8af4babe6d377af6ed5c5a7889f9672e89ddcfc543` (test anahtarı, **Play için değil**).
+- APK 49.580.368 B, AAB 41.948.860 B; 2.3.0'a göre sırasıyla +11.580 B ve +11.580 B.
+- Bu build'de `android/ads.properties` olmadığı için Google'ın test reklam kimlikleri kullanıldı. Upload anahtarıyla alınan bir build bu durumda artık durur.
+- Emülatör (efai36, Android 16), release APK:
+  - Kurulum başarılı; `am start -W` TotalTime 2789 ms (emülatör ölçümü).
+  - Boş kitaplıkta ipucu kartı görünmüyor.
+  - 3D kitap açıldı. Üst çubukta Ara, Efai, Araçlar ve Okuma ayarları var; başlık tam okunuyor ("Pagae - Welcome guide").
+  - Araçlar sayfası "Mark up & study" ve "Reading & view" kategorileriyle açıldı.
+  - Pagae'ye ait FATAL/ANR kaydı yok.
+  - Emülatörün kendisi `swiftshader_indirect` modunda bir kez Windows tarafında çöktü (segfault 139); `-gpu host` ile sorun olmadı.
+- Fiziksel cihazda test **yapılmadı**. DOCX dosyası gerçek Word'de açılarak denenmedi; doğrulama XML geçerliliği ve mammoth ile yapıldı.
+
+## Play build (upload anahtarı)
+- Aynı kaynaktan `./gradlew --no-daemon bundleRelease assembleRelease` alındı (JDK 27, `ANDROID_HOME` ortam değişkeniyle; `local.properties` okunmadı) → **BUILD SUCCESSFUL**.
+- İmza (keytool/apksigner): CN=Ahmet Efe Erzurum, O=Pagae, C=TR; SHA-256 `73:E9:F3…52:12:9C`, Play'deki upload anahtarıyla aynı.
+- aapt2: versionCode **83**, versionName **2.4.0**. Dex/manifest'te Google test reklam kimliği yok; gerçek AdMob uygulama kimliği var. `gsk_` = 0.
+- AAB 41.971.152 B (SHA-256 `1755b00d…91b3`), APK 49.604.232 B.
+- Play Console üretim kanalına yüklendi: sürüm 83 (2.4.0) kabul edildi ve 2026-12-14'te incelemeye gönderildi. Play iki uyarı verdi, ikisi de engelleyici değil:
+  1. Etkin eski bir sürümde AD_ID izni yok. 2.4.0 APK'sında `com.google.android.gms.permission.AD_ID` var.
+  2. Yerel kod için hata ayıklama sembol dosyası yüklenmedi.
+
 # Pagae 2.3.0 — Kalite raporu (2026-12-13, bu makine)
 
 ## Başlangıç ölçümü (değişiklikten önce, 2.2.0 kaynağı)

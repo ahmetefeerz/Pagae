@@ -279,7 +279,7 @@
     const p = N.pageById(st.nb, pid); if (!p) return;
     sheet(p.title || T('Untitled page', 'Adsız sayfa'),
       opt('ren', T('Rename', 'Yeniden adlandır')) + opt('sub', T('Add a subpage', 'Alt sayfa ekle')) + opt('dup', T('Duplicate', 'Çoğalt')) + opt('up', T('Move up', 'Yukarı taşı')) + opt('down', T('Move down', 'Aşağı taşı'))
-      + opt('move', T('Move into another page', 'Başka bir sayfanın altına taşı'), T('Or to the top level.', 'Ya da en üst düzeye.')) + opt('paper', T('Paper', 'Kâğıt'), paperName(p.paper || st.nb.paper)) + opt('hist', T('Page history', 'Sayfa geçmişi'), (p.hist && p.hist.length ? T('{0} earlier versions', '{0} önceki sürüm').replace('{0}', p.hist.length) : T('No earlier versions yet', 'Henüz önceki sürüm yok'))) + opt('exp', T('Export this page', 'Bu sayfayı dışa aktar'), 'PDF · PNG · Markdown · HTML · TXT') + opt('del', T('Delete', 'Sil'), T('Moves it to Recently deleted.', 'Son silinenlere taşır.')),
+      + opt('move', T('Move into another page', 'Başka bir sayfanın altına taşı'), T('Or to the top level.', 'Ya da en üst düzeye.')) + opt('paper', T('Paper', 'Kâğıt'), paperName(p.paper || st.nb.paper)) + opt('hist', T('Page history', 'Sayfa geçmişi'), (p.hist && p.hist.length ? T('{0} earlier versions', '{0} önceki sürüm').replace('{0}', p.hist.length) : T('No earlier versions yet', 'Henüz önceki sürüm yok'))) + opt('exp', T('Export this page', 'Bu sayfayı dışa aktar'), 'PDF · PNG · Markdown · HTML · DOCX · TXT') + opt('del', T('Delete', 'Sil'), T('Moves it to Recently deleted.', 'Son silinenlere taşır.')),
       async (a) => {
         if (a === 'ren') { const v = await L.promptSheet(T('Page title', 'Sayfa başlığı'), p.title, T('Save', 'Kaydet')); if (v != null) { snap(true); p.title = v.slice(0, 140); markDirty(); render(); } }
         else if (a === 'sub') addPage(pid); else if (a === 'dup') dupPage(pid); else if (a === 'up') movePage(pid, -1); else if (a === 'down') movePage(pid, 1); else if (a === 'del') delPage(pid);
@@ -484,6 +484,35 @@
 
   // ---- clicks -------------------------------------------------------------------------------------------------------------
   pageEl.addEventListener('focusin', (e) => { const c = blockOf(e.target); if (c) st.lastFocus = c.b.id; });
+  // 2.4: drag a block by its ⋮⋮ handle to reorder it. A tap still opens the block menu, which keeps Move up / Move down for TalkBack.
+  (() => {
+    let d = null;
+    const blocks = () => Array.from(pageEl.querySelectorAll('.nb-b[data-id]')).filter((x) => x.parentElement && !x.parentElement.closest('.nb-b'));
+    const clear = () => { for (const x of pageEl.querySelectorAll('.nb-drop-before, .nb-drop-after')) x.classList.remove('nb-drop-before', 'nb-drop-after'); };
+    pageEl.addEventListener('pointerdown', (e) => {
+      const h = e.target.closest('.nb-h'); if (!h || e.button > 0) return; const c = blockOf(h); if (!c) return;
+      d = { id: c.b.id, y0: e.clientY, s0: body.scrollTop, on: false, el: c.el, h, pid: e.pointerId, to: null };
+    });
+    pageEl.addEventListener('pointermove', (e) => {
+      if (!d || e.pointerId !== d.pid) return;
+      if (!d.on) { if (Math.abs(e.clientY - d.y0) < 8) return; d.on = true; try { d.h.setPointerCapture(d.pid); } catch (_) { /* fine without */ } d.el.classList.add('nb-drag'); }
+      e.preventDefault();
+      const br = body.getBoundingClientRect(); if (e.clientY < br.top + 48) body.scrollTop -= 12; else if (e.clientY > br.bottom - 48) body.scrollTop += 12;
+      d.el.style.transform = `translateY(${e.clientY - d.y0 + body.scrollTop - d.s0}px)`;
+      const others = blocks().filter((x) => x !== d.el); let to = 0;
+      for (const x of others) { const r = x.getBoundingClientRect(); if (e.clientY > r.top + r.height / 2) to++; }
+      d.to = to; clear(); if (to < others.length) others[to].classList.add('nb-drop-before'); else if (others.length) others[others.length - 1].classList.add('nb-drop-after');
+    });
+    const end = (e) => {
+      if (!d || (e && e.pointerId !== d.pid)) return; const x = d; d = null; if (!x.on) return;
+      clear(); x.el.classList.remove('nb-drag'); x.el.style.transform = '';
+      const stop = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; pageEl.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => pageEl.removeEventListener('click', stop, { capture: true }), 80);
+      const c = blockOf(x.el); if (!c || x.to == null || x.to === c.i || e.type === 'pointercancel') return;
+      snap(true); const [b] = c.p.blocks.splice(c.i, 1); c.p.blocks.splice(x.to, 0, b); markDirty(); render();
+      const el = pageEl.querySelector(`.nb-b[data-id="${b.id}"]`); if (el) el.scrollIntoView({ block: 'nearest' });
+    };
+    pageEl.addEventListener('pointerup', end); pageEl.addEventListener('pointercancel', end);
+  })();
   pageEl.addEventListener('click', async (e) => {
     const t = e.target;
     const a = t.closest('.nb-x a, th a, td a'); if (a) { e.preventDefault(); linkTap(a); return; }

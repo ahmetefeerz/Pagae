@@ -992,3 +992,18 @@ html.zoomed #ask-fab,html.zoomed #book-pen,html.zoomed #rot-btn{opacity:0;pointe
 .nbai-out h3,.nbai-out h4{margin:.5em 0 .25em}.nbai-out p{margin:.3em 0}.nbai-out .li{margin:.15em 0}
 .nbai-out table{border-collapse:collapse;width:100%}.nbai-out td{border:1px solid var(--line);padding:4px 6px;vertical-align:top}
 .nbai-out blockquote{border-left:3px solid var(--accent);margin:.3em 0;padding-left:8px;color:var(--dim)}
+/* 2.4: a calmer reader top bar and a Tools sheet in categories */
+.chrome.top .tb-moved{display:none!important}
+#opts-sheet .opt-group{margin-top:18px}
+#opts-sheet .opt-group:first-of-type{margin-top:6px}
+#opts-sheet .opt-cat{margin:0 4px 2px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+#opts-sheet .opt-group:not(:has(.opt:not(.hidden))){display:none}
+body:not(.viewer-on) #opts-sheet .opt-group:not(:has(.opt:not(.hidden):not(.vonly))){display:none}
+.viewer-on .opt.vonly{display:flex}
+#opts-sheet .opt{padding:11px 14px;margin-top:8px}
+#opts-sheet .opt span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* 2.4: drag to reorder notebook blocks */
+.nb-h{touch-action:none}
+.nb-b.nb-drag{position:relative;z-index:5;opacity:.85;box-shadow:0 8px 24px rgba(0,0,0,.25);border-radius:8px;background:var(--nb-paper,rgba(255,255,255,.6));transition:none}
+.nb-b.nb-drop-before{box-shadow:inset 0 3px 0 var(--accent)}
+.nb-b.nb-drop-after{box-shadow:inset 0 -3px 0 var(--accent)}

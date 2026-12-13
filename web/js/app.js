@@ -417,7 +417,7 @@
     else if (mode === 'book' && reader) for (const p of pages || []) reader.refreshPage(p);
     if (!$('hl-sheet').classList.contains('hidden')) renderHlList();
   }
-  function updateBadges() { const n = annots ? annots.all().length : 0; for (const b of document.querySelectorAll('.js-hl .badge')) b.classList.toggle('hidden', n === 0); }
+  function updateBadges() { const n = annots ? annots.all().length : 0; for (const b of document.querySelectorAll('.js-hl .badge, .js-tools .badge')) b.classList.toggle('hidden', n === 0); }
   function renderHlList() {
     const list = annots ? annots.all() : []; $('hl-empty').textContent = list.length ? '' : (mode === 'viewer' ? 'Nothing highlighted yet. Press and hold a word, drag to select, then pick a colour.' : 'No highlights yet. Switch to the PDF viewer (Reading options) to select text and highlight it; highlights show up here and on the book pages.');
     $('hl-list').innerHTML = list.map((a) => `<div class="hl-item" data-id="${a.id}" data-p="${a.page}" style="--c:${L.HL_COLORS[a.color] || L.HL_COLORS.yellow}"><i></i><div><small>Page ${a.page + 1} · ${a.type === 'ul' ? 'Underline' : 'Highlight'}</small><p>${esc(a.text || '(no text)')}</p></div><button data-del="${a.id}" aria-label="Delete"><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/></svg></button></div>`).join('');
@@ -478,6 +478,10 @@
   for (const [id, k, num] of [['ep-lh', 'lh', true], ['ep-margin', 'margin', true], ['ep-font', 'font', false], ['ep-theme', 'theme', false]])
     $(id).addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) epApply({ [k]: num ? +b.dataset.v : b.dataset.v }); });
   for (const b of document.querySelectorAll('.js-opts')) b.onclick = () => (L.qs ? L.qs.open() : openOpts()); // Pagae 1.2: quick settings first, all options one tap away
+  // 2.4: the top bar keeps search, Efai, Tools and Reading options; drawing, highlights and study moved into the Tools sheet
+  for (const b of document.querySelectorAll('.js-tools')) b.onclick = () => { document.body.classList.toggle('viewer-on', mode === 'viewer'); openOpts(); };
+  const fromTools = (sel) => () => { $('opts-sheet').classList.add('hidden'); const t = document.querySelector(sel); if (t) t.click(); };
+  $('o-draw').onclick = fromTools('.js-draw'); $('o-hls').onclick = fromTools('.js-hl');
   $('opts-close').onclick = () => $('opts-sheet').classList.add('hidden');
   $('opts-sheet').addEventListener('click', (e) => { if (e.target === $('opts-sheet')) $('opts-sheet').classList.add('hidden'); });
   $('o-switch').onclick = () => { $('opts-sheet').classList.add('hidden'); switchMode(); };
