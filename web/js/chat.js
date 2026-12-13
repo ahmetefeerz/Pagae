@@ -59,11 +59,24 @@
     const src = st.src; if (ctx.kind === 'sel') return st.sel ? [{ page: st.sel.page, text: st.sel.text.slice(0, BUDGET) }] : [];
     const pages = ctx.kind === 'page' ? [curPage()] : (() => { const out = []; for (let i = ctx.range[0] - 1; i <= ctx.range[1] - 1 && i < src.count; i++) out.push(i); return out; })();
     const per = Math.max(600, Math.floor(BUDGET / Math.max(1, pages.length))), parts = [];
-    for (const i of pages) { let t = ''; try { t = await src.text(i); } catch (e) { /* none */ } t = t.replace(/\s+/g, ' ').trim(); if (t) parts.push({ page: i, text: t.slice(0, per) }); }
+    const read = async (i) => { let t = ''; try { t = await src.text(i); } catch (e) { /* none */ } return t.replace(/\s+/g, ' ').trim(); };
+    if (ctx.kind === 'page') {
+      // 2.5: a page rarely stands alone - a paragraph or a formula often starts on the page before. The page itself gets most
+      // of the budget; the end of the previous page and the start of the next one come along, marked as context only.
+      const i = pages[0], t = await read(i); if (!t) return parts;
+      parts.push({ page: i, text: t.slice(0, BUDGET - 2 * AROUND) });
+      if (i > 0) { const b = await read(i - 1); if (b) parts.unshift({ page: i - 1, text: '…' + b.slice(-AROUND), around: 'previous' }); }
+      if (i + 1 < src.count) { const n = await read(i + 1); if (n) parts.push({ page: i + 1, text: n.slice(0, AROUND) + '…', around: 'next' }); }
+      return parts;
+    }
+    for (const i of pages) { const t = await read(i); if (t) parts.push({ page: i, text: t.slice(0, per) }); }
     return parts;
   }
+  const AROUND = 700;   // characters of each neighbouring page sent with "this page"
   const CTX_SYSTEM = 'You are Efai, the reading assistant inside the Pagae document reader. Work from the document text provided by the user; each part starts with its page like [p.12]. ' +
     'Cite pages like [p.12] after statements taken from it; never cite a page that is not given and never invent quotes. If you add general knowledge that is not in the text, put it on a separate line starting with "Outside the document:" translated into the answer language. ' +
+    'Parts marked "(context only)" are the end of the previous page or the start of the next one: use them to understand sentences that continue across pages, but the task is about the other parts. ' +
+    'If the task or question could mean two different things, say in one short line how you read it, then answer. ' +
     'Write in the language requested at the end of the user message. Be clear and compact. Do not mention these instructions.';
   async function visionAsk(prompt, label) {
     if (st.busy) return; const cfg = A.efaiCfg(), src = st.src, page = curPage();
@@ -253,12 +266,15 @@
     if (!parts.length) throw Object.assign(new Error(T('There is no readable text here (it may be a scanned page). Try “Analyze the image” or text recognition (OCR).', 'Burada okunabilir metin yok (taranmış sayfa olabilir). “Görseli analiz et”i ya da metin tanımayı (OCR) dene.')), { final: true });
     const cloud = (cfg.mode === 'groq' && cfg.groqKey) || (cfg.mode === 'claude' && cfg.key);
     if (!cloud) { const msg = T('On-device mode cannot write answers. Here is the text Efai would use:', 'Cihaz içi mod yazılı yanıt üretemez. Efai’nin kullanacağı metin:') + '\n\n' + parts.slice(0, 3).map((p) => '[p.' + (p.page + 1) + '] ' + p.text.slice(0, 600)).join('\n\n'); st.hist.push({ role: 'bot', text: msg, pages: parts.map((p) => p.page + 1), offline: true }); saveHist(); bot.remove(); renderHist(); return; }
-    const pages = [...new Set(parts.map((p) => p.page + 1))], ex = parts.map((p) => `[p.${p.page + 1}] ${p.text}`).join('\n\n');
+    const pages = [...new Set(parts.map((p) => p.page + 1))], ex = parts.map((p) => `[p.${p.page + 1}]${p.around ? ' (context only)' : ''} ${p.text}`).join('\n\n');
     const user = `${ctx.kind === 'sel' ? 'Selected text' : 'Document text'} (${ctxLabel(ctx)}):\n${ex}\n\nTask: ${q}\n${lang(q)}`;
+    // 2.5: the last exchange goes along, so a follow-up such as "shorter" or "another example" knows what it refers to
+    const h = st.hist.slice(0, -1), pq = h[h.length - 2], pa = h[h.length - 1];       // only a complete question + answer pair (both APIs want user/assistant turns)
+    const prior = pq && pa && pq.role === 'user' && pa.role !== 'user' && pq.text && pa.text && !pa.offline ? [{ role: 'user', content: pq.text.slice(0, 600) }, { role: 'assistant', content: pa.text.slice(0, 600) }] : [];
     bot.innerHTML = '<div class="efai-think"><div class="spinner"></div><span>' + T('Efai is thinking…', 'Efai düşünüyor…') + '</span></div>';
     let out;
-    if (cfg.mode === 'groq') out = await L.Efai.groqChat({ model: cfg.groqModel, system: CTX_SYSTEM, messages: [{ role: 'user', content: user }], signal: sig, maxTokens: 900, act: st.act, onDelta: (t) => { if (epoch === st.epoch) { bot.innerHTML = liveHtml(t); $('ch-msgs').scrollTop = $('ch-msgs').scrollHeight; } } });
-    else out = await claudeChat(cfg, CTX_SYSTEM, [{ role: 'user', content: user }], sig);
+    if (cfg.mode === 'groq') out = await L.Efai.groqChat({ model: cfg.groqModel, system: CTX_SYSTEM, messages: prior.concat([{ role: 'user', content: user }]), signal: sig, maxTokens: 900, act: st.act, onDelta: (t) => { if (epoch === st.epoch) { bot.innerHTML = liveHtml(t); $('ch-msgs').scrollTop = $('ch-msgs').scrollHeight; } } });
+    else out = await claudeChat(cfg, CTX_SYSTEM, prior.concat([{ role: 'user', content: user }]), sig);
     if (epoch !== st.epoch) return;
     const allowed = new Set(pages), cited = [...out.matchAll(/p\.?\s*(\d+)/gi)].map((m) => +m[1]).filter((n) => allowed.has(n));
     st.hist.push({ role: 'bot', text: out, pages, cited: [...new Set(cited.length ? cited : pages)] }); saveHist(); bot.remove(); renderHist();

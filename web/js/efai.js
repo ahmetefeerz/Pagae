@@ -102,7 +102,32 @@
   //  ({id}: a long task that runs out of calls on one question moves on to a new id, shared by its next calls too)
   const actId = () => 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
   const newAct = () => ({ id: actId() });
-  async function groqChat({ key, model, system, messages, signal, maxTokens = 600, temperature = 0.2, effort, onDelta, fetchImpl, act, _again }) {
+  // ---- 2.5: Efai usage on this phone - how long answers take and how much text goes out, kept only here --------------
+  //  Nothing is sent anywhere: the last 100 calls are kept in localStorage so the reader (and a developer looking at the
+  //  diagnostics) can see real latency and size. Tokens are estimated from characters (about 3.6 per token).
+  const USAGE_KEY = 'lumen.efai.usage';
+  const usage = {
+    all() { try { const a = JSON.parse(localStorage.getItem(USAGE_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } },
+    record(r) { try { const a = usage.all(); a.push(r); localStorage.setItem(USAGE_KEY, JSON.stringify(a.slice(-100))); } catch (e) { /* storage full or private mode */ } },
+    clear() { try { localStorage.removeItem(USAGE_KEY); } catch (e) { /* none */ } },
+    /** {calls, ok, failed, p50, p95 (ms to the whole answer), first (median ms to the first streamed text), tokIn, tokOut (sums)} over the kept calls */
+    summary() {
+      const a = usage.all(), ok = a.filter((r) => r.ok), ms = ok.map((r) => r.ms).sort((x, y) => x - y), fs = ok.filter((r) => r.first > 0).map((r) => r.first).sort((x, y) => x - y);
+      const q = (s, p) => (s.length ? s[Math.min(s.length - 1, Math.floor(p * (s.length - 1) + 0.5))] : 0);
+      return { calls: a.length, ok: ok.length, failed: a.length - ok.length, p50: q(ms, 0.5), p95: q(ms, 0.95), first: q(fs, 0.5), tokIn: Math.round(a.reduce((s, r) => s + (r.cin || 0), 0) / 3.6), tokOut: Math.round(ok.reduce((s, r) => s + (r.cout || 0), 0) / 3.6) };
+    },
+  };
+  const charsOf = (system, messages) => (system || '').length + messages.reduce((s, m) => s + (typeof m.content === 'string' ? m.content.length : (m.content || []).reduce((t, p) => t + (p && p.type === 'text' ? p.text.length : 0), 0)), 0);
+
+  async function groqChat(o) {
+    const t0 = Date.now(), first = { ms: 0 }, cin = charsOf(o.system, o.messages || []);
+    const onDelta = o.onDelta && ((t) => { if (!first.ms) first.ms = Date.now() - t0; o.onDelta(t); });
+    const rec = (ok, out, status) => usage.record({ t: t0, ms: Date.now() - t0, first: first.ms, model: o.model || 'openai/gpt-oss-20b', cin, cout: (out || '').length, ok, status: status || 0, stream: !!o.onDelta });
+    try { const out = await groqCall(Object.assign({}, o, { onDelta: o.onDelta ? onDelta : undefined })); rec(true, out, 200); return out; }
+    catch (e) { if (e.name !== 'AbortError') rec(false, '', e.status || (e.offline ? -1 : 0)); throw e; }
+  }
+
+  async function groqCall({ key, model, system, messages, signal, maxTokens = 600, temperature = 0.2, effort, onDelta, fetchImpl, act, _again }) {
     act = act || newAct();
     const body = { model: model || 'openai/gpt-oss-20b', messages: [{ role: 'system', content: system }].concat(messages), max_tokens: maxTokens, temperature, stream: !!onDelta }; if (!Array.isArray((messages[messages.length - 1] || {}).content)) body.effort = effort || 'low'; // low reasoning by default: answers cost less and arrive sooner
     if (L.aiConsent) await L.aiConsent('groq'); // one-time, explicit permission before anything leaves the phone
@@ -119,7 +144,7 @@
     if (!res.ok) {
       let msg = 'Efai request failed (' + res.status + ')', raw = '', code = '', bal = 0;
       try { const j = await res.json(); if (j.error && j.error.message) { msg += ': ' + j.error.message; raw = j.error.message; code = j.error.code || ''; bal = j.error.balance; } } catch (e) { /* ignore */ }
-      if (res.status === 402 && code === 'action' && !_again) { act.id = actId(); return groqChat({ key, model, system, messages, signal, maxTokens, temperature, effort, onDelta, fetchImpl, act, _again: true }); }   // a very long task: the next part is a new question
+      if (res.status === 402 && code === 'action' && !_again) { act.id = actId(); return groqCall({ key, model, system, messages, signal, maxTokens, temperature, effort, onDelta, fetchImpl, act, _again: true }); }   // a very long task: the next part is a new question
       if (res.status === 402) { if (L.credits) L.credits.empty(bal); const err = new Error(L.i18n.t('You have no Efai questions left. Watch a short ad to get 5 new questions.', 'Efai soru hakkın tükendi. Bir reklam izleyerek 5 yeni soru hakkı kazanabilirsin.')); err.status = 402; err.credits = true; throw err; }
       if (res.status === 400 && Array.isArray(body.messages) && body.messages.some((m) => Array.isArray(m.content))) msg = 'Looking at pictures is not available on the Efai server yet. Please try again later.';
       else if (res.status === 401 || res.status === 403 || res.status === 502) msg = 'Efai cloud is unavailable right now. Try again later.';
@@ -170,5 +195,5 @@
   }
 
   const SUM_SYS = SYSTEM; L.EFAI_SYSTEM = SUM_SYS;
-  L.Efai = { summarizeLocal, summarizeClaude, sentences, groqChat, newAct, DocIndex, words, detectLang, fold, terms };
+  L.Efai = { summarizeLocal, summarizeClaude, sentences, groqChat, newAct, DocIndex, words, detectLang, fold, terms, usage };
 })();

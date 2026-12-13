@@ -24,9 +24,9 @@ android {
         applicationId = 'com.ahmetefe.pagae'
         minSdk = 24
         targetSdk = 36
-        versionCode = 83
+        versionCode = 84
         testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
-        versionName = '2.4.0'
+        versionName = '2.5.0'
         ndk { debugSymbolLevel = 'SYMBOL_TABLE' }
         manifestPlaceholders = [admobAppId: adApp]
         buildConfigField 'String', 'AD_REWARDED', '"' + adRewarded + '"'

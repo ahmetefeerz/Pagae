@@ -18,11 +18,23 @@
     // the theme chosen in the reader (also when the book is open in the scrolling viewer, where no 3D engine runs)
     const eng = A.reader && A.reader.engine && A.reader.engine.theme, tid = (eng && eng.id) || (A.store && A.store.get('theme', '')) || '';
     if (has('nativeBookBg')) { try { N().nativeBookBg('', 0); } catch (e) { /* none */ } }
+    const desk = (L.THEMES || []).find((t) => t.id === tid && t.desk);
+    if (desk && has('nativeBookBg')) {                                                                     // 2.5: a built-in desk theme sends its desk picture the same way
+      deskPicture(desk).then((r) => { if (r) { try { N().nativeBookBg(r.url, r.dim); } catch (e) { /* the book opens without it */ } } go(); }, go);
+      return true;
+    }
     if (tid && !(L.THEMES || []).some((t) => t.id === tid) && has('nativeBookBg') && L.customThemes) {           // a custom theme may carry a room picture: it goes along first
       roomPicture(tid).then((r) => { if (r) { try { N().nativeBookBg(r.url, r.dim); } catch (e) { /* the book opens without it */ } } go(); }, go);
       return true;
     }
     return go();
+  }
+  /** the desk picture of a built-in desk theme as a WebP data URL (the native side accepts jpeg/png/webp) */
+  async function deskPicture(t) {
+    const r = await fetch(t.desk); if (!r.ok) return null;
+    const blob = new Blob([await r.blob()], { type: 'image/webp' });   // the asset loader may not know .webp on older Android: name the type
+    const url = await new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(f.result); f.onerror = rej; f.readAsDataURL(blob); });
+    return /^data:image\/(webp|jpeg|png);base64,/.test(url) ? { url, dim: t.dim } : null;
   }
   /** the picture of a custom theme as a JPEG data URL, at most 1600 px on its long side, and its dimming (null when the theme has none) */
   async function roomPicture(id) {
@@ -561,6 +573,6 @@
     if (l && has('nativeLibrary') && has('libBegin')) { l.classList.remove('hidden'); l.onclick = () => { openLibrary(); }; }
   }
   if (A.hooks && !A.hooks.__nbook) { const po = A.hooks.opened; A.hooks.opened = (...a) => { if (po) po(...a); const nv = $('o-nview'); if (nv) nv.classList.toggle('hidden', !(has('nativeViewer') && a[0] && a[0].type === 'pdf')); try { autoOpen(...a); } catch (e) { /* the web book stays */ } }; A.hooks.__nbook = true; }
-  L.nativeShell = { officePages, officeEdit, canEditOffice: () => has('officeEdit') && has('officeBegin'), officeStudio, canStudio: () => has('officeStudio') && has('officeBegin'), openCompare, openMap, cleanMapEdits, copyDoc, applyViewerOps, openViewer, openOffice, openReading, applyReading, openScan, ocrNative, toolsDoc, toolMarks, openTools, roomPicture, applyBookMarks, autoOpen, setAuto, efaiPages, efaiData, applyEfai, openEfai, notesData, applyNotes, openNotes, decks, applyStudy, openStudy, chosenPreset, settings, applySettings, openSettings, applyOps, openBook, look, marks, openLibrary, snapshot, sync, wire };
+  L.nativeShell = { officePages, officeEdit, canEditOffice: () => has('officeEdit') && has('officeBegin'), officeStudio, canStudio: () => has('officeStudio') && has('officeBegin'), openCompare, openMap, cleanMapEdits, copyDoc, applyViewerOps, openViewer, openOffice, openReading, applyReading, openScan, ocrNative, toolsDoc, toolMarks, openTools, roomPicture, deskPicture, applyBookMarks, autoOpen, setAuto, efaiPages, efaiData, applyEfai, openEfai, notesData, applyNotes, openNotes, decks, applyStudy, openStudy, chosenPreset, settings, applySettings, openSettings, applyOps, openBook, look, marks, openLibrary, snapshot, sync, wire };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
 })();

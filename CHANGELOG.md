@@ -1,5 +1,21 @@
 # Pagae — Değişiklik günlüğü
 
+## 2.5.0 (versionCode 84) — Gerçek masa yüzeyleri, daha bağlamlı Efai
+
+### 3D kitap: masa temaları
+- **Altı yeni masa**: Ceviz, Meşe, Espresso, Mat Siyah, Beyaz Mermer, Keten. Yüzeyler Blender'da (Cycles) prosedürel malzemelerle hazırlanıp 1024² WebP'ye işlendi; altısı birlikte yalnızca 116 KB tutuyor.
+- Masa hem web 3D kitapta hem yerel 3D kitapta kitabın arkasında görünür. Renderer değişmedi; mevcut arka plan resmi yolu kullanılıyor.
+- Sekiz eski renk teması aynen duruyor ve varsayılan yine Ceviz Çalışma Odası. Bir masa resmi yüklenemezse tema kendi renkleriyle açılır.
+- Blender sahnesi, betikler, 44 test render'ı ve sayfa çevirme animasyonu `experimental/blender-pipeline/` altında.
+
+### Efai
+- **"Bu sayfa" artık sayfa sınırında kopmuyor**: Önceki sayfanın sonu ile sonraki sayfanın başı da "yalnızca bağlam" diye işaretlenip gönderiliyor. Böylece sayfa arasında bölünen cümleler ve formüller anlaşılıyor.
+- **Devam soruları**: "Daha kısa", "Örnek ver" gibi eylemler son soru-cevabı da gönderir, böylece neyi kastettiğini bilir.
+- Belirsiz bir istekte Efai, soruyu nasıl anladığını tek satırla söyler.
+- **Ayarlar → Efai'de hız özeti**: Bu telefondaki son yanıtların genel süresi, en yavaşı ve ilk kelimelerin gelme süresi gösterilir. Yalnızca telefonda tutulur, soru metni hiç saklanmaz; "Temizle" ile silinir.
+- Analiz ve iyileştirme raporları: `docs/EFAI_ANALYSIS.md`, `docs/EFAI_IMPROVEMENTS.md`.
+- Yeni metinler 12 dilin hepsine eklendi.
+
 ## 2.4.0 (versionCode 83) — Daha sade okuyucu, Word dışa aktarma
 
 ### Arayüz: daha az karmaşa

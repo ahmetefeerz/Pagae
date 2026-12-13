@@ -1,3 +1,44 @@
+# Pagae 2.5.0 — Kalite raporu (2026-12-14, bu makine)
+
+## Kapsam
+- Blender'da hazırlanan altı masa teması: web ve yerel 3D kitapta arka plan resmi olarak kullanılıyor.
+- Efai bağlam iyileştirmeleri: komşu sayfalar, son soru-cevap, telefonda tutulan hız özeti.
+- Ayrıntılar: `experimental/blender-pipeline/README.md`, `docs/EFAI_ANALYSIS.md`, `docs/EFAI_IMPROVEMENTS.md`.
+
+## Testler (gerçekten çalıştırıldı)
+- Yeni süit `tests/suites/28_v25.js` → **7 passed**. Kapsadığı akışlar:
+  - masa WebP dosyalarının boyutu ve biçimi; eski 8 temanın ve varsayılanın korunması;
+  - masa seçilince arka plan dokusunun yüklenmesi ve renk temasına dönünce kalkması;
+  - resim gelmezse (404) renk temasına geri düşülmesi;
+  - yerel kitaba WebP data URL'in gitmesi;
+  - Efai "bu sayfa" isteğine önceki ve sonraki sayfa parçalarının "context only" diye eklenmesi; devam isteğinde son soru-cevap çiftinin gönderilmesi;
+  - hız özeti: soru metni saklanmıyor, Temizle çalışıyor, başarısız çağrı sayılıyor;
+  - yeni metinlerin 12 dilde bulunması.
+- Tam koşu `node tests/run.js` → **126 passed, 1 failed** (373,0 s). Başarısız test `page colours … pixel loop`. 2.3 ve 2.4'teki başlangıç hatasıyla birebir aynı (max 17 / mean 0,29); ortama bağlı, bu sürümün değişikliğinden değil.
+- `node tests/proxy.test.js`, `node tests/report.test.js` → all passed.
+- `node tests/credits.test.js` **çalıştırılamadı**: yerel `redis-server` gerekiyor ve bu makinede yok (CI de bu testi çalıştırmıyor). Proxy kodu bu sürümde değişmedi.
+
+## Android
+- `./gradlew test lintRelease bundleRelease assembleRelease` (JDK 27; build.gradle önce JBR ile derlendi) → **BUILD SUCCESSFUL**. 153 birim testi, 0 başarısız, 2 atlandı.
+- Son web düzeltmesinden sonra `bundleRelease assembleRelease` yeniden alındı → BUILD SUCCESSFUL. Düzeltme: WebP veri türü açıkça `image/webp` olarak veriliyor.
+- aapt2: versionCode **84**, versionName **2.5.0**, targetSdk 36.
+- İmza: CN=Ahmet Efe Erzurum, O=Pagae, C=TR; SHA-256 `73e9f307…952129c`, Play upload anahtarı.
+- APK 49.712.119 B, AAB 42.079.723 B. APK, 2.4.0 Play APK'sına (49.604.232 B) göre +107.887 B; bunun 101.788 B'si masa WebP'leri.
+- Pakette 6 masa WebP'si, `VERSION = '2.5.0'` ve WebP türü düzeltmesi var. `gsk_` = 0, dex'te Google test reklam kimliği yok.
+- Emülatör (efai36, Android 16), release APK:
+  - Kurulum başarılı; `am start -W` TotalTime 2932 ms (emülatör ölçümü).
+  - PDF eklenip kitap modunda açıldı. Ayarlar → Görünüm'de masa temaları resimli olarak listelendi.
+  - Meşe Masa seçilince masa kitabın arkasında göründü.
+  - logcat'te FATAL/ANR yok.
+- Fiziksel cihazda test **yapılmadı**. Masa temasıyla kare hızı ölçülmedi; maliyet, mevcut özel resimli temalarla aynı (arka plan pikseli başına bir doku örneği). Ayrı yerel `BookActivity` yolu emülatörde açılmadı.
+
+## Blender
+- 44 test render'ı tek koşuda alındı (Cycles OptiX, RTX 4060 Laptop): toplam 384 s, görüntü başına 4,9–16,6 s. Hepsi gözle incelendi.
+- Ayrıca 25 karelik sayfa çevirme animasyonu ve `.blend` dosyası üretildi.
+- MifBlender ve mcp-for-blender MCP üzerinden doğrulandı; ayrıntılar `experimental/blender-pipeline/README.md` içinde.
+
+---
+
 # Pagae 2.4.0 — Kalite raporu (2026-12-13, bu makine)
 
 ## Neden

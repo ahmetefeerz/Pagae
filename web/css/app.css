@@ -1007,3 +1007,6 @@ body:not(.viewer-on) #opts-sheet .opt-group:not(:has(.opt:not(.hidden):not(.vonl
 .nb-b.nb-drag{position:relative;z-index:5;opacity:.85;box-shadow:0 8px 24px rgba(0,0,0,.25);border-radius:8px;background:var(--nb-paper,rgba(255,255,255,.6));transition:none}
 .nb-b.nb-drop-before{box-shadow:inset 0 3px 0 var(--accent)}
 .nb-b.nb-drop-after{box-shadow:inset 0 -3px 0 var(--accent)}
+
+/* 2.5: Efai speed on this phone (Settings -> Efai) */
+.e-usage{display:flex;align-items:center;gap:10px;margin:8px 0 4px}.e-usage.hidden{display:none}.e-usage .note{flex:1;margin:0}

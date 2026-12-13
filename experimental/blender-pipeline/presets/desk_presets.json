@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "doc": "Desk surfaces. pattern: 0 wood, 1 marble/stone, 2 matte (fine noise). Colours are linear RGB 0..1. scale: pattern size per metre. coat: clear-coat weight (varnish). The same ids are used by the Android app (web/js/themes.js desk themes).",
+  "presets": [
+    {"id": "walnut",   "name": "Dark walnut",       "pattern": 0, "dark": [0.030, 0.017, 0.010], "light": [0.115, 0.066, 0.038], "scale": 16.0, "distort": 7.0, "roughness": 0.42, "coat": 0.35, "bump": 0.25},
+    {"id": "oak",      "name": "Oak",               "pattern": 0, "dark": [0.300, 0.175, 0.080], "light": [0.620, 0.420, 0.220], "scale": 20.0, "distort": 5.5, "roughness": 0.50, "coat": 0.20, "bump": 0.30},
+    {"id": "espresso", "name": "Espresso brown",    "pattern": 0, "dark": [0.014, 0.008, 0.006], "light": [0.050, 0.030, 0.020], "scale": 18.0, "distort": 6.0, "roughness": 0.38, "coat": 0.45, "bump": 0.18},
+    {"id": "matte",    "name": "Black matte",       "pattern": 2, "dark": [0.016, 0.016, 0.018], "light": [0.030, 0.030, 0.033], "scale": 60.0, "distort": 0.0, "roughness": 0.78, "coat": 0.0, "bump": 0.08},
+    {"id": "marble",   "name": "White marble",      "pattern": 1, "dark": [0.300, 0.305, 0.320], "light": [0.800, 0.790, 0.770], "scale": 2.2, "distort": 2.2, "roughness": 0.22, "coat": 0.55, "bump": 0.05},
+    {"id": "neutral",  "name": "Minimal neutral",   "pattern": 2, "dark": [0.330, 0.310, 0.285], "light": [0.420, 0.400, 0.370], "scale": 40.0, "distort": 0.0, "roughness": 0.70, "coat": 0.0, "bump": 0.12}
+  ]
+}

@@ -508,7 +508,8 @@
     themeId = id; if (save) store.set('theme', id);
     if (reader) {
       const rec = customThemes.find((t) => t.id === id), builtin = L.THEMES.find((t) => t.id === id);
-      const r = rec ? await L.resolveTheme(rec) : { theme: builtin || L.THEME_DEFAULT, bg: null };
+      const r = rec ? await L.resolveTheme(rec) : { theme: builtin || L.THEME_DEFAULT, bg: builtin && builtin.desk ? await L.deskPicture(builtin) : null };
+      if (themeId !== id) { if (r.bg && r.bg.close) r.bg.close(); return; }   // another swatch was tapped while the picture loaded
       reader.engine.setTheme(r.theme, r.bg); reader.requestFrame(); if (r.bg && r.bg.close) r.bg.close();
     }
     renderThemes();
@@ -516,7 +517,7 @@
   function renderThemes() {
     const all = [...L.THEMES, ...customThemes];
     $('themes').innerHTML = all.map((t) => {
-      const bg = t.image ? `background-image:url(${imgUrl(t)})` : `background:radial-gradient(ellipse at 50% 45%,${css(t.env.inner)},${css(t.env.outer)} 85%)`;
+      const bg = t.image ? `background-image:url(${imgUrl(t)})` : t.desk ? `background-image:url(${t.desk})` : `background:radial-gradient(ellipse at 50% 45%,${css(t.env.inner)},${css(t.env.outer)} 85%)`;
       return `<button class="swatch ${t.id === themeId ? 'on' : ''}" role="option" aria-selected="${t.id === themeId}" data-theme="${t.id}" style="--paper:${css(t.paper)};--cloth:${css(t.cloth)}"><div class="pv" style="${bg}"></div><span>${esc(t.name)}</span>${t.builtin ? '' : `<span class="rm" role="button" data-rm="${t.id}" aria-label="Delete ${esc(t.name)}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></span>`}</button>`;
     }).join('') + '<button class="swatch add" data-add="1"><div class="pv"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div><span>Custom</span></button>';
   }
@@ -624,8 +625,18 @@
     const ec = efaiCfg(); document.querySelectorAll('#e-seg button').forEach((b) => b.classList.toggle('on', b.dataset.e === ec.mode));
     $('e-claude').classList.toggle('hidden', ec.mode !== 'claude'); $('e-groq').classList.toggle('hidden', ec.mode !== 'groq'); $('e-shared').classList.toggle('hidden', ec.mode === 'device');
     $('e-key').value = ec.key; $('e-model').value = ec.model; $('e-lang').value = ec.lang; $('g-model').value = ec.groqModel;
+    renderEfaiUsage();
     $('e-note').textContent = ec.mode === 'groq' ? 'Works out of the box - no key needed. The model runs on Groq\'s servers, so it will not slow your phone. The text of the page - or the passages needed for a question - is sent to Groq when you tap Efai.' : ec.mode === 'claude' ? 'Uses your own Anthropic API key (stored only on this phone). The page text - or the page image for comics and scans - is sent to Anthropic when you tap Efai.' : 'Picks the key sentences and terms from the page, fully offline. Nothing leaves your phone.';
   }
+  /** 2.5: Efai speed on this phone, from the last calls kept on the device only (L.Efai.usage) */
+  function renderEfaiUsage() {
+    const u = L.Efai && L.Efai.usage ? L.Efai.usage.summary() : null, box = $('e-usage'); if (!box) return;
+    box.classList.toggle('hidden', !u || !u.calls); if (!u || !u.calls) return;
+    const sec = (ms) => (ms / 1000).toLocaleString(undefined, { maximumFractionDigits: 1 });
+    $('e-usage-t').textContent = L.i18n.t('On this phone: {0} answers, usually {1} s (slowest {2} s), first words after {3} s. Kept only on this phone.', 'Bu telefonda: {0} yanıt, genelde {1} sn (en yavaş {2} sn), ilk kelimeler {3} sn sonra. Yalnızca bu telefonda tutulur.')
+      .replace('{0}', u.ok).replace('{1}', sec(u.p50)).replace('{2}', sec(u.p95)).replace('{3}', sec(u.first || u.p50));
+  }
+  $('e-usage-clear').onclick = () => { L.Efai.usage.clear(); renderEfaiUsage(); };
   function openSheet() { syncSeg(); renderThemes(); $('sheet').classList.remove('hidden'); }
   $('btn-settings').onclick = openSheet;
   $('sheet-close').onclick = () => $('sheet').classList.add('hidden');

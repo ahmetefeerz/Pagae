@@ -6,6 +6,13 @@
   const rgb = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
   const hex = (c) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
   const T = (id, name, inner, outer, glow, cloth, paper) => ({ id, name, builtin: true, env: { inner, outer, glow }, cloth, paper: paper || [1, 1, 1], dim: 0.3 });
+  /** a desk theme: a baked desk picture (web/assets/desk/<name>.webp) plus colours for the swatch and the fallback */
+  const D = (id, name, inner, outer, cloth, paper) => ({ id, name, builtin: true, desk: 'assets/desk/' + id.slice(5) + '.webp', env: { inner, outer, glow: inner.map((v) => v * 0.08) }, cloth, paper: paper || [1, 1, 1], dim: 0.12 });
+  /** the desk picture of a built-in desk theme as an ImageBitmap, or null (no picture, offline asset missing, old WebView) */
+  L.deskPicture = async function (t) {
+    if (!t || !t.desk) return null;
+    try { const r = await fetch(t.desk); if (!r.ok) return null; return await createImageBitmap(await r.blob()); } catch (e) { return null; }
+  };
   L.THEMES = [
     T('walnut', 'Walnut Study', [0.190, 0.150, 0.112], [0.016, 0.014, 0.015], [0.020, 0.015, 0.010], [0.230, 0.150, 0.098]),
     T('midnight', 'Midnight', [0.075, 0.095, 0.200], [0.008, 0.010, 0.030], [0.020, 0.030, 0.085], [0.100, 0.130, 0.290], [0.965, 0.975, 1.0]),
@@ -15,6 +22,14 @@
     T('parchment', 'Sepia Parchment', [0.300, 0.215, 0.115], [0.040, 0.025, 0.012], [0.030, 0.020, 0.008], [0.350, 0.215, 0.100], [1.0, 0.925, 0.790]),
     T('ocean', 'Ocean Dusk', [0.050, 0.200, 0.260], [0.005, 0.020, 0.035], [0.010, 0.035, 0.055], [0.050, 0.280, 0.340], [0.965, 0.99, 1.0]),
     T('neon', 'Neon Night', [0.220, 0.060, 0.300], [0.010, 0.005, 0.030], [0.100, 0.020, 0.160], [0.300, 0.050, 0.350], [0.98, 0.96, 1.0]),
+    // 2.5: real desk surfaces, baked from the Blender scene in experimental/blender-pipeline (procedural materials, Cycles).
+    // The picture is the room behind the book; the colours stay as the fallback when it cannot be loaded and for the swatch.
+    D('desk-walnut', 'Walnut Desk', [0.150, 0.092, 0.058], [0.020, 0.012, 0.008], [0.230, 0.150, 0.098]),
+    D('desk-oak', 'Oak Desk', [0.420, 0.290, 0.160], [0.080, 0.050, 0.025], [0.200, 0.120, 0.070], [1, 0.975, 0.93]),
+    D('desk-espresso', 'Espresso Desk', [0.070, 0.045, 0.032], [0.010, 0.006, 0.005], [0.300, 0.090, 0.080]),
+    D('desk-matte', 'Black Matte Desk', [0.060, 0.058, 0.060], [0.008, 0.008, 0.009], [0.140, 0.140, 0.150]),
+    D('desk-marble', 'White Marble', [0.700, 0.690, 0.670], [0.200, 0.195, 0.190], [0.100, 0.130, 0.290]),
+    D('desk-neutral', 'Linen Desk', [0.360, 0.335, 0.300], [0.070, 0.065, 0.058], [0.250, 0.220, 0.180], [1, 0.975, 0.93]),
   ];
   L.THEME_DEFAULT = L.THEMES[0];
   L.PAPER_TONES = { white: [1, 1, 1], ivory: [1, 0.975, 0.93], sepia: [1, 0.925, 0.79], cool: [0.96, 0.98, 1.0] };
