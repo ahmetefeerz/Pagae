@@ -577,7 +577,7 @@
     <string name="tr_begin">ツアー開始</string>
     <string name="tr_swipe">ページ間をスワイプ</string>
     <string name="tr_welcome_t">読む。理解する。創る。</string>
-    <string name="tr_welcome_d">PDFが実際の本になり、内部アシスタントのEfaiが理解と記憶をサポート。</string>
+    <string name="tr_welcome_d">PDF、EPUB、コミックが本物の本になり、内蔵アシスタント Efai が理解と記憶を助けます。</string>
     <string name="tr_pick_t">何を探検しますか？</string>
     <string name="tr_pick_d">関心のある機能を選んでください。設定からいつでも再生できます。</string>
     <string name="tr_end_t">準備完了</string>

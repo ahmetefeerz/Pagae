@@ -118,6 +118,8 @@ class MainActivity : Activity() {
         return if (f.isFile && f.parentFile?.canonicalPath == dir.canonicalPath && f.extension.lowercase() in setOf("docx", "xlsx", "pptx")) f else null }
     private fun langOrNull(lang: String?): String? { val l = (lang ?: "").take(12); return if (Regex("[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*").matches(l)) l else null }
     private var ocrSeq = 0; private val ocrJobs = java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicBoolean>(); private val ocrExec = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private val net by lazy { com.ahmetefe.lumen.net.Net { id, kind, data -> js("window.Lumen&&Lumen._net&&Lumen._net(${org.json.JSONObject.quote(id)},'$kind',${org.json.JSONObject.quote(data)})") } }
+    private val secrets by lazy { com.ahmetefe.lumen.net.SecretStore(this) }
     private fun js(code: String) { runOnUiThread { if (::web.isInitialized) web.evaluateJavascript(code, null) } }
 
     /** a Save-as in progress survives the activity being recreated behind the system file dialog (low-memory phones) */
@@ -278,6 +280,19 @@ class MainActivity : Activity() {
             runOnUiThread { if (!isFinishing) LightBook.reward(this@MainActivity, rootView, n, first == 1, words, sound == 1, true) { js("window.Lumen&&Lumen.creditsRewardShown&&Lumen.creditsRewardShown()") } }
         }
 
+        /** requests of the page to Pagae's own servers (see net/Net.kt); answers arrive through Lumen._net */
+        @JavascriptInterface fun netOpen(id: String?, base: String?, path: String?, method: String?, headers: String?, body: String?): Boolean =
+            net.open(id ?: "", base ?: "", path ?: "", method ?: "GET", headers ?: "", body ?: "")
+        @JavascriptInterface fun netCancel(id: String?) { net.cancel(id ?: return) }
+        /** the session of the member's account, encrypted with a key of the phone's key store (net/SecretStore.kt) */
+        @JavascriptInterface fun secretGet(name: String?): String = secrets.get(name ?: "")
+        @JavascriptInterface fun secretSet(name: String?, value: String?): Boolean = secrets.set(name ?: "", value ?: "")
+        /** the phone's own speech recogniser; the words come back through Lumen._voice */
+        @JavascriptInterface fun voiceAsk(lang: String?) {
+            val i = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            if (!lang.isNullOrEmpty() && lang.length < 12) i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, lang)
+            runOnUiThread { try { startActivityForResult(i, REQ_VOICE) } catch (_: Exception) { js("Lumen.app&&Lumen.app.toast(Lumen.i18n.t('This phone has no speech recognition.'))") } }
+        }
         @JavascriptInterface fun openUrl(url: String?) { if (url == null) return; runOnUiThread { try { openExternal(Uri.parse(url)) } catch (_: Exception) { } } }
 
         /** big files arrive in base64 chunks (a single huge string would need 3-4x the file size in memory) */
@@ -681,6 +696,11 @@ class MainActivity : Activity() {
 
     @Deprecated("Activity result API of the platform Activity class")
     override fun onActivityResult(req: Int, res: Int, data: Intent?) {
+        if (req == REQ_VOICE) {
+            val said = data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            if (res == RESULT_OK && !said.isNullOrBlank()) js("window.Lumen&&Lumen._voice&&Lumen._voice(${JSONObject.quote(said)})")
+            return
+        }
         if (req == REQ_SAVE) {
             val f = pendingSave; pendingSave = null; val dst = data?.data
             if (res == RESULT_OK && dst != null && f == null) Thread { try { android.provider.DocumentsContract.deleteDocument(contentResolver, dst) } catch (_: Exception) { }
@@ -893,6 +913,7 @@ class MainActivity : Activity() {
         private const val REQ_OEDIT = 86
         private const val REQ_STUDIO = 87
         private const val REQ_MIC = 88
+        private const val REQ_VOICE = 89
         private const val MAX_SHARED_PHOTOS = 300
         private var gone = 0; private var goneAt = 0L
         private var restartPage = false

@@ -6,7 +6,7 @@ const epubState = () => { const a = Lumen.app.active(), s = a && a.src; return s
 test('EPUB 3: opens as real pages with its title, cover, contents, pictures and text; search finds a word in every chapter', async ({ boot }) => {
   const { ctx, p, errors, open } = await boot(); await open('isik.epub');
   const s = await p.evaluate(epubState);
-  assert(s && s.type === 'epub' && s.count >= 4 && s.title === 'isik', JSON.stringify(s));
+  assert(s && s.type === 'epub' && s.count >= 4 && s.title === 'Işığın Kitabı', JSON.stringify(s));
   assert(s.toc.length === 4 && s.toc[0][0] === 'Birinci Bölüm' && s.toc[3][2] === 1 && s.toc.every((t) => t[1] >= 0), 'contents ' + JSON.stringify(s.toc));
   const r = await p.evaluate(async () => {
     const src = Lumen.app.active().src, all = []; for (let i = 0; i < src.count; i++) all.push(await src.text(i));

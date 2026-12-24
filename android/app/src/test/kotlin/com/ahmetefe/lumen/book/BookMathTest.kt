@@ -38,6 +38,7 @@ class BookMathTest {
             if (g.isNull("v")) { assertNull(what, m); return }
             assertNotNull(what, m); m!!
             val gv = g.getJSONArray("v").doubles(); val v = sum(m.vertices); assertEquals("$what vertex count", gv[0], v[0], 0.0); near(gv[1], v[1], "$what vertex sum", 2e-5); near(gv[2], v[2], "$what weighted vertex sum", 2e-5)
+            val gg = g.getJSONArray("g").doubles(); val gr = sum(m.grow); for (k in 0 until 3) near(gg[k], gr[k], "$what grow", 2e-5)
             val gi = g.getJSONArray("i").doubles(); val i = sum(m.indices); for (k in 0 until 3) assertEquals("$what indices", gi[k], i[k], 0.0)
             val head = g.getJSONArray("head").doubles(); for (k in head.indices) near(head[k], m.vertices[k].toDouble(), "$what head[$k]", 1e-5)
             val tail = g.getJSONArray("tail").doubles(); for (k in tail.indices) near(tail[k], m.vertices[m.vertices.size - tail.size + k].toDouble(), "$what tail[$k]", 1e-5)
@@ -49,22 +50,24 @@ class BookMathTest {
             check(g, Stack.buildFront(a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10].toInt(), clip), "front $n") }
     }
 
+    private val table = LeafTable(java.io.File("src/main/res/raw/leaf_table.bin").readBytes())
+
     @Test fun page_turns_match_step_by_step() {
         val turns = golden.getJSONArray("curl"); var steps = 0
         for (n in 0 until turns.length()) {
-            val g = turns.getJSONObject(n); val c = CurlController(CurlProfile.of(g.getString("q"))); val what = g.getString("q") + "/" + g.getString("sc"); val arr = g.getJSONArray("steps")
+            val g = turns.getJSONObject(n); val c = LeafController(table); val what = g.getString("sc"); val arr = g.getJSONArray("steps")
             for (k in 0 until arr.length()) {
                 val s = arr.getJSONObject(k); val op = s.getJSONArray("op"); var ev: Any? = null
                 when (op.getString(0)) {
-                    "auto" -> c.autoTurn(op.getInt(1) == 1, op.getDouble(2), op.getInt(3) == 1, op.getInt(4) == 1, op.getDouble(5), op.getDouble(6))
-                    "begin" -> c.beginDrag(op.getInt(1) == 1, op.getDouble(2), op.getDouble(3), op.getInt(4) == 1, false, op.getDouble(5))
+                    "auto" -> c.autoTurn(op.getInt(1) == 1, op.getDouble(2), op.getInt(3) == 1)
+                    "begin" -> c.beginDrag(op.getInt(1) == 1, op.getDouble(2), op.getDouble(3), op.getInt(4) == 1)
                     "drag" -> c.dragTo(doubleArrayOf(op.getDouble(1), op.getDouble(2)), op.getDouble(3))
                     "update" -> ev = c.update(op.getDouble(1))
                     "finish" -> ev = c.finishDrag()
                 }
                 val at = "$what step $k ${op.getString(0)}"
                 assertEquals("$at state", s.getString("state"), c.state.name.lowercase())
-                near(s.getDouble("progress"), c.progress, "$at progress")
+                near(s.getDouble("progress"), c.progress, "$at progress", 1e-6)
                 when (op.getString(0)) {
                     "finish" -> assertEquals("$at decision", s.getString("ev") == "complete", ev)
                     "update" -> assertEquals("$at event", if (s.isNull("ev")) null else s.getString("ev"), (ev as CurlEvent?)?.name?.lowercase())
@@ -72,12 +75,12 @@ class BookMathTest {
                 val p = c.params()
                 if (s.isNull("p")) assertNull("$at params", p) else {
                     val e = s.getJSONArray("p").doubles(); p!!
-                    val a = doubleArrayOf(p.midX, p.midY, p.dirX, p.dirY, p.radius, p.xMax, p.aspect, p.progress, p.alpha, p.lift, p.cavity, p.bow, p.twist, p.conic)
-                    for (i in e.indices) near(e[i], a[i], "$at param $i")
+                    val s2 = sum(p.shape); val a = doubleArrayOf(p.phase, p.was, p.becomes, p.dir, p.aspect, p.inAir, c.settled, c.pan ?: -1.0) + DoubleArray(p.edge.size) { p.edge[it].toDouble() } + doubleArrayOf(s2[1], s2[2])
+                    assertEquals("$at param count", e.size, a.size); for (i in e.indices) near(e[i], a[i], "$at param $i", if (i == e.size - 1) 1e-3 else 2e-5)
                 }
                 steps++
             }
         }
-        assertTrue("compared $steps steps", steps > 500)
+        assertTrue("compared $steps steps", steps > 250)
     }
 }

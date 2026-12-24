@@ -27,5 +27,7 @@
     A.toast(ok ? T('Thank you. Your report was sent.', 'Teşekkürler. Bildirimin gönderildi.') : T('Thank you. The report is saved and will be sent when the server is reachable.', 'Teşekkürler. Bildirim kaydedildi; sunucuya ulaşılınca gönderilecek.'), 3600);
   };
   const ob = window.__lumenBack; window.__lumenBack = () => { if (!$('rep-sheet').classList.contains('hidden')) { $('rep-sheet').classList.add('hidden'); return true; } return ob ? ob() : false; };
-  L.report = { flush, queue };
+  /** the report sheet for an answer shown elsewhere (the Efai tab) */
+  const open = (text) => { target = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 600); $('rep-sheet').classList.remove('hidden'); };
+  L.report = { flush, queue, open };
 })();

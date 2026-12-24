@@ -63,7 +63,10 @@ void main() {
   float fres = pow(1.0 - nv, 4.0);
   vec3 env = envMap(reflect(-V, Nl));
   vec3 alb = texture(u_tex, uv).rgb;
-  vec3 leather = alb * (0.34 + 0.86 * d2) + vec3(1.0, 0.97, 0.92) * (u_mat.x * pow(nh, u_matp) + u_mat.y * pow(nh, 6.0)) + env * (u_mat.z + u_mat.w * fres);
+  // the shine lies over the printed cover like a varnish: strong on dark cloth, faint on a pale cover, so that a light design never washes out
+  float pale = dot(textureLod(u_tex, uv, 7.0).rgb, vec3(0.2126, 0.7152, 0.0722));
+  vec3 body = alb * (0.34 + 0.86 * d2), shine = vec3(1.0, 0.97, 0.92) * (u_mat.x * pow(nh, u_matp) + u_mat.y * pow(nh, 6.0)) + env * (u_mat.z + u_mat.w * fres);
+  vec3 leather = body + shine * (0.12 + 0.88 * smoothstep(0.25, 1.1, dot(shine, vec3(0.3333)))) * mix(1.0, 0.10, smoothstep(0.10, 0.55, pale));
   vec3 gold = vec3(1.0, 0.78, 0.36);
   vec3 foil = gold * (0.22 + 0.5 * d2) + gold * env * 1.15 + vec3(1.0, 0.95, 0.8) * 0.9 * pow(nh, 90.0);
   vec3 c = mix(leather, foil, smoothstep(0.35, 0.75, m.r));
@@ -287,7 +290,7 @@ void main() {
       this._upStack('cvside', S.buildSide(farX, y, h, g.tCov, -sgn, h, bend, g.aspect, sgn > 0 ? 7 : 12));
       this._upStack('cvfront', S.buildFront(fl, fr, y + h, spineX, tl, tr, h, bend, g.aspect, 7, 48, sgn > 0 ? [fl, spineX] : [spineX, fr]));
     }
-    const stacks = (names, m) => { const sp = this.stackProg.use(); sp.set('u_tint', L.gfx && L.gfx.paperTint ? L.gfx.paperTint() : [1, 1, 1]); sp.mvp(m ? M4.mul(this.projection(), m) : this.projection()); sp.set('u_thick', Math.max(g.tBlock, g.tCov)); sp.set('u_spine_x', spineX); sp.set('u_page_h', h); for (const n of names) { const o = this.stacks[n]; if (o) { gl.bindVertexArray(o.vao); gl.drawElements(gl.TRIANGLES, o.n, gl.UNSIGNED_INT, 0); } } };
+    const stacks = (names, m) => { const sp = this.stackProg.use(); sp.set('u_ratio', [1, 1]); sp.set('u_tint', L.gfx && L.gfx.paperTint ? L.gfx.paperTint() : [1, 1, 1]); sp.mvp(m ? M4.mul(this.projection(), m) : this.projection()); sp.set('u_thick', Math.max(g.tBlock, g.tCov)); sp.set('u_spine_x', spineX); sp.set('u_page_h', h); for (const n of names) { const o = this.stacks[n]; if (o) { gl.bindVertexArray(o.vao); gl.drawElements(gl.TRIANGLES, o.n, gl.UNSIGNED_INT, 0); } } };
     stacks(['cvbfront', 'cvbside']);
     this.drawPage(g.blockPage);
     // ---- the cover
@@ -384,7 +387,9 @@ void main() {
     if (!cv || cv.t >= 1 || !this.cvArt || !this.src) {
       e.bendMul = 1; oFrame.call(this);
       if (cfg.on && this.cvArt && this.src && e.vw && this.zoom < 1.02 && !this.gest) { const lay = this.layout(); e.drawTrim(lay.rects[1][0], lay.rects[0][1], lay.ph, RIBBON, 1); }
-      if (cfg.reflect && reflOk() && this.src && e.vw && this.zoom < 1.02 && !this.gest) { const lay = this.layout(), th = L.Stack.thickness(this.cur / Math.max(this.count - 1, 1), this.count, lay.ph); e.drawReflection(lay.rects, [0, 1].map((s) => texOf(this.pageAt(s))), lay.ph * 0.05 + 0.6 * Math.max(th.left, th.right)); }
+      if (cfg.reflect && reflOk() && this.src && e.vw && this.zoom < 1.02 && !this.gest) { const lay = this.layout(), th = L.Stack.thickness(this.readNow(), this.count, lay.ph), gap = lay.ph * 0.05 + 0.6 * Math.max(th.left, th.right), sl = this.slot, k = sl ? this.curl.settled : 0, old = [0, 1].map((s) => texOf(this.pageAt(s)));
+        if (k < 1) e.drawReflection(lay.rects, old, gap, [1 - k, 1 - k]); if (k > 0) e.drawReflection(lay.rects, [0, 1].map((s) => texOf(s === sl.slotNo ? sl.under : sl.back)), gap, [k, k]);   // the mirror image changes over while the sheet lands
+      }
       return;
     }
     if (!e.vw) return; e.clear(); const lay = this.layout(); e.ref = lay.ref; this._applyCamera();

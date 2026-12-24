@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- small drawing of the mark on the 24 dp grid (status bar, white on transparent) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M2.79 3.39C5.7 3.08 7.95 3.95 10.51 5.66C10.81 5.87 11 6.22 11 6.6L11 7.5C11 9.88 9.37 11.26 7.31 12.34C7.18 12.41 7.18 12.59 7.31 12.66C9.37 13.74 11 15.12 11 17.5L11 20.7C11 20.82 10.86 20.89 10.76 20.82C8.59 19.16 6.23 18.25 2.8 18.44C2.37 18.47 2 18.13 2 17.7L2 4.3C2 3.84 2.34 3.45 2.79 3.39Z"/>
+    <path android:fillColor="#FFFFFFFF" android:pathData="M13.31 5.48C14.44 3.85 16.94 2.49 20.2 2.08C20.64 2.04 21.02 2.36 21.05 2.8L21.95 17.7C21.98 18.12 21.62 18.47 21.2 18.44C17.77 18.25 15.41 19.16 13.24 20.82C13.14 20.89 13 20.82 13 20.7L13 17.5C13 15.12 14.63 13.74 16.69 12.66C16.82 12.59 16.82 12.41 16.69 12.34C14.63 11.26 13 9.88 13 7.5L13 6.6C13 6.21 13.11 5.82 13.31 5.48Z"/>
+</vector>

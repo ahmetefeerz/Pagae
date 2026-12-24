@@ -1,0 +1,190 @@
+{
+ "01": {
+  "slug": "kalkan-sayfa",
+  "iconMarkRadiusDp": 32,
+  "insideSafeZone66dp": true,
+  "markWidthDp": 50.4,
+  "markHeightDp": 48.3,
+  "aspect": 1.04,
+  "nodes": 21,
+  "contrastOnGround": {
+   "page": {
+    "dark": 14.53,
+    "white": 15.55
+   },
+   "gold": {
+    "dark": 10.25,
+    "white": 3.82
+   }
+  },
+  "wordmark": "Inter SemiBold (SIL OFL 1.1), konturlara çevrildi"
+ },
+ "02": {
+  "slug": "aralanan-disk",
+  "iconMarkRadiusDp": 29.5,
+  "insideSafeZone66dp": true,
+  "markWidthDp": 58.6,
+  "markHeightDp": 48.1,
+  "aspect": 1.22,
+  "nodes": 6,
+  "contrastOnGround": {
+   "page": {
+    "dark": 14.53,
+    "white": 15.55
+   },
+   "gold": {
+    "dark": 10.25,
+    "white": 3.82
+   }
+  },
+  "wordmark": "Özel çizim (tek çember modülü, çizgi 20/100)"
+ },
+ "03": {
+  "slug": "yaprak-p",
+  "iconMarkRadiusDp": 32,
+  "insideSafeZone66dp": true,
+  "markWidthDp": 38.3,
+  "markHeightDp": 50.5,
+  "aspect": 0.76,
+  "nodes": 13,
+  "contrastOnGround": {
+   "page": {
+    "dark": 14.53,
+    "white": 15.55
+   },
+   "gold": {
+    "dark": 10.25,
+    "white": 3.82
+   }
+  },
+  "wordmark": "Özel çizim (tek çember modülü, çizgi 24/100)"
+ },
+ "04": {
+  "slug": "ae-bitisik",
+  "iconMarkRadiusDp": 32,
+  "insideSafeZone66dp": true,
+  "markWidthDp": 58.9,
+  "markHeightDp": 50.5,
+  "aspect": 1.16,
+  "nodes": 32,
+  "contrastOnGround": {
+   "gold": {
+    "dark": 10.25,
+    "white": 3.82
+   },
+   "page": {
+    "dark": 14.53,
+    "white": 15.55
+   }
+  },
+  "wordmark": "Özel çizim (sembolün kendi modülünden: r 24,5 / 11,5)"
+ },
+ "05": {
+  "slug": "isik-araligi",
+  "iconMarkRadiusDp": 32,
+  "insideSafeZone66dp": true,
+  "markWidthDp": 52.3,
+  "markHeightDp": 45.1,
+  "aspect": 1.16,
+  "nodes": 22,
+  "contrastOnGround": {
+   "page": {
+    "dark": 14.53,
+    "white": 15.55
+   },
+   "gold": {
+    "dark": 10.25,
+    "white": 3.82
+   }
+  },
+  "wordmark": "Özel çizim (tek çember modülü, çizgi 22/100)"
+ },
+ "06": {
+  "slug": "girdap",
+  "iconMarkRadiusDp": 32.5,
+  "insideSafeZone66dp": true,
+  "markWidthDp": 51,
+  "markHeightDp": 51,
+  "aspect": 1,
+  "nodes": 30,
+  "contrastOnGround": {
+   "indigo": {
+    "dark": 3.42,
+    "white": 5.08
+   },
+   "gold": {
+    "dark": 10.25,
+    "white": 3.82
+   },
+   "cream": {
+    "dark": 14.53,
+    "white": 1.2
+   },
+   "night": {
+    "dark": 1,
+    "white": 17.38
+   }
+  },
+  "wordmark": "Özel çizim (tek çember modülü, çizgi 22/100)"
+ },
+ "07": {
+  "slug": "jenson-p",
+  "iconMarkRadiusDp": 32.5,
+  "insideSafeZone66dp": true,
+  "markWidthDp": 43.5,
+  "markHeightDp": 53,
+  "aspect": 0.82,
+  "nodes": 18,
+  "contrastOnGround": {
+   "page": {
+    "dark": 14.53,
+    "white": 15.55
+   },
+   "gold": {
+    "dark": 6.09,
+    "white": 3.82
+   }
+  },
+  "wordmark": "Özel çizim (hümanist kontrast, eğik eksen −16°)"
+ },
+ "08": {
+  "slug": "aralik",
+  "iconMarkRadiusDp": 29.5,
+  "insideSafeZone66dp": true,
+  "markWidthDp": 58.9,
+  "markHeightDp": 58.6,
+  "aspect": 1,
+  "nodes": 14,
+  "contrastOnGround": {
+   "page": {
+    "dark": 14.53,
+    "white": 15.55
+   },
+   "gold": {
+    "dark": 10.25,
+    "white": 3.82
+   }
+  },
+  "wordmark": "Linux Libertine G Display (SIL OFL 1.1 seçeneğiyle), konturlara çevrildi"
+ },
+ "09": {
+  "slug": "sayfa-yildizi",
+  "iconMarkRadiusDp": 32,
+  "insideSafeZone66dp": true,
+  "markWidthDp": 60.8,
+  "markHeightDp": 62.1,
+  "aspect": 0.98,
+  "nodes": 10,
+  "contrastOnGround": {
+   "page": {
+    "dark": 14.53,
+    "white": 15.55
+   },
+   "gold": {
+    "dark": 10.25,
+    "white": 3.82
+   }
+  },
+  "wordmark": "Linux Libertine G Display (SIL OFL 1.1 seçeneğiyle), konturlara çevrildi"
+ }
+}

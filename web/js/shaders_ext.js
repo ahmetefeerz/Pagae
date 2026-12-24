@@ -44,7 +44,7 @@
     if (!s || a < 0 || b < a) { console.warn('shaders_ext: tone patch skipped for', name); return; }
     S[name] = s.slice(0, a) + TONE + s.slice(b); applied.push(name + ':tone');
   }
-  for (const k of ['flat_f', 'curl_low_f', 'curl_normal_f', 'curl_high_f']) patchTone(k);
+  patchTone('flat_f');
 
   // ---- 2. the page block: continuous sheet lines, depth, warm bounce light, a lit cut edge -------------------------------
   S.stack_f = `#version 300 es
@@ -89,6 +89,10 @@ void main() {
 }
 `;
   applied.push('stack_f');
+  // the block grows and shrinks with the turn: in_grow is the part of a point that follows the thickness (w: share of the right
+  // block), u_ratio the thickness now / when the mesh was built, left and right
+  { const a = 'in vec2 in_attr;', b = '    v_pos = in_pos;\n    gl_Position = u_mvp * vec4(in_pos, 1.0);'; let v = S.stack_v;
+    if (v && v.split(a).length === 2 && v.split(b).length === 2) { S.stack_v = v.replace(a, 'in vec4 in_grow;\nuniform vec2 u_ratio;\n' + a).replace(b, '    v_pos = in_pos + in_grow.xyz * (mix(u_ratio.x, u_ratio.y, in_grow.w) - 1.0);\n    gl_Position = u_mvp * vec4(v_pos, 1.0);'); applied.push('stack_v:grow'); } else console.warn('shaders_ext: stack growth patch skipped'); }
 
   // ---- 3. table and cover board ----------------------------------------------------------------------------------------
   let d = S.decor_f, ok = true;
@@ -106,5 +110,25 @@ void main() {
         // fine leather grain
         cloth *= 0.968 + 0.064 * fract(sin(dot(floor(gl_FragCoord.xy * 0.5), vec2(12.9898, 78.233))) * 43758.5453);`);
   if (ok) { S.decor_f = d; applied.push('decor_f'); }
+  // a part of the quad: left, top and what is cut off at the right and bottom (0..1); all zero = the whole quad
+  S.decor_v = `#version 300 es
+precision highp float;
+precision highp int;
+
+in vec2 in_pos;
+in vec2 in_uv;
+uniform mat4 u_mvp;
+uniform vec4 u_part;
+out vec2 v_uv;
+void main() {
+    vec2 k = mix(u_part.xy, 1.0 - u_part.zw, in_pos);
+    v_uv = k;
+    gl_Position = u_mvp * vec4(k, 0.0, 1.0);
+}
+`;
+  // ---- 4. the same picture for less GPU work (3.0, measured on a 120 Hz phone where Ultra missed one frame in seven) ----------
+  // The paper grain's hash does without sin().
+  { const slow = 'float pg_hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }', fast = 'float pg_hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }';
+    if (S.flat_f.includes(slow)) { S.flat_f = S.flat_f.replace(slow, fast); applied.push('grain:fast'); } else console.warn('shaders_ext: fast grain patch skipped'); }
   S.__ext = applied;
 })();

@@ -15,9 +15,9 @@
   ];
   function pick(currentId) {
     return new Promise(async (res) => {
-      const all = (await A.db.all()).filter((b) => !b.deleted && ['pdf', 'docx', 'pptx', 'xlsx'].includes(b.type) && !b.locked).sort((a, b) => (b.opened || 0) - (a.opened || 0));
+      const all = (await A.db.all()).filter((b) => !b.deleted && ['pdf', 'epub', 'docx', 'pptx', 'xlsx'].includes(b.type) && !b.comic && !b.locked).sort((a, b) => (b.opened || 0) - (a.opened || 0));
       if (!chosen.length && currentId) chosen = [currentId];
-      $('md-list').innerHTML = all.length ? all.map((b) => `<label><input type="checkbox" value="${b.id}"${chosen.includes(b.id) ? ' checked' : ''}><span>${esc(b.title)}<small>${b.count || '?'} ${esc(T('pages', 'sayfa'))}</small></span></label>`).join('') : `<p class="note">${esc(T('Your library has no PDFs yet.', 'Kitaplığında henüz PDF yok.'))}</p>`;
+      $('md-list').innerHTML = all.length ? all.map((b) => `<label><input type="checkbox" value="${b.id}"${chosen.includes(b.id) ? ' checked' : ''}><span>${esc(b.title)}<small>${b.count || '?'} ${esc(T('pages', 'sayfa'))}</small></span></label>`).join('') : `<p class="note">${esc(T('There are no books with text in your library yet.', 'Kitaplığında henüz metin içeren kitap yok.'))}</p>`;
       const sheet = $('md-sheet'); sheet.classList.remove('hidden');
       $('md-list').onchange = (e) => { const on = [...$('md-list').querySelectorAll('input:checked')]; if (on.length > MAX) { e.target.checked = false; A.toast(T('At most 5 books.', 'En çok 5 kitap.')); } };
       const done = (ok) => { sheet.classList.add('hidden'); if (ok) chosen = [...$('md-list').querySelectorAll('input:checked')].map((i) => i.value); res(ok && chosen.length > 0); };
@@ -30,7 +30,7 @@
     const ck = 'txt.' + rec.id, c = await L.kv.big.get(ck); if (c && Array.isArray(c.p) && c.p.every((x) => x != null)) return c.p;
     const full = await A.db.get(rec.id), src = await L.openBook(full.blob, rec.title + '.' + (rec.type || 'pdf')), out = [];
     try { for (let i = 0; i < src.count; i++) { let t = ''; try { t = await src.text(i); } catch (e) { /* skip */ } out.push(t); if (i % 10 === 0) note(i, src.count); } }
-    finally { try { if (src.destroy) src.destroy(); } catch (e) { /* ignore */ } }
+    finally { try { const x = src.close || src.destroy; if (x) x.call(src); } catch (e) { /* ignore */ } }
     await L.kv.big.put(ck, { n: out.length, p: out, at: Date.now() }); return out;
   }
   async function ask(q, label) {
@@ -73,5 +73,5 @@
       if (A.mode === 'viewer' && A.viewer) A.viewer.goTo(pg, true); else if (A.reader) A.reader.goTo(pg);
     }, true);
   }
-  L.multidoc = { pick, ask, actions, count: () => chosen.length, get chosen() { return chosen.slice(); }, set chosen(v) { chosen = (v || []).slice(0, MAX); } };
+  L.multidoc = { pick, ask, pagesOf, actions, count: () => chosen.length, get chosen() { return chosen.slice(); }, set chosen(v) { chosen = (v || []).slice(0, MAX); } };
 })();

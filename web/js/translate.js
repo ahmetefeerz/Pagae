@@ -51,10 +51,10 @@
   }
   function setup() {
     const sh = $('tr-sheet'); sh.querySelector('h2').textContent = T('Translate', 'Çeviri'); const tb = $('tr-tabs').querySelectorAll('button'); tb[0].textContent = T('Selection', 'Seçili metin'); tb[1].textContent = T('This page', 'Bu sayfa');
-    const mb = $('tr-model').querySelectorAll('button'); mb[0].textContent = T('Fast', 'Hızlı'); mb[1].textContent = T('Best', 'Kaliteli'); sh.querySelector('.tr-ctl label').firstChild.textContent = T('To ', 'Dil '); $('tr-copy').textContent = T('Copy', 'Kopyala'); $('tr-share').textContent = T('Share', 'Paylaş'); $('tr-redo').textContent = T('Translate again', 'Yeniden çevir');
+    const mb = $('tr-model').querySelectorAll('button'); mb[0].textContent = T('Fast', 'Hızlı'); mb[1].textContent = T('Best', 'Kaliteli'); sh.querySelector('.tr-ctl label').firstChild.textContent = T('Language', 'Dil') + ' '; $('tr-copy').textContent = T('Copy', 'Kopyala'); $('tr-share').textContent = T('Share', 'Paylaş'); $('tr-redo').textContent = T('Translate again', 'Yeniden çevir');
     const c = cfg(); $('tr-lang').innerHTML = LANGS.map((l) => `<option value="${l[0]}" ${l[0] === c.to ? 'selected' : ''}>${l[1]}</option>`).join('');
     $('tr-model').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.v === c.model)); $('tr-tabs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.k === st.kind));
-    $('tr-pager').classList.toggle('hidden', st.kind !== 'page'); $('tr-page').textContent = st.kind === 'page' ? T('Page ', 'Sayfa ') + (st.page + 1) : '';
+    $('tr-pager').classList.toggle('hidden', st.kind !== 'page'); $('tr-page').textContent = st.kind === 'page' ? T('Page {0}', 'Sayfa {0}').replace('{0}', st.page + 1) : '';
   }
   async function loadPage(p) {
     const c = A.active(); if (!c || !c.src) return; st.page = Math.max(0, Math.min(c.src.count - 1, p)); let t = ''; try { t = await c.src.text(st.page); } catch (e) { /* none */ }

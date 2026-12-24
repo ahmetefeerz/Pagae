@@ -1,7 +1,7 @@
 /* Lumen core math: 4x4 helpers (row-major, like the desktop numpy code), BookCamera,
- * page-stack geometry, curl parameters/separation and the CurlController.
+ * page-stack geometry and the graphics profiles.
  * Direct JavaScript ports of the desktop modules (book_camera.py, page_stack_geometry.py,
- * curl_params.py, page_separation.py, curl_controller.py, graphics_quality.py). */
+ * graphics_quality.py). */
 (function () {
   'use strict';
   const L = (window.Lumen = window.Lumen || {});
@@ -136,7 +136,7 @@
     slope(t, n) { const te = Math.pow(clamp(t, 0, 1.2), 0.82), G = Math.max(3, Math.round(n / 10)); return 0.72 * te + 0.28 * (Math.floor(te * G + 0.5) / G); },
     buildSide(xEdge, top, height, thickness, outward, pageH, bend, aspect, seed, segments = 48) {
       if (thickness < 0.8) return null;
-      const n = Stack.sheetCount(thickness), verts = [], idx = [];
+      const n = Stack.sheetCount(thickness), verts = [], idx = [], grow = [];   // grow: the part of each point that follows the thickness (the block gains a sheet without being rebuilt)
       const vs = [], ys = [], inset = [], taper = [], zTop = [];
       for (let k = 0; k <= segments; k++) {
         const v = k / segments; vs.push(v); ys.push(top + v * height);
@@ -154,22 +154,22 @@
           const t = row ? t1 + 0.45 / n : t0;   // each sheet runs a little under the next one: no gaps where the lines wobble
           for (let k = 0; k <= segments; k++) {
             const dx = (spread * Stack.slope(t, n) + Stack.wobble(vs[k], t, h, seed, amp)) * taper[k] - inset[k];
-            verts.push(xEdge + outward * dx, ys[k], zTop[k] - depth * t, nx, 0, nz, row, h);
+            verts.push(xEdge + outward * dx, ys[k], zTop[k] - depth * t, nx, 0, nz, row, h); grow.push(outward * (dx + inset[k]), 0, -depth * t, outward > 0 ? 1 : 0);
           }
         }
         const stride = segments + 1;
         for (let k = 0; k < segments; k++) { const a = base + k, b = base + k + 1, c = base + stride + k, d = base + stride + k + 1; idx.push(a, b, c, b, d, c); }
       }
-      return { vertices: new Float32Array(verts), indices: new Uint32Array(idx) };
+      return { vertices: new Float32Array(verts), indices: new Uint32Array(idx), grow: new Float32Array(grow) };
     },
     buildFront(xLeft, xRight, yBottom, spineX, tl, tr, pageH, bend, aspect, seed, segments = 96, clip = null) { // clip [a, b]: build only that part of the strip (the two halves of an opening book)
       const tmax = Math.max(tl, tr); if (tmax < 0.8) return null;
       const n = Stack.sheetCount(tmax), span = Math.max(xRight - xLeft, 1e-6), half = Math.max(span * 0.18, 1);
-      const xs = [], thick = [], inset = [], taper = [], zEdge = [], us = [];
+      const xs = [], share = [], thick = [], inset = [], taper = [], zEdge = [], us = [];
       for (let k = 0; k <= segments; k++) {
         const x = clip ? clip[0] + (clip[1] - clip[0]) * k / segments : xLeft + (xRight - xLeft) * k / segments; xs.push(x);
         let mix = clamp((x - (spineX - half)) / (2 * half), 0, 1); mix = mix * mix * (3 - 2 * mix);
-        const th = tl * (1 - mix) + tr * mix; thick.push(th);
+        const th = tl * (1 - mix) + tr * mix; thick.push(th); share.push(tr * mix / Math.max(th, 1e-6));
         const u = (x - xLeft) / span; us.push(u);
         const dist = Math.min(u, 1 - u) * span;
         inset.push(Stack.cornerInset(dist, CORNER_R * pageH));
@@ -177,7 +177,7 @@
         const d = Math.abs(x - spineX) / pageH, outer = Math.min(u, 1 - u) * span / pageH;
         zEdge.push((bend * ((1 - Math.exp(-d / 0.07)) - 0.9 * d * d) - 0.5 * bend * 0.08 - bend * ROLL * (1 + Math.exp(-outer / ROLL_W))) * pageH);
       }
-      const tmaxv = Math.max(...thick), verts = [], idx = [];
+      const tmaxv = Math.max(...thick), verts = [], idx = [], grow = [];
       for (let i = 0; i < n; i++) {
         const t0 = i / n, t1 = (i + 1) / n, base = verts.length / 8, h = hash1(i, seed + 17);
         for (let row = 0; row < 2; row++) {
@@ -185,141 +185,17 @@
           for (let k = 0; k <= segments; k++) {
             const wob = Stack.wobble(us[k], t, h, seed + 17, 0.20 * (0.24 * tmaxv / n));
             const dy = (0.24 * thick[k] * Stack.slope(t, n) + wob * 0.4) * taper[k] - inset[k];   // seen from above the bottom edge is only a sliver
-            verts.push(xs[k], yBottom + dy, zEdge[k] - DEPTH * thick[k] * t, 0, SPREAD * thick[k], DEPTH * thick[k], row, h);
+            verts.push(xs[k], yBottom + dy, zEdge[k] - DEPTH * thick[k] * t, 0, SPREAD * thick[k], DEPTH * thick[k], row, h); grow.push(0, dy + inset[k], -DEPTH * thick[k] * t, share[k]);
           }
         }
         const stride = segments + 1;
         for (let k = 0; k < segments; k++) { const a = base + k, b = base + k + 1, c = base + stride + k, d = base + stride + k + 1; idx.push(a, b, c, b, d, c); }
       }
-      return { vertices: new Float32Array(verts), indices: new Uint32Array(idx) };
+      return { vertices: new Float32Array(verts), indices: new Uint32Array(idx), grow: new Float32Array(grow) };
     },
   };
   L.Stack = Stack;
 
-  // ---- Curl params + separation -----------------------------------------------------------
-  const BOW_GAIN = 0.30, TWIST_GAIN = 0.80, CONIC_GAIN = 0.45;
-  function makeCurlParams(anchor, drag, aspect, radius, progress, alpha, lift, cavity, asymmetry = 1) {
-    const dx = anchor[0] - drag[0], dy = anchor[1] - drag[1], len = Math.hypot(dx, dy);
-    if (len < 1e-6) return null;
-    const ux = dx / len, uy = dy / len, mx = (anchor[0] + drag[0]) / 2, my = (anchor[1] + drag[1]) / 2;
-    let xMax = -1e9; for (const [cx, cy] of [[0,0],[aspect,0],[0,1],[aspect,1]]) xMax = Math.max(xMax, (cx - mx) * ux + (cy - my) * uy);
-    const side = clamp((anchor[1] - 0.5) * 2, -1, 1), w = Math.sin(PI * clamp(progress, 0, 1)) * asymmetry;
-    return { mid_x: mx, mid_y: my, dir_x: ux, dir_y: uy, radius: Math.max(radius, 1e-3), x_max: Math.max(xMax, 0), aspect,
-      progress: clamp(progress, 0, 1), alpha, lift: Math.max(lift, 0), cavity: Math.max(cavity, 0),
-      bow: BOW_GAIN * side * w, twist: TWIST_GAIN * side * w, conic: CONIC_GAIN * side * w };
-  }
-  function computeSeparation(anchor, progress, radius, liftScale, landing = 0) {
-    const p = clamp(progress, 0, 1), rise = 1 - Math.exp(-5 * p), settle = 1 - smooth(0.55, 1.0, landing);
-    const lift = Math.max(liftScale, 0) * Math.max(radius, 0) * rise * settle;
-    return { cavity: lift + 0.5 * radius * p * settle, lift, anchor, progress: rise * settle };
-  }
-
-  // ---- CurlController (curl_controller.py) ------------------------------------------------
-  const COMPLETE_PROGRESS = 0.30, FLICK_SPEED = 1.8, HOVER_PEEK = 0.07, HOVER_RADIUS = 0.05, HOVER_RATE = 14, RADIUS_RATE = 20, MIN_VISIBLE = 0.0005;
-  const S = { IDLE: 'idle', HOVER: 'hover', DRAGGING: 'dragging', SNAPPING: 'snapping', COMPLETING: 'completing' };
-  class CurlController {
-    constructor(quality = 'high') {
-      this.a = { state: S.IDLE, origin: null, target: null, progress: 0, direction: null, radius: 0, forward: true };
-      this.setQuality(quality);
-      this.aspect = 1; this.inward = -1; this.fadeOnLand = false; this.visual = [0, 0]; this.radiusFiltered = null;
-      this.last = null; this.velocity = 0; this.speed = 0; this.t = 0; this.duration = 1; this.from = [0, 0]; this.to = [0, 0];
-      this.peek = 0; this.peekTarget = 0; this.peekAnchor = null; this.snapV0 = 0; this.landing = 0; this.separation = null;
-    }
-    setQuality(q) { this.quality = q; this.profile = PROFILES[q]; }
-    get state() { return this.a.state; }
-    get active() { return this.a.state !== S.IDLE; }
-    get busy() { return this.a.state === S.DRAGGING || this.a.state === S.SNAPPING || this.a.state === S.COMPLETING; }
-    _travel(anchor, p) { return (p[0] - anchor[0]) * this.inward / Math.max(this.aspect, 1e-6); }
-    _anchorFor(edgeRight, y) { y = clamp(y, 0.02, 0.98); return [edgeRight ? this.aspect : 0, y]; }
-    beginDrag(edgeRight, y, aspect, forward, fadeOnLand = false, now = performance.now() / 1000) {
-      this.aspect = aspect; this.inward = edgeRight ? -1 : 1; this.fadeOnLand = fadeOnLand;
-      const anchor = this._anchorFor(edgeRight, y), a = this.a;
-      a.state = S.DRAGGING; a.origin = anchor; a.target = anchor; a.forward = forward; this.visual = anchor;
-      this.peek = this.peekTarget = 0; this.velocity = this.speed = 0; this.last = [now, 0]; this.radiusFiltered = null; this._refresh(this.visual);
-    }
-    dragTo(point, now = performance.now() / 1000) {
-      const a = this.a; if (a.state !== S.DRAGGING || !a.origin) return;
-      const anchor = a.origin, x = anchor[0] + Math.max((point[0] - anchor[0]) * this.inward, 0) * this.inward;
-      const target = [x, point[1]]; a.target = target;
-      const travel = this._travel(anchor, target);
-      if (this.last) { const dt = now - this.last[0]; if (dt > 1e-4) { const inst = (travel - this.last[1]) / dt; this.velocity = lerp(this.velocity, inst, 0.5); this.speed = lerp(this.speed, Math.abs(inst), 0.5); } }
-      this.last = [now, travel];
-      if (this.profile.smoothing <= 0) { this.visual = target; this._refresh(this.visual); }
-    }
-    finishDrag() {
-      const a = this.a; if (a.state !== S.DRAGGING) return 'none';
-      const flickIn = this.velocity >= FLICK_SPEED && a.progress > 0.05, flickBack = this.velocity <= -FLICK_SPEED;
-      const complete = (a.progress >= COMPLETE_PROGRESS && !flickBack) || flickIn;
-      if (complete) this._startCompletion(); else this._startSnap();
-      return complete ? 'complete' : 'snap';
-    }
-    autoTurn(edgeRight, aspect, forward, fadeOnLand = false, y = 0.82) { this.beginDrag(edgeRight, y, aspect, forward, fadeOnLand); this._startCompletion(); }
-    cancel() { const a = this.a; a.state = S.IDLE; a.progress = 0; a.origin = a.target = a.direction = null; a.radius = 0; this.peek = this.peekTarget = 0; this.radiusFiltered = null; }
-    _startCompletion() {
-      const a = this.a, anchor = a.origin, spineX = this.inward < 0 ? 0 : this.aspect;
-      a.state = S.COMPLETING; this.from = this.visual; this.to = [2 * spineX - anchor[0], anchor[1]];
-      this.duration = Math.max(this.profile.complete * (1 - a.progress * 0.5), 0.12); this.t = 0;
-    }
-    _startSnap() {
-      const a = this.a, anchor = a.origin; a.state = S.SNAPPING; this.from = this.visual; this.to = anchor; this.duration = this.profile.snap; this.t = 0;
-      const dist = Math.max(this.aspect * Math.max(a.progress, 1e-3), 1e-3); this.snapV0 = -(this.velocity * this.aspect) / dist;
-    }
-    update(dt) {
-      dt = Math.max(0, Math.min(dt, 0.1)); const a = this.a; let ev = null;
-      if (a.state === S.DRAGGING) {
-        const tau = this.profile.smoothing, target = a.target || this.visual;
-        if (tau > 0) { const k = 1 - Math.exp(-dt / tau); this.visual = [this.visual[0] + (target[0] - this.visual[0]) * k, this.visual[1] + (target[1] - this.visual[1]) * k]; }
-        else this.visual = target;
-        this._refresh(this.visual);
-      } else if (a.state === S.COMPLETING) {
-        this.t += dt; const u = Math.min(this.t / this.duration, 1), eased = 1 - Math.pow(1 - u, this.profile.critically_damped ? 4 : 3);
-        this.visual = [lerp(this.from[0], this.to[0], eased), lerp(this.from[1], this.to[1], eased)];
-        this._refresh(this.visual, u);
-        if (u >= 1) { this.cancel(); ev = 'completed'; }
-      } else if (a.state === S.SNAPPING) {
-        this.t += dt; const u = Math.min(this.t / this.duration, 1), s = this._snapRemaining(this.t), an = this.to;
-        this.visual = [an[0] + (this.from[0] - an[0]) * s, an[1] + (this.from[1] - an[1]) * s]; this._refresh(this.visual);
-        if (u >= 1 || s < 0.002) { this.cancel(); ev = 'snapped'; }
-      }
-      return ev;
-    }
-    _snapRemaining(t) {
-      const u = Math.min(t / this.duration, 1);
-      if (this.profile.critically_damped) {
-        const om = 6.6 / this.duration, v0 = clamp(this.snapV0, -3 * om, om);
-        return clamp((1 + (v0 + om) * t) * Math.exp(-om * t), 0, 1);
-      }
-      return Math.pow(1 - u, this.quality === 'normal' ? 4 : 3);
-    }
-    _targetRadius(progress, dir) {
-      const p = this.profile; if (!p.dynamic_radius) return lerp(p.max_radius, p.min_radius, 0.5);
-      let r = lerp(p.max_radius, p.min_radius, smooth(0, 1, progress));
-      if (p.velocity_radius) { r *= 1 - 0.12 * Math.abs(dir[1]); r *= 1 + 0.10 * Math.min(this.speed / 3, 1); }
-      return clamp(r, p.min_radius, p.max_radius);
-    }
-    _refresh(point, landing = 0) {
-      const a = this.a, anchor = a.origin; if (!anchor) return;
-      a.progress = clamp(this._travel(anchor, point), 0, 1);
-      const dx = anchor[0] - point[0], dy = anchor[1] - point[1], len = Math.hypot(dx, dy);
-      a.direction = len > 1e-6 ? [dx / len, dy / len] : null;
-      const dir = a.direction || [-this.inward, 0];
-      let radius = this._targetRadius(a.progress, dir);
-      if (this.profile.velocity_radius) {
-        if (this.radiusFiltered === null) this.radiusFiltered = radius; else this.radiusFiltered += (radius - this.radiusFiltered) * Math.min(RADIUS_RATE * 0.016, 1);
-        radius = this.radiusFiltered;
-      }
-      if (landing > 0) radius *= 1 - smooth(0.45, 1.0, landing);
-      a.radius = radius; if (a.state !== S.DRAGGING) a.target = point; this.landing = landing;
-    }
-    params() {
-      const a = this.a; if (a.state === S.IDLE || !a.origin) return null;
-      let alpha = 1; if (a.state === S.COMPLETING && this.fadeOnLand) alpha = 1 - smooth(0.7, 1.0, this.landing);
-      const radius = Math.max(a.radius, a.state === S.COMPLETING ? 0.004 : 0.01), landing = a.state === S.COMPLETING ? this.landing : 0;
-      const sep = computeSeparation(a.origin, a.progress, radius, this.profile.lift_scale, landing);
-      this.separation = sep;
-      return makeCurlParams(a.origin, this.visual, this.aspect, radius, a.progress, alpha, sep.lift, sep.cavity);
-    }
-  }
-  L.CurlController = CurlController;
-  L.CurlState = S;
+  // ---- the states of a page turn (leaf.js) -------------------------------------------------
+  L.CurlState = { IDLE: 'idle', DRAGGING: 'dragging', SNAPPING: 'snapping', COMPLETING: 'completing' };
 })();

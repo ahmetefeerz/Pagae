@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#0b0c10">
 <title>Pagae</title>
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/efai.css">
+<link rel="stylesheet" href="css/pejo.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -59,6 +61,7 @@
     <button data-t="notes" role="tab"><svg viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M6 3v18M9.5 8h6M9.5 12h6"/></svg><span>Notes</span></button>
     <button data-t="efai" role="tab"><svg viewBox="0 0 100 100" class="nav-efai"><use href="#efai-mark"/></svg><span>Efai</span></button>
     <button data-t="study" role="tab"><svg viewBox="0 0 24 24"><path d="M4 8l8-4 8 4-8 4z"/><path d="M8 10v5c2 2 6 2 8 0v-5"/></svg><span>Study</span></button>
+    <button data-t="social" role="tab" class="hidden"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-4 4v-4H4z"/><path d="M8.500 12.500c1.500 0 2.300-1 2.300-2.400V8.500H8.400v2h1.300M14 12.500c1.500 0 2.300-1 2.300-2.400V8.500h-2.400v2h1.300"/></svg><span>Pejo</span></button>
     <button data-t="profile" role="tab"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/></svg><span>Profile</span></button>
   </nav>
   <button id="btn-add" class="fab" aria-label="Add a book"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Add file</span></button>
@@ -79,12 +82,38 @@
   <footer id="bottom" class="chrome bottom">
     <button id="btn-prev" class="icon-btn" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <input id="scrub" type="range" min="1" max="1" value="1" aria-label="Go to page">
+    <button class="icon-btn js-nav nav-l" aria-label="Contents, pages &amp; bookmarks"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
     <button id="btn-next" class="icon-btn" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <div id="page-label" class="page-label">1 / 1</div>
   </footer>
   <div id="loading" class="loading hidden"><div class="spinner"></div><span>Opening…</span></div>
 </main>
 
+<main id="comic" class="screen hidden" data-bg="black">
+  <div class="cx-stage" role="img" aria-label="Comic page"></div>
+  <header id="cx-top" class="chrome top">
+    <button id="cx-back" class="icon-btn" aria-label="Back to library"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="title"><strong id="cx-title"></strong><span id="cx-sub"></span></div>
+    <button class="icon-btn efai-btn js-efai" aria-label="Efai - summarize this page"><svg class="efai-ico" viewBox="0 0 100 100"><use href="#efai-mark"/></svg></button>
+    <button class="icon-btn js-tools" aria-label="Tools"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg><i class="badge hidden"></i></button>
+    <button class="icon-btn js-opts" aria-label="Reading options"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+  </header>
+  <footer id="cx-bottom" class="chrome bottom"><input id="cx-scrub" type="range" min="1" max="1" value="1" aria-label="Go to page"><button class="icon-btn js-nav" aria-label="Contents, pages &amp; bookmarks"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button><div id="cx-label" class="page-label">1 / 1</div></footer>
+</main>
+<section id="cx-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Comic options">
+  <div class="sheet-card">
+    <div class="sheet-head"><h2>Comic options</h2><button id="cx-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <h3>Flow</h3><div class="seg three" data-k="flow"><button data-v="auto">Auto</button><button data-v="page">Pages</button><button data-v="strip">Long strip</button></div>
+    <h3>Reading direction</h3><div class="seg three" data-k="dir"><button data-v="auto">Auto</button><button data-v="ltr">Left to right</button><button data-v="rtl">Right to left</button></div>
+    <div class="cx-paged"><h3>Pages on screen</h3><div class="seg three" data-k="pages"><button data-v="auto">Auto</button><button data-v="one">One</button><button data-v="two">Two</button></div>
+    <h3>Fit</h3><div class="seg two" data-k="fit"><button data-v="page">Whole page</button><button data-v="width">Screen width</button></div>
+    <label class="row switch"><div><strong>Split double-page scans</strong></div><input type="checkbox" data-k="split"></label>
+    <label class="row switch"><div><strong>Cover on its own</strong></div><input type="checkbox" data-k="cover"></label></div>
+    <label class="row switch cx-stripped"><div><strong>Space between pages</strong></div><input type="checkbox" data-k="gap"></label>
+    <h3>Background</h3><div class="seg three" data-k="bg"><button data-v="black">Black</button><button data-v="gray">Gray</button><button data-v="white">White</button></div>
+    <button id="cx-3d" class="btn">Open as a 3D book</button>
+  </div>
+</section>
 <main id="docview" class="screen hidden">
   <header class="dv-top">
     <button id="dv-back" class="icon-btn" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -151,6 +180,7 @@
   </header>
   <footer id="v-bottom" class="chrome bottom">
     <input id="v-scrub" type="range" min="1" max="1" value="1" aria-label="Go to page">
+    <button class="icon-btn js-nav" aria-label="Contents, pages &amp; bookmarks"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
     <div id="v-label" class="page-label">1 / 1</div>
   </footer>
 </main>
@@ -339,6 +369,7 @@
     <canvas id="qc-canvas" width="1080" height="1350" class="qc-canvas"></canvas>
     <div class="seg" id="qc-styles"></div>
     <button id="qc-share" class="btn primary">Share</button>
+    <button id="qc-post" class="btn hidden"></button>
   </div>
 </section>
 
@@ -441,6 +472,7 @@
       <button data-q="reflow" class="qs-t pdfonly"><svg viewBox="0 0 24 24"><path d="M5 5h14M5 10h14M5 15h10M5 20h7"/></svg><span>Reading mode</span></button>
       <button data-q="export" class="qs-t"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg><span>Save</span></button>
       <button data-q="share" class="qs-t"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.9l7.6-3.8M8.2 13.1l7.6 3.8"/></svg><span>Share</span></button>
+      <button data-q="post" class="qs-t hidden"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-4 4v-4H4z"/></svg><span></span></button>
       <button data-q="print" class="qs-t pdfonly"><svg viewBox="0 0 24 24"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3"/><path d="M7 14h10v7H7z"/></svg><span>Print</span></button>
       <button data-q="closebook" class="qs-t bonly"><svg viewBox="0 0 24 24"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M6 3v18M10 8h5"/></svg><span>Close the book</span></button>
       <button data-q="rotate" class="qs-t vonly"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg><span>Rotate</span></button>
@@ -529,6 +561,9 @@
 <section id="opts-sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Reading options">
   <div class="sheet-card">
     <div class="sheet-head"><h2>Tools</h2><button id="opts-close" class="icon-btn" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <input id="ot-q" class="ot-q" type="search" placeholder="Find a tool" aria-label="Find a tool" autocomplete="off" spellcheck="false">
+    <div id="ot-often" class="ot-often" role="group" aria-label="Often used"></div>
+    <p id="ot-empty" class="note hidden">No tool with this name. Try another word.</p>
     <div class="opt-group"><h3 class="opt-cat">Mark up &amp; study</h3>
       <button id="o-draw" class="opt vonly"><b>Draw &amp; annotate</b><span>Pen, shapes, text boxes, pictures, signatures and extra pages on the PDF.</span></button>
       <button id="o-hls" class="opt"><b>Highlights &amp; notes</b><span>Everything you marked in this book, in one list. Tap one to go to its page.</span></button>
@@ -539,6 +574,9 @@
     </div>
     <div class="opt-group"><h3 class="opt-cat">Reading &amp; view</h3>
       <button id="o-switch" class="opt"><b id="o-switch-t">Switch to PDF viewer</b><span id="o-switch-d">Scroll, zoom, night theme and highlights.</span></button>
+      <button id="o-comicset" class="opt hidden"><b>Comic options</b><span>Pages or a long strip, reading direction, one page or two, and the background.</span></button>
+      <button id="o-comic" class="opt hidden"><b>Comic reader</b><span>Full-screen pictures: swipe, pinch to zoom, one page or two, or a long strip.</span></button>
+      <button id="o-book3d" class="opt hidden"><b>Switch to book view</b><span>An open book with real page turns, shadows and sound.</span></button>
       <button id="o-epub" class="opt hidden"><b>Text &amp; page</b><span>Text size, line spacing, margins, font and paper for this EPUB book. Your place is kept.</span></button>
       <button id="o-view" class="opt vonly"><b>View &amp; zoom</b><span>Fit to width or page, real size, one page or two pages, and full screen.</span></button>
       <button id="o-paper" class="opt"><b>Paper &amp; page look</b><span>Eight paper colours including Night Black and OLED Black, text colour, brightness, texture and page-turn feel.</span></button>
@@ -660,6 +698,7 @@
     <input id="pf-file" type="file" accept="image/*" hidden>
     <div class="pf-stats" id="pf-stats"></div>
     <div class="pf-list">
+      <button id="pf-account" class="pf-row hidden"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H11l-4 4v-4H4z"/></svg><span></span><b>›</b></button>
       <button id="pf-guide" class="pf-row"><svg viewBox="0 0 24 24"><path d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM9 9h5M9 13h5"/></svg><span>Welcome guide</span><b>›</b></button>
       <button id="btn-stats" class="pf-row"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg><span>Reading statistics</span><b>›</b></button>
       <button id="btn-lang" class="pf-row"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><span>Language</span><b>›</b></button>
@@ -910,13 +949,17 @@
 <script src="js/i18n.js"></script>
 <script src="js/native.js"></script>
 <script src="js/kv.js"></script>
+<script src="js/net.js"></script>
 <script src="js/core.js"></script>
 <script src="js/engine.js"></script>
+<script src="js/leafdata.js"></script>
+<script src="js/leaf.js"></script>
 <script src="js/themes.js"></script>
 <script src="js/skins.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/efai.js"></script>
 <script src="js/office.js"></script>
+<script src="js/zipfs.js"></script>
 <script src="js/epub.js"></script>
 <script src="js/nativepdf.js"></script>
 <script src="js/sources.js"></script>
@@ -926,6 +969,7 @@
 <script src="js/annots.js"></script>
 <script src="js/search.js"></script>
 <script src="js/viewer.js"></script>
+<script src="js/comic.js"></script>
 <script src="js/app.js"></script>
 <script src="js/prefs.js"></script>
 <script src="js/nav.js"></script>
@@ -960,12 +1004,20 @@
 <script src="js/textbox.js"></script>
 <script src="js/paper.js"></script>
 <script src="js/onboard.js"></script>
+<script src="js/comicui.js"></script>
 <script src="js/a11y.js"></script>
 <script src="js/backup.js"></script>
 <script src="js/docview.js"></script>
 <script src="js/hub.js"></script>
+<script src="js/blackhole.js"></script>
+<script src="js/efaiweb.js"></script>
+<script src="js/efaitab.js"></script>
+<script src="js/account.js"></script>
+<script src="js/chatsync.js"></script>
+<script src="js/live.js"></script>
 <script src="js/share.js"></script>
 <script src="js/album.js"></script>
+<script src="js/samplebook.js"></script>
 <script src="js/nbcore.js"></script>
 <script src="js/nbedit.js"></script>
 <script src="js/nbhub.js"></script>
@@ -978,5 +1030,6 @@
 <script src="js/efaiav.js"></script>
 <script src="js/nativeshell.js"></script>
 <script src="js/handback.js"></script>
+<script src="js/pejo.js"></script>
 </body>
 </html>

@@ -52,7 +52,7 @@
       if (ui && cm.sel === n.id) { x.lineWidth = 8; x.strokeStyle = S.fg; x.beginPath(); x.arc(n.x, n.y, n.r + 10, 0, 7); x.stroke(); }
       const fs = Math.round(26 + n.r / 3); x.font = `700 ${fs}px ${sans}`; x.textAlign = 'center'; x.fillStyle = S.fg; x.lineWidth = 6; x.strokeStyle = s === 1 ? 'rgba(244,236,216,.9)' : 'rgba(10,10,25,.55)'; x.strokeText(n.c.label, n.x, n.y + n.r + fs + 4); x.fillText(n.c.label, n.x, n.y + n.r + fs + 4); cm.hit.push(n);
     }
-    x.textAlign = 'left'; x.font = `700 34px ${sans}`; x.globalAlpha = 0.75; x.fillStyle = S.fg; x.fillText('LUMEN', 80, H - 60); x.globalAlpha = 1;
+    x.textAlign = 'left'; x.font = `700 34px ${sans}`; x.globalAlpha = 0.75; x.fillStyle = S.fg; x.fillText('PAGAE', 80, H - 60); x.globalAlpha = 1;
   }
   function tools() {
     const sel = cm.nodes.find((n) => n.id === cm.sel), b = (a, label, on) => `<button class="chip${on ? ' on' : ''}" data-a="${a}">${label}</button>`;
@@ -106,7 +106,7 @@
   $('cm-sheet').addEventListener('click', (e) => { if (e.target === $('cm-sheet')) $('cm-close').click(); });
   $('cm-styles').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { cm.style = +b.dataset.i; paint(); } });
   $('cm-share').onclick = async () => {
-    const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; draw(cv, cm.style, cm.title, false); const blob = await new Promise((r) => cv.toBlob(r, 'image/png')); if (!blob) return; const name = 'lumen-map.png';
+    const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; draw(cv, cm.style, cm.title, false); const blob = await new Promise((r) => cv.toBlob(r, 'image/png')); if (!blob) return; const name = 'pagae-map.png';
     if (window.LumenNative && window.LumenNative.shareFile) { const b64 = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); }); try { window.LumenNative.shareFile(name, 'image/png', b64); return; } catch (e) { /* fall back */ } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   };

@@ -16,14 +16,12 @@
   // ---- an "ultra" curl profile: the high shader on a denser mesh, deeper shadows, finer paper
   if (L.PROFILES && !L.PROFILES.ultra) {
     L.PROFILES.ultra = Object.assign({}, L.PROFILES.high, { mesh_u: 192, mesh_v: 160, shadow: 0.68, specular: 0.18, grain: 0.014, smoothing: 0.006 });
-    SH.curl_ultra_v = SH.curl_high_v; SH.curl_ultra_f = SH.curl_high_f;
   }
   // ---- the light on resting pages can move a little with the phone (same brightness on flat paper, so text contrast is unchanged)
   { const a = 'const vec3 KEY_LIGHT = vec3(-0.3244, -0.4867, 0.8111);'; if (SH.flat_f.indexOf(a) >= 0) SH.flat_f = SH.flat_f.replace(a, 'uniform vec3 u_key;\n#define KEY_LIGHT u_key'); }
   // ---- 1.8: "lite", the lightest page turn: the low shader on a coarse mesh, no shine, no grain, no self shadow
   if (L.PROFILES && !L.PROFILES.lite && L.PROFILES.low) {
     L.PROFILES.lite = Object.assign({}, L.PROFILES.low, { mesh_u: 28, mesh_v: 18, specular: 0, fresnel: 0, grain: 0, self_shadow: false, advanced_shadow: false });
-    if (SH && SH.curl_low_v && !SH.curl_lite_v) { SH.curl_lite_v = SH.curl_low_v; SH.curl_lite_f = SH.curl_low_f; }
   }
   // ---- the lamp follows the phone (u_tl: lean -1..1, u_tla: 0 off / 1 on). On the paper: a warm pool of light that drifts over the
   //      sheet, a slow gradient toward the lamp, the gutter shaded deeper on the page turned away from it, and the paper's
@@ -86,7 +84,7 @@ void main() {
   EP.drawPage = function (d) {
     const t = L.bookcover && L.bookcover.tilt, on = t && t.have && feature('tilt') && L.bookcover.cfg.tilt; let k = KEY0;
     if (on) { const x = KEY0[0] + 0.30 * t.x * fx.tilt, y = KEY0[1] + 0.22 * t.y * fx.tilt, z = KEY0[2], n = Math.hypot(x, y, z); k = [x / n, y / n, z / n]; }
-    const f = this.flat.use(); f.set('u_key', k); f.set('u_tl', lamp.tl()); f.set('u_tla', lamp.k()); return oDrawPage.call(this, d);
+    const f = this.flat.use(); f.set('u_key', k); this._key = k; f.set('u_tl', lamp.tl()); f.set('u_tla', lamp.k()); return oDrawPage.call(this, d);
   };
   /** the lamp: where the phone's lean puts it, and whether the moving light is allowed (setting + graphics preset) */
   const lamp = { on: () => !!(feature('tilt') && L.bookcover && L.bookcover.cfg.tilt), k: () => (lamp.on() ? fx.tilt : 0), tl: () => { const t = L.bookcover && L.bookcover.tilt; return t && t.have ? [t.x, t.y] : [0, 0]; } };
@@ -107,7 +105,7 @@ void main() {
   const PRESETS = {
     low: { profile: 'low', dprCap: 1.5, mp: 2.6, ss: 1, reflection: false, tilt: false },
     normal: { profile: 'normal', dprCap: 2.5, mp: 4.6, ss: 1, reflection: true, tilt: true },
-    high: { profile: 'high', dprCap: 3, mp: 7, ss: 1, reflection: true, tilt: true },
+    high: { profile: 'high', dprCap: 3.5, mp: 7, ss: 1, reflection: true, tilt: true },
     ultra: { profile: 'ultra', dprCap: 4, mp: 9.5, ss: 1.3, reflection: true, tilt: true },
     lite: { profile: 'lite', dprCap: 1.35, mp: 1.3, ss: 1, reflection: false, tilt: false, fxaa: true },
   };
@@ -177,7 +175,7 @@ void main() {
   RP.resize = function () {
     const p = preset(), r = this.canvas.getBoundingClientRect(), dev = window.devicePixelRatio || 1; let d = Math.min(dev * p.ss, p.dprCap);
     if (st.hot && p.ss > 1) d = Math.min(dev, p.dprCap);
-    d *= SCALES[st.scaleStep]; const px = r.width * r.height * d * d, cap = p.mp * 1e6; if (px > cap) d *= Math.sqrt(cap / px);
+    d *= st.still ? 1 : SCALES[st.scaleStep]; const px = r.width * r.height * d * d, cap = p.mp * 1e6; if (px > cap) d *= Math.sqrt(cap / px);
     const max = this.engine.maxTex || 4096, lim = max / Math.max(r.width, r.height, 1); if (d > lim) { d = lim; note('maxtex', T('The picture is limited by the largest texture this GPU supports.', 'Görüntü, bu GPU\'nun desteklediği en büyük doku boyutuyla sınırlı.')); }
     this.dpr = Math.max(0.75, d); this.dprCap = this.dpr;
     this.engine.resize(Math.round(r.width * this.dpr), Math.round(r.height * this.dpr)); this.requestFrame(); if (this.src) this.ensureTextures();
@@ -214,6 +212,16 @@ void main() {
   }
   setInterval(() => { const r = L.app && L.app.reader; if (r && r.src && !document.hidden && window.LumenNative && window.LumenNative.deviceInfo) applyThermal(r, false); }, 20000);
 
+  // ---- 3.0: fewer pixels only while something moves. A book that lies still is drawn at the preset's full resolution again, so
+  //      a slower phone never reads softer text than its screen can show. The first touch goes back to the moving size.
+  const busyNow = (r) => r.curl.active || !!r.gest || !!(r.cv && r.cv.t !== r.cv.target) || r.pts.size > 0;
+  function goStill(r) {
+    clearTimeout(st.stillT); if (st.still || !st.scaleStep || st.hot) return;
+    st.stillT = setTimeout(() => { if (st.still || !st.scaleStep || st.hot || !r.src || busyNow(r)) return; st.still = true; r.resize(); r.frame(); }, 260);
+  }
+  function goMoving(r) { clearTimeout(st.stillT); if (!st.still) return; st.still = false; if (st.scaleStep) { r.resize(); r.frame(); } }
+  for (const n of ['_down', 'turn']) { const o = RP[n]; RP[n] = function (...a) { if (this.src) goMoving(this); return o.apply(this, a); }; }
+
   // ---- frame times while something moves (a ring of the last 240 intervals)
   const oTick = RP._tick;
   // The time between two frames is taken from the frame clock itself. (The reader's own "last" is reset to the current time
@@ -221,7 +229,7 @@ void main() {
   RP._tick = function (now) {
     const prev = st.tickT, moving = this.curl.active || !!this.cv || !!this.gest, d = prev ? now - prev : 0; st.tickT = now; st.lastD = d > 0 && d < 250 ? d : 0;
     const fading = fxStep(st.lastD ? st.lastD / 1000 : 0.016);
-    oTick.call(this, now); if (!this.running) st.tickT = 0;
+    oTick.call(this, now); if (!this.running) { st.tickT = 0; goStill(this); }
     if (moving && st.lastD) { st.frames.push(st.lastD); if (st.frames.length > 240) st.frames.shift(); if (st.selected === 'auto') { st.aframes.push(st.lastD); analyze(); } }
     // a new level (Auto) waits for a calm moment: no page turning, no cover moving, no finger on the book, no zoom animation
     if (st.pend && !this.curl.active && !(this.cv && this.cv.t !== this.cv.target) && !this.gest && Math.abs(this.zoomT - this.zoom) < 0.002) applyPending(this);
@@ -285,6 +293,7 @@ void main() {
       gl.bindTexture(gl.TEXTURE_2D, f.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, this.vw, this.vh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
       gl.bindFramebuffer(gl.FRAMEBUFFER, f.fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, f.tex, 0);
+      f.depth = f.depth || gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, f.depth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, this.vw, this.vh); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, f.depth);   // the turning leaf can hang over itself
       if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); f.broken = true; return false; }
       f.w = this.vw; f.h = this.vh;
     }

@@ -99,7 +99,7 @@ class BookView(ctx: Context, pageCount: Int, pageAspect: Double, source: PageSou
     private class Msaa(private val samples: Int) : EGLConfigChooser {
         override fun chooseConfig(egl: EGL10, display: EGLDisplay): EGLConfig {
             fun pick(s: Int): EGLConfig? {
-                val base = intArrayOf(EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_ALPHA_SIZE, 0, EGL10.EGL_DEPTH_SIZE, 0, EGL10.EGL_RENDERABLE_TYPE, 0x40 /* ES3 */)
+                val base = intArrayOf(EGL10.EGL_RED_SIZE, 8, EGL10.EGL_GREEN_SIZE, 8, EGL10.EGL_BLUE_SIZE, 8, EGL10.EGL_ALPHA_SIZE, 0, EGL10.EGL_DEPTH_SIZE, 16, EGL10.EGL_RENDERABLE_TYPE, 0x40 /* ES3 */)
                 val attrs = if (s > 0) base + intArrayOf(EGL10.EGL_SAMPLE_BUFFERS, 1, EGL10.EGL_SAMPLES, s, EGL10.EGL_NONE) else base + intArrayOf(EGL10.EGL_NONE)
                 val n = IntArray(1); if (!egl.eglChooseConfig(display, attrs, null, 0, n) || n[0] <= 0) return null
                 val out = arrayOfNulls<EGLConfig>(n[0]); if (!egl.eglChooseConfig(display, attrs, out, n[0], n)) return null

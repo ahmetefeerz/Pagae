@@ -32,16 +32,24 @@
     analyze: [['image', T('Analyze the image', 'Görseli analiz et'), 'VISION:Look at this page. Describe and explain the images, diagrams or figures on it: what they show and what the reader should learn from them.'], ['chart', T('Interpret the chart', 'Grafiği yorumla'), 'VISION:Interpret the chart or graph on this page: what is measured, the trend, the key numbers and the conclusion.'], ['table', T('Explain the table', 'Tabloyu açıkla'), 'Explain the table in this text: what the columns mean and what the important values show.'], ['formula', T('Explain the formula', 'Formülü açıkla'), 'Find the formulas or equations here. Explain each symbol and what the formula means. If values are given, solve it step by step.'], ['facts', T('Key information', 'Önemli bilgiler'), 'Extract the most important facts, numbers, dates and names as a short list.']],
     study: [['quiz', T('Make a quiz', 'Test oluştur'), 'Write 5 multiple-choice questions (A–D) about this text, then an answer key with a one-line explanation for each.'], ['cards', T('Flashcards', 'Kartlar'), 'Write 8 flashcards as "Q: … / A: …" pairs covering the key ideas of this text.'], ['concepts', T('Key concepts', 'Ana kavramlar'), 'List the key concepts and terms in this text, each with a one-line definition.'], ['notes', T('Revision notes', 'Tekrar notu'), 'Write compact revision notes for this text with short headings and bullet points.'], ['studymode', T('Study mode', 'Çalışma modu'), 'STUDY']],
   });
+  // 3.0: a comic page has no text to search: Efai looks at the picture of the page itself (with "What just happened?", at the page before it too)
+  const isComic = () => !!((st.rec && st.rec.comic) || (st.src && st.src.comic));
+  const COMIC = () => [
+    ['scene', T('Explain the scene', 'Sahneyi açıkla'), 'VISION:This is a page of a comic. Explain what happens on it, panel by panel in reading order: who does what, the mood, and anything a reader could easily miss.'],
+    ['who', T('Who is here?', 'Burada kimler var?'), 'VISION:This is a page of a comic. List the characters visible on this page. For each: how they look, what they do here, and the name if it is written on the page. If a name is not written, say so instead of guessing.'],
+    ['before', T('What just happened?', 'Az önce ne oldu?'), 'VISION2:These are two pages of a comic, the previous page and the current page. Retell briefly what happened on the first one and how it leads to the second.'],
+    ['bubbles', T('Read the speech bubbles', 'Balonları oku'), 'VISION:This is a page of a comic. Write out the text of the speech bubbles and captions in reading order, one per line, with the speaker in front when it is clear.'],
+    ['trbubbles', T('Translate the bubbles', 'Balonları çevir'), 'VISION:This is a page of a comic. Translate the speech bubbles and captions into {LANG}, in reading order, one per line, with the speaker in front when it is clear. Output only the translation.']];
   const TABS = () => [['understand', T('Understand', 'Anla')], ['analyze', T('Analyze', 'Analiz')], ['study', T('Study', 'Çalış')]];
   function renderCtx() {
     const cp = curPage() + 1, k = st.ctx.kind, r = st.ctx.range;
     const chips = [['sel', T('Selection', 'Seçim'), !st.sel], ['page', T('This page', 'Bu sayfa') + ' · ' + cp, false], ['chap', st.ctx.chap ? st.ctx.chap : T('Chapter', 'Bölüm'), !(st.src && st.src.pdf)], ['range', r && !st.ctx.chap ? T('Pages', 'Sayfalar') + ' ' + r[0] + '–' + r[1] : T('Page range', 'Sayfa aralığı'), false], ['doc', T('Whole document', 'Tüm belge'), false], ['multi', L.multidoc && L.multidoc.count() ? T('Several books', 'Birden çok kitap') + ' · ' + L.multidoc.count() : T('Several books', 'Birden çok kitap'), false]];
-    const kk = st.ctx.chapKind ? 'chap' : k;
+    const kk = st.ctx.chapKind ? 'chap' : k, com = isComic(); if (com) chips.splice(0, chips.length, chips[1]);
     $('ch-ctx').innerHTML = chips.map(([id, lab, dis]) => `<button data-c="${id}" role="radio" aria-checked="${kk === id}" class="${kk === id ? 'on' : ''}"${dis ? ' disabled' : ''}>${esc(lab)}</button>`).join('');
     $('ch-range').classList.toggle('hidden', !(k === 'range' && !r)); $('ch-chap').classList.toggle('hidden', k !== 'chap' || !!st.ctx.range);
     if (k === 'multi') { $('ch-tabs').innerHTML = ''; $('ch-quick').innerHTML = L.multidoc.actions().map(([id, l, q]) => `<button data-a="${id}" data-q="${esc(q)}" data-l="${esc(l)}">${esc(l)}</button>`).join(''); $('ch-in').placeholder = T('Ask across the chosen books…', 'Seçilen kitaplara sor…'); return; }
-    $('ch-tabs').innerHTML = k === 'doc' ? '' : TABS().map(([id, lab]) => `<button data-t="${id}" role="tab" aria-selected="${st.tab === id}" class="${st.tab === id ? 'on' : ''}">${esc(lab)}</button>`).join('');
-    const acts = k === 'doc' ? quick().map(([l, q]) => [null, l, q]).concat([['find', T('Which pages?', 'Hangi sayfalarda?'), 'FIND'], ['studymode', T('Study mode', 'Çalışma modu'), 'STUDY']]) : ACTIONS()[st.tab].filter((a) => !((k === 'sel' || (st.src && /docx|xlsx|pptx/.test(st.src.type))) && a[2].startsWith('VISION')));
+    $('ch-tabs').innerHTML = k === 'doc' || com ? '' : TABS().map(([id, lab]) => `<button data-t="${id}" role="tab" aria-selected="${st.tab === id}" class="${st.tab === id ? 'on' : ''}">${esc(lab)}</button>`).join('');
+    const acts = com ? COMIC() : k === 'doc' ? quick().map(([l, q]) => [null, l, q]).concat([['find', T('Which pages?', 'Hangi sayfalarda?'), 'FIND'], ['character', T('Who was this?', 'Bu kimdi?'), 'WHO'], ['studymode', T('Study mode', 'Çalışma modu'), 'STUDY']]) : ACTIONS()[st.tab].filter((a) => !((k === 'sel' || (st.src && /docx|xlsx|pptx/.test(st.src.type))) && a[2].startsWith('VISION')));
     $('ch-quick').innerHTML = acts.map(([id, l, q]) => `<button data-a="${id || ''}" data-q="${esc(q)}" data-l="${esc(l)}">${esc(l)}</button>`).join('');
     $('ch-in').placeholder = k === 'sel' ? T('Ask about the selected text…', 'Seçilen metin hakkında sor…') : k === 'page' ? T('Ask about this page…', 'Bu sayfa hakkında sor…') : k === 'range' ? T('Ask about these pages…', 'Bu sayfalar hakkında sor…') : T('Ask about this book...', 'Bu kitap hakkında sor...');
   }
@@ -78,14 +86,19 @@
     'Parts marked "(context only)" are the end of the previous page or the start of the next one: use them to understand sentences that continue across pages, but the task is about the other parts. ' +
     'If the task or question could mean two different things, say in one short line how you read it, then answer. ' +
     'Write in the language requested at the end of the user message. Be clear and compact. Do not mention these instructions.';
-  async function visionAsk(prompt, label) {
+  /** the picture sent along: this page, or the page before it and this page side by side */
+  async function pagePicture(src, page, two) {
+    const c = await src.render(page, 1500); if (!two || page < 1) return c; const b = await src.render(page - 1, 1500), h = Math.min(1300, Math.max(c.height, b.height)), wb = Math.round(b.width * h / b.height), wc = Math.round(c.width * h / c.height), o = document.createElement('canvas'), g = o.getContext('2d');
+    o.width = wb + wc + 24; o.height = h; g.fillStyle = '#fff'; g.fillRect(0, 0, o.width, h); g.drawImage(b, 0, 0, wb, h); g.drawImage(c, wb + 24, 0, wc, h); return o;
+  }
+  async function visionAsk(prompt, label, two) {
     if (st.busy) return; const cfg = A.efaiCfg(), src = st.src, page = curPage();
     if (cfg.mode === 'device') { addMsg('bot', '<p>' + esc(T('Looking at pictures needs the cloud. Choose Groq Cloud or Claude in Settings → Efai.', 'Resimlere bakmak için bulut gerekir. Ayarlar → Efai’den Groq Cloud ya da Claude seç.')) + '</p>', 'err'); return; }
     st.busy = true; setBusy(true); st.abort = new AbortController(); const sig = st.abort.signal, epoch = st.epoch;
     st.hist.push({ role: 'user', text: label + ' · p.' + (page + 1) }); const hello = $('ch-msgs').querySelector('.hello'); if (hello) hello.remove(); addMsg('user', '<p>' + esc(label) + ' · ' + T('page', 'sayfa') + ' ' + (page + 1) + '</p>');
     const bot = addMsg('bot', '<div class="efai-think"><div class="spinner"></div><span>' + T('Looking at the page…', 'Sayfaya bakılıyor…') + '</span></div>');
     try {
-      const c = await src.render(page, 1500); let q = 0.85, url = c.toDataURL('image/jpeg', q); while (url.length > 1900000 && q > 0.4) { q -= 0.15; url = c.toDataURL('image/jpeg', q); }
+      const c = await pagePicture(src, page, two); let q = 0.85, url = c.toDataURL('image/jpeg', q); while (url.length > 1900000 && q > 0.4) { q -= 0.15; url = c.toDataURL('image/jpeg', q); }
       const lng = 'Answer in ' + uiLang() + '.'; let out;
       if (cfg.mode === 'claude') {
         if (L.aiConsent) await L.aiConsent('claude');
@@ -108,10 +121,16 @@
     const pages = [...byPage.keys()].sort((a, b) => a - b);
     addMsg('bot', '<p>' + esc(T('Found on these pages (searched on your phone):', 'Şu sayfalarda bulundu (telefonda arandı):')) + '</p>' + pages.map((pg) => `<p><button class="cite" data-p="${pg}">p.${pg + 1}</button> ${esc(byPage.get(pg).replace(/\s+/g, ' ').slice(0, 140))}…</p>`).join(''));
   }
+  /** "Who was this?" - a character or person, told only from the pages already read, so nothing ahead is given away */
+  function whoIs() {
+    const name = ($('ch-in').value.trim() || (st.sel ? st.sel.text : '')).slice(0, 80); if (!name) { $('ch-in').placeholder = T('Type a name, then tap “Who was this?”', 'Bir ad yaz, sonra “Bu kimdi?”ye dokun'); $('ch-in').focus(); return; }
+    $('ch-in').value = ''; return ask(`Who is "${name}" in this book? Say who they are, how they are connected to others and what they have done so far. The reader is on page ${curPage() + 1}: use only the excerpts, and say nothing about what comes later.`, { label: T('Who was this?', 'Bu kimdi?') + ' ' + name, search: name, upTo: curPage() });
+  }
   function runAction(b) {
     const q = b.dataset.q, l = b.dataset.l;
     if (q === 'STUDY') { hide('chat-sheet'); const sb = $('o-study'); if (sb) sb.click(); return; }
-    if (q.startsWith('VISION:')) return visionAsk(q.slice(7), l);
+    if (/^VISION2?:/.test(q)) return visionAsk(q.replace(/^VISION2?:/, '').replace('{LANG}', uiLang()), l, q[6] === '2');
+    if (q === 'WHO') return whoIs();
     if (q === 'FIND') return findPages();
     if (st.ctx.kind === 'multi') return L.multidoc.ask(q.replace('{LANG}', uiLang()), l);
     if (st.ctx.kind === 'doc' && !b.dataset.a) return ask(q);
@@ -128,14 +147,16 @@
   }
   // one-time permission before any text leaves the phone (Settings → Efai can change the mode later)
   let consentP = null;
+  // the Efai tab talks to another service than the assistant inside books, so it asks for itself
   L.aiConsent = (prov) => {
-    try { if (localStorage.getItem('lumen.aiok') === '1') return Promise.resolve(); } catch (e) { return Promise.resolve(); }
+    const web = prov === 'efai', key = web ? 'pagae.efai.ok' : 'lumen.aiok';
+    try { if (localStorage.getItem(key) === '1') return Promise.resolve(); } catch (e) { return Promise.resolve(); }
     if (consentP) return consentP;
     consentP = new Promise((res, rej) => {
-      $('aic-prov').textContent = prov === 'claude' ? T('Provider: Anthropic Claude, with your own API key, directly from this phone.', 'Sağlayıcı: Anthropic Claude, kendi API anahtarınla, doğrudan bu telefondan.') : T('Provider: Groq, through Pagae’s own server, which does not store your text.', 'Sağlayıcı: Groq, metnini saklamayan Pagae sunucusu üzerinden.');
+      $('aic-prov').textContent = web ? T('Provider: the Efai server of efeerzurum.com.tr, which passes your message to an AI model provider and does not store the conversation.', 'Sağlayıcı: efeerzurum.com.tr’nin Efai sunucusu. Mesajını bir yapay zekâ model sağlayıcısına iletir, sohbeti saklamaz.') : prov === 'claude' ? T('Provider: Anthropic Claude, with your own API key, directly from this phone.', 'Sağlayıcı: Anthropic Claude, kendi API anahtarınla, doğrudan bu telefondan.') : T('Provider: Groq, through Pagae’s own server, which does not store your text.', 'Sağlayıcı: Groq, metnini saklamayan Pagae sunucusu üzerinden.');
       show('aic-sheet');
-      $('aic-yes').onclick = () => { try { localStorage.setItem('lumen.aiok', '1'); } catch (e) { /* ignore */ } hide('aic-sheet'); consentP = null; res(); };
-      $('aic-no').onclick = () => { hide('aic-sheet'); consentP = null; A.store.set('efaiMode', 'device'); const e = new Error(T('Efai stays on the phone. You can allow cloud answers in Settings → Efai.', 'Efai telefonda kalıyor. Bulut yanıtlarına Ayarlar → Efai’den izin verebilirsin.')); e.final = true; rej(e); };
+      $('aic-yes').onclick = () => { try { localStorage.setItem(key, '1'); } catch (e) { /* ignore */ } hide('aic-sheet'); consentP = null; res(); };
+      $('aic-no').onclick = () => { hide('aic-sheet'); consentP = null; if (!web) A.store.set('efaiMode', 'device'); const e = new Error(web ? T('Nothing was sent. Efai needs your permission to answer from the cloud.', 'Hiçbir şey gönderilmedi. Efai’nin buluttan yanıt verebilmesi için iznin gerekiyor.') : T('Efai stays on the phone. You can allow cloud answers in Settings → Efai.', 'Efai telefonda kalıyor. Bulut yanıtlarına Ayarlar → Efai’den izin verebilirsin.')); e.final = true; rej(e); };
     });
     return consentP;
   };
@@ -171,14 +192,15 @@
   const liveHtml = (t) => '<div class="md">' + L.efaimd.render(t.replace(/\[p\.?\s*\d+(?:\s*[,–-]\s*\d+)*\]/gi, '').replace(/\[(?:p\.?[\d,–\s-]*)?$/i, '')) + '</div>';
   function addMsg(role, html, cls) { const d = document.createElement('div'); d.className = 'msg ' + role + (cls ? ' ' + cls : ''); d.innerHTML = html; $('ch-msgs').appendChild(d); $('ch-msgs').scrollTop = $('ch-msgs').scrollHeight; return d; }
   function renderHist() {
-    $('ch-msgs').innerHTML = '';
-    if (!st.hist.length) addMsg('bot', '<p>' + T('Ask me anything about this book. I look up the relevant passages, then answer from them and show the pages I used.', 'Bu kitap hakkında istediğini sorabilirsin, Türkçe de olur. İlgili bölümleri bulur, onlara dayanarak yanıtlar ve kullandığım sayfaları gösteririm.') + '</p>', 'hello');
+    $('ch-msgs').innerHTML = ''; { const cb = $('ch-cont'); if (cb) cb.classList.toggle('hidden', !st.hist.length || !L.efaiTab); }
+    if (!st.hist.length) addMsg('bot', '<p>' + (isComic() ? T('Ask me about this page. I look at the picture: the scene, the characters, the speech bubbles.', 'Bu sayfa hakkında sor. Resme bakarım: sahneye, karakterlere, konuşma balonlarına.') : T('Ask me anything about this book. I look up the relevant passages, then answer from them and show the pages I used.', 'Bu kitap hakkında istediğini sorabilirsin, Türkçe de olur. İlgili bölümleri bulur, onlara dayanarak yanıtlar ve kullandığım sayfaları gösteririm.')) + '</p>', 'hello');
     for (const m of st.hist) { if (m.role === 'user') addMsg('user', '<p>' + esc(m.text) + '</p>'); else addMsg('bot', linkify(m.text, new Set(m.pages || [])) + sourcesHtml(m.pages || [], m.cited, m.offline)); }
   }
   const sourcesHtml = (pages, cited, offline) => (pages && pages.length ? `<div class="srcs"><span>${offline ? T('Closest pages', 'En yakın sayfalar') : T('Pages used', 'Kullanılan sayfalar')}:</span> ${pages.slice(0, 8).map((n) => `<button class="cite alt" data-p="${n - 1}">p.${n}</button>`).join('')}</div>` : '');
 
   // ---- context for a question -------------------------------------------------------------------------
-  function gather(q, idx, extra) {
+  function gather(q, idx, extra, o = {}) {
+    if (o.upTo != null) { const out = []; let n = 0; for (const c of idx.search(o.search || q, 60)) { if (c.page > o.upTo || n > BUDGET || out.length >= 10) continue; const x = c.text.replace(/\s+/g, ' ').trim(); out.push({ page: c.page, text: x }); n += x.length; } out.sort((a, b) => a.page - b.page); out.hits = out.length; return out; }
     const cur = curPage(), pm = /(?<![\p{L}\p{N}])(?:page|p\.|sayfa|s\.)\s*(\d{1,4})(?!\d)/iu.exec(q) || /(?<!\d)(\d{1,4})\s*\.?\s*sayfa/iu.exec(q);
     const here = /(?<![\p{L}])(?:this page|current page|bu sayfa|şu sayfa|bulunduğum sayfa|okuduğum sayfa|ekrandaki sayfa)/iu.test(q) || /(?<![\p{L}])(?:this (?:paragraph|section|part)|explain like|beginner|bu (?:paragraf|bölüm|kısım)|yeni başlayan|sade(?:ce)? anlat|basitçe anlat)/iu.test(q);
     const broad = /summar|özet|overview|about this (book|document)|what is this|conclusion|sonuç|main (idea|argument|point)|key (concept|point|idea)|important concept|takeaway|action item|ne anlat|neyi anlat|konusu|ana (fikir|düşünce|tema)|temel (kavram|fikir)|önemli (kavram|nokta)|kavramlar|hakkında (kısaca|genel)|kitap(ta)? ne/iu.test(q);
@@ -217,7 +239,7 @@
     q = q.trim(); if (!q || st.busy) return; st.busy = true; setBusy(true); st.abort = new AbortController(); const sig = st.abort.signal, epoch = st.epoch, cfg = A.efaiCfg();
     st.lastAction = o.action || ''; st.act = L.Efai.newAct();   // the keyword lookup and the answer are one question
     if (st.ctx.kind === 'multi') { st.busy = false; setBusy(false); st.abort = null; return L.multidoc.ask(q, o.label); }
-    const ctx = st.ctx.kind === 'doc' ? null : st.ctx, shown0 = o.label ? o.label + (ctx ? ' · ' + ctxLabel(ctx) : '') : q;
+    const ctx = o.upTo != null || (st.ctx.kind === 'doc' && !isComic()) ? null : isComic() ? { kind: 'page' } : st.ctx, shown0 = o.label ? o.label + (ctx ? ' · ' + ctxLabel(ctx) : '') : q;
     st.hist.push({ role: 'user', text: shown0 }); const hello = $('ch-msgs').querySelector('.hello'); if (hello) hello.remove(); addMsg('user', '<p>' + esc(shown0) + '</p>');
     const bot = addMsg('bot', '<div class="efai-think"><div class="spinner"></div><span>' + T('Looking through the book…', 'Kitapta aranıyor…') + '</span></div>');
     try {
@@ -227,16 +249,16 @@
       const cloud = (cfg.mode === 'groq' && cfg.groqKey) || (cfg.mode === 'claude' && cfg.key), ql = L.Efai.detectLang(q);
       let kw = '';
       // question and book in different languages: search with keywords translated into the book's language
-      if (cloud && ql && idx.lang && ql !== idx.lang) kw = await keywords(q, idx, cfg, sig);
-      let parts = gather(q, idx, kw);
-      if (cloud && !kw && !parts.hits && !parts.length) { kw = await keywords(q, idx, cfg, sig); if (kw) parts = gather(q, idx, kw); }
+      if (cloud && o.upTo == null && ql && idx.lang && ql !== idx.lang) kw = await keywords(q, idx, cfg, sig);
+      let parts = gather(q, idx, kw, o);
+      if (cloud && o.upTo == null && !kw && !parts.hits && !parts.length) { kw = await keywords(q, idx, cfg, sig); if (kw) parts = gather(q, idx, kw); }
       if (epoch !== st.epoch) return;
-      if (!parts.length) { // nothing matched: still give the model the page being read and an outline of the book rather than a dead end
+      if (!parts.length && o.upTo == null) { // nothing matched: still give the model the page being read and an outline of the book rather than a dead end
         const cp = curPage(); if (idx.pages.has(cp)) parts.push({ page: cp, text: idx.pages.get(cp).replace(/\s+/g, ' ').slice(0, 3500) });
         for (const s of idx.spread(4500)) if (!parts.some((x) => x.page === s.page)) parts.push(s);
         parts.sort((a, b) => a.page - b.page);
       }
-      if (!parts.length) throw Object.assign(new Error(T('I could not find anything about that in the book.', 'Bu konuda kitapta bir şey bulamadım.')), { final: true });
+      if (!parts.length) throw Object.assign(new Error(o.upTo != null ? T('That name does not appear in the pages you have read so far.', 'Bu ad, şu ana kadar okuduğun sayfalarda geçmiyor.') : T('I could not find anything about that in the book.', 'Bu konuda kitapta bir şey bulamadım.')), { final: true });
       const pages = [...new Set(parts.map((p) => p.page + 1))];
       if (!cloud) { // offline fallback: show the closest passages
         const msg = (cfg.mode === 'device' ? T('On-device mode shows the closest passages instead of a written answer.', 'Cihaz içi modda yazılı yanıt yerine en yakın bölümler gösterilir.') : T('Add your free Groq key in Settings → Efai to get written answers.', 'Yazılı yanıt için Ayarlar → Efai bölümünden Groq anahtarı ekle.')) + '\n\n' + parts.slice(0, 4).map((p) => '**p.' + (p.page + 1) + '** ' + p.text.slice(0, 280) + '…').join('\n\n');
@@ -296,7 +318,7 @@
     renderCtx();
     const cloud = (cfg.mode === 'groq' && cfg.groqKey) || (cfg.mode === 'claude' && cfg.key);
     $('ch-note').textContent = cloud ? T(`Only the passages needed for each question are sent to ${cfg.mode === 'groq' ? 'Groq' : 'Claude'}, never the whole book.`, `Her soru için yalnızca gereken bölümler ${cfg.mode === 'groq' ? 'Groq' : 'Claude'}’a gönderilir, kitabın tamamı asla.`) : (cfg.mode === 'device' ? T('On-device mode: Efai shows the closest passages. Choose Groq Cloud in Settings for written answers.', 'Cihaz içi mod: Efai en yakın bölümleri gösterir. Yazılı yanıt için Ayarlar’dan Groq Cloud’u seç.') : T('Add your free Groq key in Settings → Efai for written answers. Until then you get the closest passages.', 'Yazılı yanıt için Ayarlar → Efai bölümüne Groq anahtarı ekle. O zamana kadar en yakın bölümler gösterilir.'));
-    if (c.src.type !== 'pdf') $('ch-note').textContent = T('Comics have no text to ask about.', 'Çizgi romanlarda sorulacak metin yok.');
+    if (isComic()) { $('ch-note').textContent = T('Efai looks at the picture of the page you are on. Nothing else is sent.', 'Efai, bulunduğun sayfanın resmine bakar. Başka bir şey gönderilmez.'); return; }
     buildIndex().then((i) => { if (!st.busy) $('ch-note').textContent = (cloud ? T(`Only the passages needed for each question are sent to ${cfg.mode === 'groq' ? 'Groq' : 'Claude'}, never the whole book.`, `Her soru için yalnızca gereken bölümler ${cfg.mode === 'groq' ? 'Groq' : 'Claude'}’a gönderilir, kitabın tamamı asla.`) : $('ch-note').textContent.replace(/^Reading.*$/, '')) + (i.chunks.length ? '' : T(' This book has no readable text.', ' Bu kitapta okunabilir metin yok.')); }).catch(() => {});
   }
   $('efai-chat').onclick = () => open({ kind: 'doc' });
@@ -309,6 +331,9 @@
   const useRange = () => { const n = st.src ? st.src.count : 1, m = /^\s*(\d+)\s*(?:[-–]\s*(\d+))?\s*$/.exec($('ch-rin').value); if (!m) { A.toast(T('Type pages like 12-18.', 'Sayfaları 12-18 gibi yaz.')); return; } let a = Math.max(1, Math.min(n, +m[1])), b = Math.max(1, Math.min(n, +(m[2] || m[1]))); if (a > b) [a, b] = [b, a]; if (b - a > 29) { b = a + 29; A.toast(T('At most 30 pages at a time.', 'Tek seferde en çok 30 sayfa.')); } st.ctx = { kind: 'range', range: [a, b] }; renderCtx(); };
   $('ch-rgo').onclick = useRange; $('ch-rin').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); useRange(); } });
   { const hb = $('hl-efai'); if (hb) hb.onclick = () => { const t = (A.hlSelectionText && A.hlSelectionText()) || '', pg = A.hlSelectionPage ? A.hlSelectionPage() : null; const x = $('hl-x'); if (x) x.click(); open({ sel: t, kind: t ? 'sel' : 'page' }); if (pg != null && st.sel) st.sel.page = pg; }; }
+  // the same conversation goes on in the Efai tab, with the book at hand
+  { const b = document.createElement('button'); b.id = 'ch-cont'; b.type = 'button'; b.className = 'btn ghost small hidden'; b.textContent = T('Continue in the Efai tab', 'Efai sekmesinde sürdür'); $('ch-note').after(b);
+    b.onclick = async () => { const id = st.rec && st.rec.id; if (!id || st.busy || !L.efaiTab) return; hide('chat-sheet'); A.closeReader(); L.hub.setTab('efai'); L.efaiTab.fromBook(id); }; }
   $('ch-close').onclick = () => hide('chat-sheet');
   $('chat-sheet').addEventListener('click', (e) => { if (e.target === $('chat-sheet')) hide('chat-sheet'); });
   $('ch-clear').onclick = async () => { if (!st.hist.length) return; if (await L.confirmSheet('Clear this conversation?', 'Clear')) { st.hist = []; saveHist(); renderHist(); } };

@@ -28,6 +28,7 @@
         case gl.FLOAT: gl.uniform1f(u.loc, v); break;
         case gl.INT: case gl.SAMPLER_2D: case gl.BOOL: gl.uniform1i(u.loc, v | 0); break;
         case gl.FLOAT_VEC2: gl.uniform2f(u.loc, v[0], v[1]); break;
+        case gl.FLOAT_VEC4: gl.uniform4f(u.loc, v[0], v[1], v[2], v[3]); break;
         case gl.FLOAT_VEC3: gl.uniform3f(u.loc, v[0], v[1], v[2]); break;
         case gl.FLOAT_MAT4: gl.uniformMatrix4fv(u.loc, false, v); break;
       }
@@ -62,9 +63,10 @@
       this.anisoMax = this.aniso ? Math.min(8, gl.getParameter(this.aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 1) : 1;
       this.flat = new Prog(gl, SH.flat_v, SH.flat_f, ['in_pos', 'in_uv'], 'flat');
       this.decor = new Prog(gl, SH.decor_v, SH.decor_f, ['in_pos', 'in_uv'], 'decor');
-      this.stackProg = new Prog(gl, SH.stack_v, SH.stack_f, ['in_pos', 'in_normal', 'in_attr'], 'stack');
+      this.stackProg = new Prog(gl, SH.stack_v, SH.stack_f, ['in_pos', 'in_normal', 'in_attr', 'in_grow'], 'stack');
       this.flatMesh = new Mesh(gl, 64, 40); this.quad = new Mesh(gl, 1, 1);
-      this.curlProgs = {}; this.curlMeshes = {}; this.quality = null; this.effective = null;
+      this.curlProgs = {};   // the turning leaf: leaf.js adds setQuality, leafLight and drawCurl
+       this.quality = null; this.effective = null;
       this.stacks = {}; this.stackKey = '';
       gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE);
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
@@ -77,18 +79,6 @@
       if (this.bgTex) { this.gl.deleteTexture(this.bgTex); this.bgTex = null; }
       if (bg) { this.bgTex = this.upload(bg); this.bgAspect = bg.width / Math.max(bg.height, 1); }
       this.stackKey = ''; this.onTheme && this.onTheme();
-    }
-    /** Walks high -> normal -> low like PageRenderer._resolve. */
-    setQuality(q) {
-      this.quality = q; const order = ['ultra', 'high', 'normal', 'low', 'lite'], start = Math.max(0, order.indexOf(q));
-      for (const cand of order.slice(start)) {
-        try {
-          if (!this.curlProgs[cand]) this.curlProgs[cand] = new Prog(this.gl, SH['curl_' + cand + '_v'], SH['curl_' + cand + '_f'], ['in_pos', 'in_uv'], 'curl-' + cand);
-          if (!this.curlMeshes[cand]) { const p = L.PROFILES[cand]; this.curlMeshes[cand] = new Mesh(this.gl, p.mesh_u, p.mesh_v); }
-          this.effective = cand; return cand;
-        } catch (e) { console.warn('curl quality ' + cand + ' unavailable: ' + e.message); }
-      }
-      this.effective = null; return null;
     }
     resize(w, h) { this.vw = Math.max(1, w | 0); this.vh = Math.max(1, h | 0); this.canvas.width = this.vw; this.canvas.height = this.vh; this.gl.viewport(0, 0, this.vw, this.vh); }
     projection() { return this.camera.update(this.vw, this.vh, this.ref); }
@@ -121,6 +111,7 @@
     clear() { const gl = this.gl; gl.clearColor(0.043, 0.047, 0.063, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     get bend() { return 0.062 * (this.bendMul == null ? 1 : this.bendMul); } // bendMul: 0 in a closed book (flat block) .. 1 open
 
+    get keyLight() { return this._key || [-0.3244, -0.4867, 0.8111]; }
     drawPage(d) {
       const p = this.flat.use(), prof = L.PROFILES[this.effective || 'normal'];
       p.mvp(M4.mul(this.projection(), d.model || M4.mul(M4.translation(d.x, d.y), M4.scale(d.w, d.h))));
@@ -128,33 +119,19 @@
       p.set('u_spine', d.spine ?? -1); p.set('u_spine_strength', d.spineStrength ?? 0); p.set('u_stack', d.stack ?? 0); p.set('u_seed', d.seed ?? 0);
       p.set('u_page_aspect', d.w / Math.max(d.h, 1e-6)); p.set('u_page_h', d.h); p.set('u_bend', (d.spine ?? -1) >= 0 ? this.bend : 0);
       p.set('u_ambient', prof.ambient); p.set('u_grain', prof.grain * (this.grainMul == null ? 1 : this.grainMul)); p.set('u_diffuse', prof.diffuse); p.set('u_paper', this.edgeTone || this.theme.paper);
+      if (this.leafLight) this.leafLight(p, d.cast);   // the leaf turning above shades this page (leaf.js)
       this.bind(d.tex, 0); this.flatMesh.draw();
     }
 
-    drawCurl(c) {
-      const q = this.effective; if (!q) { this.drawPage(c.page); return false; }
-      const prof = L.PROFILES[q], p = this.curlProgs[q].use(), mesh = this.curlMeshes[q], page = c.page, par = c.params;
-      p.mvp(M4.mul(this.projection(), M4.translation(page.x, page.y)));
-      p.set('u_scale', page.h); p.set('u_aspect', par.aspect); p.set('u_M', [par.mid_x, par.mid_y]); p.set('u_U', [par.dir_x, par.dir_y]);
-      p.set('u_R', par.radius); p.set('u_xmax', par.x_max); p.set('u_progress', par.progress); p.set('u_lift', par.lift); p.set('u_cavity', par.cavity);
-      p.set('u_bow', par.bow); p.set('u_twist', par.twist); p.set('u_conic', par.conic); p.set('u_alpha', par.alpha * (page.alpha ?? 1));
-      p.set('u_tip', prof.tip); p.set('u_bend', page.spine >= 0 ? this.bend : 0); p.set('u_persp', 0);
-      p.set('u_vc', [(this.vw * 0.5 - page.x) / Math.max(page.h, 1e-6), (this.vh * 0.5 - page.y) / Math.max(page.h, 1e-6)]);
-      p.set('u_ambient', prof.ambient); p.set('u_grain', prof.grain * (this.grainMul == null ? 1 : this.grainMul)); p.set('u_diffuse', prof.diffuse); p.set('u_specular', prof.specular);
-      p.set('u_fresnel', prof.fresnel); p.set('u_shadow', prof.shadow); p.set('u_variation', 0); p.set('u_self_shadow', prof.self_shadow ? 0.12 : 0);
-      p.set('u_texture', 0); p.set('u_page_aspect', par.aspect); p.set('u_paper', this.edgeTone || this.theme.paper);
-      const spine = (d) => { p.set('u_spine', d.spine); p.set('u_spine_strength', d.spineStrength); p.set('u_stack', d.stack); p.set('u_seed', d.seed); };
-      const u = c.underlay;
-      if (u) {
-        if (Math.abs(u.w - page.w) <= 0.03 * page.w && Math.abs(u.h - page.h) <= 0.03 * page.h) {
-          p.set('u_pass', 0); spine(u); this.bind(u.tex, 0); mesh.draw();
-        } else { this.drawPage(u); this.curlProgs[q].use(); }
-      }
-      this.bind(page.tex, 0); spine(page); p.set('u_pass', 1); mesh.draw();
-      p.set('u_pass', 2); p.set('u_has_back', c.back ? 1 : 0);
-      if (c.back) { spine(c.back); this.bind(c.back.tex, 1); p.set('u_back_texture', 1); }
-      mesh.draw(); p.set('u_has_back', 0);
-      return true;
+    /** the part of the spread that the two opaque pages always cover, in px (inset, so that the bend and rounded corners stay clear) */
+    _covered(left, top, width, height) { const i = height * 0.03; return [left + i, top + i, left + width - i, top + height - i]; }
+    /** a quad without its covered middle: nobody sees those pixels, so the GPU does not shade them (3.0). Same picture, less work. */
+    _ring(p, x, y, w, h, z, proj, hole) {
+      const f = Math.fround, c = (v) => Math.min(1, Math.max(0, v)), a = [f(1 - f(1 - c((hole[0] - x) / w))), f(1 - f(1 - c((hole[1] - y) / h))), f(1 - f(1 - c((hole[2] - x) / w))), f(1 - f(1 - c((hole[3] - y) / h)))];
+      if (a[2] - a[0] < 0.05 || a[3] - a[1] < 0.05) return this._quad(p, x, y, w, h, z, proj);
+      p.mvp(M4.mul(proj || this.projection(), M4.mul(M4.translation(x, y, z || 0), M4.scale(w, h)))); p.set('u_size', [w, h]);
+      for (const q of [[0, 0, 1, a[1]], [0, a[3], 1, 1], [0, a[1], a[0], a[3]], [a[2], a[1], 1, a[3]]]) if (q[2] > q[0] && q[3] > q[1]) { p.set('u_part', [q[0], q[1], 1 - q[2], 1 - q[3]]); this.quad.draw(); }
+      p.set('u_part', [0, 0, 0, 0]);
     }
 
     _quad(p, x, y, w, h, z, proj) {
@@ -171,13 +148,14 @@
       p.set('u_env_inner', th.env.inner); p.set('u_env_outer', th.env.outer); p.set('u_env_glow', th.env.glow); p.set('u_cloth', th.cloth);
       p.set('u_use_bg', hasBg ? 1 : 0); p.set('u_bg_aspect', this.bgAspect); p.set('u_bg_dim', th.dim ?? 0.3); p.set('u_bg', 2);
       if (hasBg) this.bind(this.bgTex, 2);
-      p.set('u_mode', 3); this._quad(p, 0, 0, this.vw, this.vh, 0, ortho);
+      const hole = this._covered(left, top, width, height), P = this.projection(), toPx = (x, y) => { const w = P[3] * x + P[7] * y + P[15]; return [((P[0] * x + P[4] * y + P[12]) / w * 0.5 + 0.5) * this.vw, (0.5 - (P[1] * x + P[5] * y + P[13]) / w * 0.5) * this.vh]; };
+      p.set('u_mode', 3); this._ring(p, 0, 0, this.vw, this.vh, 0, ortho, [...toPx(hole[0], hole[1]), ...toPx(hole[2], hole[3])]);   // the table does not zoom with the book: ask the camera where the pages are
       const off = height * (0.014 + 0.012 * (1 - Math.abs(2 * readFraction - 1)));
       p.set('u_mode', 0); p.set('u_rect_half', [width / 2, height / 2]);
       const shadows = [[Math.max(height * 0.110, 14), 0.40, height * 0.016, off * 1.9], [Math.max(height * 0.070, 10), 0.55, height * 0.010, off * 1.25], [Math.max(height * 0.012, 3), 0.80, height * 0.003, height * 0.006], [Math.max(height * 0.004, 1.5), 0.55, height * 0.001, height * 0.0025]];
       for (const [blur, strength, dx, dy] of (this.lite ? shadows.slice(1, 3) : shadows)) {   // Lite: the two that shape the book, not the widest and the finest
         const margin = blur * 2.2; p.set('u_blur', blur); p.set('u_strength', strength);
-        this._quad(p, left - margin + dx, top - margin + dy, width + 2 * margin, height + 2 * margin);
+        this._ring(p, left - margin + dx, top - margin + dy, width + 2 * margin, height + 2 * margin, 0, null, hole);
       }
       const pr = Math.min(Math.max(readFraction, 0), 1), thick = L.Stack.thickness(pr, pageCount, height);
       const spineX = rects.length > 1 ? rects[0][0] + rects[0][2] : (left + right) / 2;
@@ -185,7 +163,7 @@
       const mTop = height * 0.012, mBot = height * 0.020 + 0.26 * Math.max(thick.left, thick.right); // top and bottom: only a sliver of board and page edges, as on a real book seen from above
       const cw = width + mSide + mSideR, ch = height + mTop + mBot;
       p.set('u_mode', 2); p.set('u_rect_half', [cw / 2, ch / 2]); p.set('u_blur', height * 0.022);
-      this._quad(p, left - mSide, top - mTop, cw, ch, -height * 0.012 - 0.9 * Math.max(thick.left, thick.right));
+      this._ring(p, left - mSide, top - mTop, cw, ch, -height * 0.012 - 0.9 * Math.max(thick.left, thick.right), null, hole);
       this._drawStacks(left, top, right, height, spineX, thick, rects[0][2] / Math.max(rects[0][3], 1e-6));
     }
 
@@ -197,21 +175,44 @@
       gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 32, 12);
       gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 32, 24);
       const ibo = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
-      gl.bindVertexArray(null); this.stacks[name] = { vao, vbo, ibo, n: mesh.indices.length };
+      let gbo = null; if (mesh.grow) { gbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, gbo); gl.bufferData(gl.ARRAY_BUFFER, mesh.grow, gl.STATIC_DRAW); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 16, 0); }
+      gl.bindVertexArray(null); this.stacks[name] = { vao, vbo, ibo, gbo, n: mesh.indices.length };
     }
-    _dropStacks() { const gl = this.gl; for (const s of Object.values(this.stacks)) { gl.deleteVertexArray(s.vao); gl.deleteBuffer(s.vbo); gl.deleteBuffer(s.ibo); } this.stacks = {}; }
+    _dropStacks() { const gl = this.gl; for (const s of Object.values(this.stacks)) { gl.deleteVertexArray(s.vao); gl.deleteBuffer(s.vbo); gl.deleteBuffer(s.ibo); if (s.gbo) gl.deleteBuffer(s.gbo); } this.stacks = {}; }
     _drawStacks(left, top, right, height, spineX, thick, aspect) {
-      const key = [left, top, right, height, spineX, thick.left, thick.right, this.bend * 4000].map(v => Math.round(v * 10) / 10).join('|');
+      // The mesh stays while pages turn; u_ratio moves it to the thickness of this moment, so a landing sheet thickens its block
+      // smoothly. It is built anew when the book moves, on a jump, and when the next turn starts (reader: engine.restack).
+      const was = this.stackThick; if (this.restack && was && (was.left !== thick.left || was.right !== thick.right)) this.stackKey = ''; this.restack = false;
+      const key = [left, top, right, height, spineX, this.bend * 4000].map(v => Math.round(v * 10) / 10).join('|');
       if (key !== this.stackKey) {
-        this.stackKey = key; this._dropStacks(); const S = L.Stack, bend = this.bend;
+        this.stackKey = key; this.stackThick = { left: thick.left, right: thick.right }; this._dropStacks(); const S = L.Stack, bend = this.bend;
         this._upStack('left', S.buildSide(left, top, height, thick.left, -1, height, bend, aspect, 7));
         this._upStack('right', S.buildSide(right, top, height, thick.right, 1, height, bend, aspect, 12));
         this._upStack('front', S.buildFront(left, right, top + height, spineX, thick.left, thick.right, height, bend, aspect, 7));
       }
       const gl = this.gl, p = this.stackProg.use();
-      p.mvp(this.projection()); p.set('u_thick', Math.max(thick.left, thick.right)); p.set('u_spine_x', spineX); p.set('u_page_h', height);
+      p.mvp(this.projection()); p.set('u_thick', Math.max(thick.left, thick.right)); p.set('u_spine_x', spineX); p.set('u_page_h', height); p.set('u_ratio', [thick.left / this.stackThick.left, thick.right / this.stackThick.right]);
       for (const name of ['front', 'left', 'right']) { const s = this.stacks[name]; if (s) { gl.bindVertexArray(s.vao); gl.drawElements(gl.TRIANGLES, s.n, gl.UNSIGNED_INT, 0); } }
     }
   }
+  /** Moving pictures on the pages of the open book (live.js): a second, small canvas that draws parts of a page on the same curved
+   *  surface, with the same camera and light as this engine, which it inherits from. The book itself is not drawn again for them. */
+  Engine.prototype.patcher = function (canvas) {
+    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, depth: false, stencil: false, powerPreference: 'low-power' }); if (!gl) throw new Error('no second WebGL2 context');
+    const swap = (s, list) => list.reduce((t, [a, b]) => { if (!t.includes(a)) throw new Error('patcher: the page shader has changed: ' + a); return t.replace(a, b); }, s), e = Object.create(this), tex = new Map();
+    e.gl = gl; e.canvas = canvas; e.flatMesh = new Mesh(gl, 40, 24);
+    e.flat = new Prog(gl, swap(SH.flat_v, [['in vec2 in_uv;', 'in vec2 in_uv;\nuniform vec4 u_part;\nout vec2 v_part;'], ['v_uv = in_uv;', 'vec2 uv = u_part.xy + in_uv * u_part.zw; v_part = in_uv; v_uv = uv;'], ['bend_surface(in_uv)', 'bend_surface(uv)'], ['vec4(in_pos,', 'vec4(uv,']]),
+      swap(SH.flat_f, [['in vec2 v_uv;', 'in vec2 v_uv;\nin vec2 v_part;'], ['texture(u_texture, v_uv)', 'texture(u_texture, v_part)']]), ['in_pos', 'in_uv'], 'patch');
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); let box = [0, 0, 1, 1];
+    return {
+      /** the part of the screen (px of this engine) that the canvas covers */
+      area(x, y, w, h) { box = [x, y, w, h]; if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } },
+      frame(key, source) { let t = tex.get(key); gl.activeTexture(gl.TEXTURE0); if (!t) { t = gl.createTexture(); tex.set(key, t); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [['MIN_FILTER', 'LINEAR'], ['MAG_FILTER', 'LINEAR'], ['WRAP_S', 'CLAMP_TO_EDGE'], ['WRAP_T', 'CLAMP_TO_EDGE']]) gl.texParameteri(gl.TEXTURE_2D, gl['TEXTURE_' + k], gl[v]); } gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source); },
+      /** list of { key, page (what drawPage takes), part: [x, y, w, h] of the page } */
+      draw(list) { gl.viewport(-box[0], box[1] + box[3] - e.vh, e.vw, e.vh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); for (const o of list) { const t = tex.get(o.key); if (!t) continue; e.flat.use().set('u_part', o.part); e.drawPage(Object.assign({}, o.page, { tex: t, cast: null })); } },
+      drop(key) { const t = tex.get(key); if (t) { gl.deleteTexture(t); tex.delete(key); } },
+      get lost() { return gl.isContextLost(); }, close() { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); },
+    };
+  };
   L.Engine = Engine;
 })();

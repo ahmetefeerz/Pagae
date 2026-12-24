@@ -1,0 +1,9 @@
+h1.brk{break-before:page}
+.f{text-align:center;font-style:italic}
+.s,.g{text-align:left}
+figcaption{font-size:.8em;text-align:center}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:.4em .5em .4em 0;border-bottom:1px solid #bbb;vertical-align:top}
+aside{background:#efeadd;border-radius:.8em;padding:.6em 1em}
+.ask{border:1px solid #2f5d9e;border-radius:.6em;padding:.6em 1em;color:#2f5d9e}
+img,svg{max-width:100%;height:auto}

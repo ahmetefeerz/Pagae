@@ -6,10 +6,10 @@
 
 ### Your PDFs become books you can hold.
 
-A PDF, EPUB and Office reader for Android that renders documents as a real **3D book** and pairs it with a notebook, a document scanner, a cover studio and **Efai**, an AI study assistant that shows the page behind every answer.
+A PDF, EPUB, comic and Office reader for Android that renders documents as a real **3D book** and pairs it with a notebook, a document scanner, a cover studio and **Efai**, an AI study assistant that shows the page behind every answer.
 
 [![Google Play](https://img.shields.io/badge/Google_Play-Live-34A853?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.ahmetefe.pagae)
-![Version](https://img.shields.io/badge/version-2.2.0_(81)-6E56CF)
+![Version](https://img.shields.io/badge/version-3.0.0_(85)-6E56CF)
 ![Android](https://img.shields.io/badge/Android-7.0%2B_·_target_SDK_36-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Compose_·_Room-7F52FF?logo=kotlin&logoColor=white)
 ![WebGL2](https://img.shields.io/badge/WebGL_2-custom_page_renderer-990000?logo=webgl&logoColor=white)
@@ -36,7 +36,7 @@ Most mobile readers show a PDF as a flat scrolling image. Pagae is built on the 
 | **Notes** | Annotations in a separate layer or app | Pen, highlighter and sticky notes **on the 3D page**, plus a full notebook. Quote a passage with **"Add to my notes"** and it links back to the page it came from |
 | **AI** | A chat box that sends the whole file | **Efai** sends only the pages you choose, **cites the page** each answer came from, and always shows a preview before anything changes your notes |
 | **Covers** | Whatever the file has | **Book Studio** designs a cover **on the phone**, with no image model and no upload. The original cover is never deleted |
-| **Privacy** | Account, cloud sync, trackers | No account. Books stay on the device. The API key lives only on the server, never in the app |
+| **Privacy** | Account, cloud sync, trackers | Reading needs no account (one is optional, for the community and chat sync). Book files stay on the device. The API key lives only on the server, never in the app |
 
 ### Engineering highlights
 - **Custom page renderer.** A purpose-built WebGL 2 page-curl engine (`web/js/engine.js`, `shaders.js`, `gfx.js`) with Lite / Auto / High / Ultra graphics presets, so page turns stay smooth on older phones.
@@ -150,7 +150,7 @@ The report also lists what was **not** tested: no physical-device run and no scr
 
 ## Privacy
 
-Pagae needs no account. Books, notes and progress stay on the device. Network AI features run only when the user asks, send only the selected text, and can be switched off entirely. Full policy: [`docs/PRIVACY_POLICY_TR_EN.md`](docs/PRIVACY_POLICY_TR_EN.md).
+Reading needs no account. Books, notes and progress stay on the device; an optional account adds the community and an opt-in, encrypted copy of Efai chats. Network AI features run only when the user asks, send only the selected text, and can be switched off entirely. Full policy: [`docs/PRIVACY_POLICY_TR_EN.md`](docs/PRIVACY_POLICY_TR_EN.md).
 
 ## License
 

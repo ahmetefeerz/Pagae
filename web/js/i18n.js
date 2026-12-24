@@ -22,7 +22,7 @@
   }
   // ---- DOM pass ------------------------------------------------------------------------------------------------------
   const ATTRS = ['placeholder', 'aria-label', 'title', 'alt'], SKIP = new Set(['SCRIPT', 'STYLE', 'CANVAS', 'TEXTAREA', 'INPUT', 'SELECT', 'CODE']);
-  const skipEl = (el) => !el || SKIP.has(el.tagName) || (el.closest && el.closest('[data-no-i18n],#hl-list p,.sk-name,#lang-sel,.nt-body'));
+  const skipEl = (el) => !el || SKIP.has(el.tagName) || (el.closest && el.closest('[data-no-i18n],#hl-list p,.sk-name,#lang-sel,.nt-body,#book-title,#v-title,#cx-title,#dv-title,#mode-title,.card .meta b,.hb-meta b,.sg.main b,.nv-toc-item,.sr-item'));
   function tx(node) {
     if (skipEl(node.parentElement)) return; const v = node.nodeValue; if (!v) return; const had = node.__en !== undefined && node.__tr === v; if (!had && !/[A-Za-z]{2}/.test(v)) return; const en = had ? node.__en : v, lead = /^\s*/.exec(en)[0], trail = /\s*$/.exec(en)[0];
     const out = cur === 'en' ? en : t(en.trim()); const res = out === en.trim() ? en : lead + out + trail;
@@ -43,6 +43,6 @@
   if (cur !== 'en') { try { document.write('<script src="js/i18n/' + cur + '.js"><\/script>'); } catch (e) { /* ignore */ } }
   window.addEventListener('DOMContentLoaded', () => {
     fillSel(); const s = document.getElementById('lang-sel'); if (s) s.onchange = () => { const c = s.value, need = c === 'auto' ? sys() : c; if (need !== 'en' && !(L.i18nData && L.i18nData[need])) { const sc = document.createElement('script'); sc.src = 'js/i18n/' + need + '.js'; sc.onload = () => set(c); sc.onerror = () => set('en'); document.head.appendChild(sc); } else set(c); };
-    load(cur); if (cur !== 'en') walk(document.body); mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
+    load(cur); document.documentElement.lang = cur; document.documentElement.dir = cur === 'ar' ? 'rtl' : 'ltr'; if (cur !== 'en') walk(document.body); mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATTRS });
   });
 })();

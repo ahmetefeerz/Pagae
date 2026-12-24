@@ -35,7 +35,10 @@ void main() {
   float fres = pow(1.0 - nv, 4.0);
   vec3 env = envMap(reflect(-V, Nl));
   vec3 alb = texture(u_tex, uv).rgb;
-  vec3 leather = alb * (0.34 + 0.86 * d2) + vec3(1.0, 0.97, 0.92) * (u_mat.x * pow(nh, u_matp) + u_mat.y * pow(nh, 6.0)) + env * (u_mat.z + u_mat.w * fres);
+  // the shine lies over the printed cover like a varnish: strong on dark cloth, faint on a pale cover, so that a light design never washes out
+  float pale = dot(textureLod(u_tex, uv, 7.0).rgb, vec3(0.2126, 0.7152, 0.0722));
+  vec3 body = alb * (0.34 + 0.86 * d2), shine = vec3(1.0, 0.97, 0.92) * (u_mat.x * pow(nh, u_matp) + u_mat.y * pow(nh, 6.0)) + env * (u_mat.z + u_mat.w * fres);
+  vec3 leather = body + shine * (0.12 + 0.88 * smoothstep(0.25, 1.1, dot(shine, vec3(0.3333)))) * mix(1.0, 0.10, smoothstep(0.10, 0.55, pale));
   vec3 gold = vec3(1.0, 0.78, 0.36);
   vec3 foil = gold * (0.22 + 0.5 * d2) + gold * env * 1.15 + vec3(1.0, 0.95, 0.8) * 0.9 * pow(nh, 90.0);
   vec3 c = mix(leather, foil, smoothstep(0.35, 0.75, m.r));

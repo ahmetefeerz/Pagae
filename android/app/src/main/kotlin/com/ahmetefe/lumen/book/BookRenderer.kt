@@ -47,10 +47,10 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
     private val annots = HashMap<Int, MutableList<Annot>>().also { m -> for ((k, v) in annots) m[k] = ArrayList(v) }
     private val profile = CurlProfile.of(look.quality)
     private val camera = BookCamera()
-    private val curl = CurlController(profile)
+    private val curl = LeafController(LeafTable(ctx.resources.openRawResource(R.raw.leaf_table).use { it.readBytes() }))
     private val zoom = ZoomState()
-    private lateinit var flat: GlProgram; private lateinit var decor: GlProgram; private lateinit var stackProg: GlProgram; private lateinit var curlProg: GlProgram; private lateinit var coverProg: GlProgram
-    private lateinit var flatMesh: GridMesh; private lateinit var quad: GridMesh; private lateinit var curlMesh: GridMesh
+    private lateinit var flat: GlProgram; private lateinit var decor: GlProgram; private lateinit var stackProg: GlProgram; private lateinit var leafProg: GlProgram; private lateinit var coverProg: GlProgram
+    private lateinit var flatMesh: GridMesh; private lateinit var quad: GridMesh
     private var blank = 0; private var maxTex = 4096
     private var vw = 1.0; private var vh = 1.0
     private var stacks: List<StackGl> = emptyList(); private var stackKey = ""
@@ -93,12 +93,11 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
         tex.clear(); pending.clear(); stacks = emptyList(); stackKey = ""            // a new GL context: everything from the old one is gone
         flat = GlProgram(raw(R.raw.sh_flat_v), raw(R.raw.sh_flat_f), listOf("in_pos", "in_uv"), "flat")
         decor = GlProgram(raw(R.raw.sh_decor_v), raw(R.raw.sh_decor_f), listOf("in_pos", "in_uv"), "decor")
-        stackProg = GlProgram(raw(R.raw.sh_stack_v), raw(R.raw.sh_stack_f), listOf("in_pos", "in_normal", "in_attr"), "stack")
-        val (cv, cf) = when (profile.shader) { "low" -> R.raw.sh_curl_low_v to R.raw.sh_curl_low_f; "normal" -> R.raw.sh_curl_normal_v to R.raw.sh_curl_normal_f; else -> R.raw.sh_curl_high_v to R.raw.sh_curl_high_f }
-        curlProg = GlProgram(raw(cv), raw(cf), listOf("in_pos", "in_uv"), "curl")
+        stackProg = GlProgram(raw(R.raw.sh_stack_v), raw(R.raw.sh_stack_f), listOf("in_pos", "in_normal", "in_attr", "in_grow"), "stack")
+        leafProg = GlProgram(raw(R.raw.sh_leaf_v), raw(R.raw.sh_leaf_f), listOf("in_pos", "in_uv"), "leaf")
         coverProg = GlProgram(raw(R.raw.sh_cover_v), raw(R.raw.sh_cover_f), listOf("in_pos", "in_uv"), "cover")
         artTex = null; cvStacks = emptyMap(); cvStKey = ""; requestArt(); bgTex = 0; uploadBackground()
-        flatMesh = GridMesh(64, 40); quad = GridMesh(1, 1); curlMesh = GridMesh(profile.meshU, profile.meshV)
+        flatMesh = GridMesh(64, 40); quad = GridMesh(1, 1)
         val b = look.blank(); blank = GlTex.solid(b[0], b[1], b[2])
         GLES30.glEnable(GLES30.GL_BLEND); GLES30.glBlendFuncSeparate(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA, GLES30.GL_ZERO, GLES30.GL_ONE)
         GLES30.glDisable(GLES30.GL_DEPTH_TEST); GLES30.glDisable(GLES30.GL_CULL_FACE)
@@ -208,18 +207,20 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
             null -> {}
         }
         if (!curl.active) slot = null
-        if (cv == null) { val df = focusTarget - focusPos; focusPos = if (abs(df) > 0.001) focusPos + df * (1 - exp(-dt * 11)) else focusTarget }
+        val pan = if (!spread) curl.pan else null; if (pan == null) panFrom = null else { val f = panFrom ?: focusPos.also { panFrom = it }; focusPos = f + (focusTarget - f) * pan }   // the view walks over with the falling leaf
+        if (cv == null && pan == null) { val df = focusTarget - focusPos; focusPos = if (abs(df) > 0.001) focusPos + df * (1 - exp(-dt * 11)) else focusTarget }
         if (gest == null && zoom.step(dt)) zoomSettled(false)
         val tilting = look.tiltOn && tilt.step(dt)
 
         GLES30.glClearColor(0.043f, 0.047f, 0.063f, 1f); GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
         val lay = layout(); applyCamera(); val proj = camera.update(vw, vh, lay.ref)
-        val read = cur.toDouble() / max(pageCount - 1, 1); val cover = cv; val a = art
+        val read = (cur + (slot?.let { if (it.forward) 2 else -2 } ?: 0) * curl.settled) / max(pageCount - 1, 1);   // moves on while a leaf lands, so the blocks change with it
+         val cover = cv; val a = art
         if (cover != null && a != null && cover.t < 1) drawOpening(lay, cover, a, read, proj)
         else {
             bendMul = 1.0
             drawDecor(lay, read, proj)
-            val params = if (slot != null) curl.params() else null
+            val params = if (slot != null) curl.params() else null; leafNow = params
             var deferred: Triple<PageDraw, PageDraw?, PageDraw?>? = null
             for (s in 0 until 2) {
                 val d = pageDraw(pageAt(s), lay.rects[s], if (s == 0) 1.0 else 0.0, s, read)
@@ -227,10 +228,12 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
                 if (params != null && sl != null && sl.slotNo == s) deferred = Triple(d, pageDraw(sl.under, lay.rects[s], if (s == 0) 1.0 else 0.0, s, read), pageDraw(sl.back, lay.rects[1 - s], 1.0, 1 - s, read))
                 else drawPage(d, proj)
             }
-            if (deferred != null && params != null) drawCurl(deferred.first, deferred.second, deferred.third, params, proj)
+            if (deferred != null && params != null) drawLeaf(deferred.first, deferred.second, deferred.third, params, proj)
+            leafNow = null
             if (!zoom.active && gest == null) {
                 if (look.cover && a != null) drawTrim(lay.rects[1][0], lay.rects[0][1], lay.ph, 1.0, proj)
-                if (look.reflectOn) { val th = Stack.thickness(read, pageCount, lay.ph); drawReflection(lay, lay.ph * 0.05 + 0.6 * max(th[0], th[1]), doubleArrayOf(1.0, 1.0), proj) }
+                if (look.reflectOn) { val th = Stack.thickness(read, pageCount, lay.ph); val gap = lay.ph * 0.05 + 0.6 * max(th[0], th[1]); val sl = slot; val k = if (sl != null) curl.settled else 0.0
+                    drawReflection(lay, gap, doubleArrayOf(1 - k, 1 - k), proj); if (sl != null && k > 0) drawReflection(lay, gap, doubleArrayOf(k, k), proj) { if (it == sl.slotNo) sl.under else sl.back } }   // the mirror image changes over while the leaf lands
             }
         }
         drawShafts()
@@ -248,6 +251,7 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
         val m = android.graphics.Matrix(); m.preScale(1f, -1f); return Bitmap.createBitmap(up, 0, 0, w, h, m, false).also { up.recycle() }   // GL rows run bottom-up
     }
 
+    private var leafNow: LeafParams? = null; private var panFrom: Double? = null; private var stackThick = doubleArrayOf(1.0, 1.0)
     private class PageDraw(val tex: Int, val x: Double, val y: Double, val w: Double, val h: Double, val spine: Double, val stack: Double, val seed: Double, val spineStrength: Double = 1.0, var brightness: Double = 1.0, var model: DoubleArray? = null)
     private fun pageDraw(idx: Int, r: DoubleArray, spine: Double, slotNo: Int, read: Double) = PageDraw(texFor(idx), r[0], r[1], r[2], r[3], spine, if (slotNo == 0) read else 1 - read, (((idx % 7) + 7) % 7).toDouble())
 
@@ -256,8 +260,15 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
         p.set("u_alpha", 1.0); p.set("u_brightness", d.brightness); p.set("u_texture", 0); p.set("u_spine", d.spine); p.set("u_spine_strength", d.spineStrength); p.set("u_stack", d.stack); p.set("u_seed", d.seed)
         p.set("u_page_aspect", d.w / max(d.h, 1e-6)); p.set("u_page_h", d.h); p.set("u_bend", bend)
         p.set("u_ambient", profile.ambient); p.set("u_grain", profile.grain * look.grain); p.set("u_diffuse", profile.diffuse); p.set("u_paper", look.paper)
-        if (look.tiltOn && tilt.have) { val x = KEY_LIGHT[0] + 0.30 * tilt.x; val y = KEY_LIGHT[1] + 0.22 * tilt.y; val z = KEY_LIGHT[2]; val n = kotlin.math.sqrt(x * x + y * y + z * z); p.set("u_key", doubleArrayOf(x / n, y / n, z / n)) } else p.set("u_key", KEY_LIGHT)
+        p.set("u_key", keyLight())
+        val k = leafNow   // the leaf turning above shades this page
+        if (k != null) { p.set("u_lf_k", min(1.0, profile.shadow / 0.62) * (if (profile.softShadow) 1.0 else 0.8)); p.vec2s("u_lf", k.edge) } else p.set("u_lf_k", 0.0)
         lamp(p); GlTex.bind(d.tex, 0); flatMesh.draw()
+    }
+    /** the lamp over the paper; it moves a little with the phone */
+    private fun keyLight(): DoubleArray {
+        if (!look.tiltOn || !tilt.have) return KEY_LIGHT
+        val x = KEY_LIGHT[0] + 0.30 * tilt.x; val y = KEY_LIGHT[1] + 0.22 * tilt.y; val z = KEY_LIGHT[2]; val n = kotlin.math.sqrt(x * x + y * y + z * z); return doubleArrayOf(x / n, y / n, z / n)
     }
     /** shafts of low golden light over the finished picture (added to it); strength follows the graphics preset */
     private fun drawShafts() {
@@ -285,32 +296,26 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
         val cw = width + mSide + mSideR; val ch = height + mTop + mBot
         p.set("u_mode", 2); p.set("u_rect_half", cw / 2, ch / 2); p.set("u_blur", height * 0.022); quad(p, left - mSide, top - mTop, cw, ch, -height * 0.012 - 0.9 * tMax, proj)
         // the edges of the page block
-        val aspect = lay.pw / max(lay.ph, 1e-6); val key = listOf(left, top, right, height, spineX, th[0], th[1]).joinToString("|") { ((it * 10).roundToInt() / 10.0).toString() }
-        if (key != stackKey) {
-            stackKey = key; stacks.forEach { it.release() }
+        val aspect = lay.pw / max(lay.ph, 1e-6); val key = listOf(left, top, right, height, spineX).joinToString("|") { ((it * 10).roundToInt() / 10.0).toString() } + "|" + cur
+        if (key != stackKey) {      // between two turns the blocks are not rebuilt: u_ratio moves them to the thickness of this moment
+            stackKey = key; stackThick = th; stacks.forEach { it.release() }
             stacks = listOfNotNull(Stack.buildFront(left, right, top + height, spineX, th[0], th[1], height, bend, aspect, 7.0), Stack.buildSide(left, top, height, th[0], -1.0, height, bend, aspect, 7.0), Stack.buildSide(right, top, height, th[1], 1.0, height, bend, aspect, 12.0)).map { StackGl(it) }
         }
-        val sp = stackProg.use(); sp.mvp(proj); sp.set("u_thick", tMax); sp.set("u_spine_x", spineX); sp.set("u_page_h", height); sp.set("u_tint", look.edge)
+        val sp = stackProg.use(); sp.mvp(proj); sp.set("u_thick", tMax); sp.set("u_spine_x", spineX); sp.set("u_page_h", height); sp.set("u_tint", look.edge); sp.set("u_ratio", th[0] / stackThick[0], th[1] / stackThick[1])
         stacks.forEach { it.draw() }
     }
 
-    private fun drawCurl(page: PageDraw, under: PageDraw?, back: PageDraw?, par: CurlParams, proj: DoubleArray) {
-        val p = curlProg.use(); val prof = profile
-        p.mvp(Mat4.mul(proj, Mat4.translation(page.x, page.y)))
-        p.set("u_scale", page.h); p.set("u_aspect", par.aspect); p.set("u_M", par.midX, par.midY); p.set("u_U", par.dirX, par.dirY)
-        p.set("u_R", par.radius); p.set("u_xmax", par.xMax); p.set("u_progress", par.progress); p.set("u_lift", par.lift); p.set("u_cavity", par.cavity)
-        p.set("u_bow", par.bow); p.set("u_twist", par.twist); p.set("u_conic", par.conic); p.set("u_alpha", par.alpha)
-        p.set("u_tip", prof.tip); p.set("u_bend", bend); p.set("u_persp", 0.0)
-        p.set("u_vc", (vw * 0.5 - page.x) / max(page.h, 1e-6), (vh * 0.5 - page.y) / max(page.h, 1e-6))
-        p.set("u_ambient", prof.ambient); p.set("u_grain", prof.grain * look.grain); p.set("u_diffuse", prof.diffuse); p.set("u_specular", prof.specular)
-        p.set("u_fresnel", prof.fresnel); p.set("u_shadow", prof.shadow); p.set("u_variation", 0.0); p.set("u_self_shadow", if (prof.selfShadow) 0.12 else 0.0)
-        p.set("u_texture", 0); p.set("u_page_aspect", par.aspect); p.set("u_paper", look.paper); lamp(p)
-        fun spine(d: PageDraw) { p.set("u_spine", d.spine); p.set("u_spine_strength", 1.0); p.set("u_stack", d.stack); p.set("u_seed", d.seed) }
-        if (under != null) { p.set("u_pass", 0); spine(under); GlTex.bind(under.tex, 0); curlMesh.draw() }
-        GlTex.bind(page.tex, 0); spine(page); p.set("u_pass", 1); curlMesh.draw()
-        p.set("u_pass", 2); p.set("u_has_back", if (back != null) 1 else 0)
-        if (back != null) { spine(back); GlTex.bind(back.tex, 1); p.set("u_back_texture", 1) }
-        curlMesh.draw(); p.set("u_has_back", 0)
+    /** the turning leaf (shader and motion: web/js/leaf.js) and the page it uncovers */
+    private fun drawLeaf(page: PageDraw, under: PageDraw?, back: PageDraw?, k: LeafParams, proj: DoubleArray) {
+        if (under != null) drawPage(under, proj)
+        val p = leafProg.use(); val prof = profile; val eye = max(camera.distance, 0.2) * vh
+        p.mvp(Mat4.mul(proj, Mat4.mul(Mat4.translation(page.x + (if (k.dir > 0) 0.0 else page.w), page.y), Mat4.scale(page.h, page.h, page.h))))
+        p.set("u_dist", eye * 0.15, eye * 2.5); p.vec3s("u_c", k.shape); p.set("u_leaf", doubleArrayOf(k.dir, k.was, k.becomes, min(1.0, 0.58 / (0.95 * k.aspect))))
+        p.set("u_bend", bend); p.set("u_spine", page.spine); p.set("u_page_aspect", k.aspect); p.set("u_spine_strength", 1.0); p.set("u_seeds", page.seed, back?.seed ?: 3.0); p.set("u_stacks", page.stack, back?.stack ?: 0.0)
+        p.set("u_ambient", prof.ambient); p.set("u_diffuse", prof.diffuse); p.set("u_specular", prof.specular); p.set("u_grain", prof.grain * look.grain); p.set("u_paper", look.paper); p.set("u_key", keyLight())
+        p.set("u_on", k.inAir); p.set("u_alpha", 1.0); p.set("u_brightness", 1.0); p.set("u_texture", 0); p.set("u_back", 1); p.set("u_has_back", if (back != null) 1 else 0); lamp(p)
+        if (back != null) GlTex.bind(back.tex, 1); GlTex.bind(page.tex, 0)
+        GLES30.glEnable(GLES30.GL_DEPTH_TEST); GLES30.glDepthMask(true); GLES30.glClear(GLES30.GL_DEPTH_BUFFER_BIT); flatMesh.draw(); GLES30.glDisable(GLES30.GL_DEPTH_TEST); GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
     }
 
     // ---- the cover: the book can close ------------------------------------------------------------------------------------
@@ -449,7 +454,7 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
             put("front", Stack.buildFront(fl, fr, y + h, 0.0, tl, tr, h, bnd, aspect, 7.0, 48, if (sgn > 0) doubleArrayOf(fl, 0.0) else doubleArrayOf(0.0, fr)))
             cvStacks = m
         }
-        fun stacksOf(names: List<String>, m: DoubleArray) { val sp = stackProg.use(); sp.set("u_tint", look.edge); sp.mvp(Mat4.mul(proj, m)); sp.set("u_thick", max(tBlock, tCov)); sp.set("u_spine_x", 0.0); sp.set("u_page_h", h); for (n in names) cvStacks[n]?.draw() }
+        fun stacksOf(names: List<String>, m: DoubleArray) { val sp = stackProg.use(); sp.set("u_tint", look.edge); sp.set("u_ratio", 1.0, 1.0); sp.mvp(Mat4.mul(proj, m)); sp.set("u_thick", max(tBlock, tCov)); sp.set("u_spine_x", 0.0); sp.set("u_page_h", h); for (n in names) cvStacks[n]?.draw() }
         stacksOf(listOf("bfront", "bside"), Mat4.translation(spineX, 0.0, 0.0))
         drawPage(page(bs), proj)
         // ---- the cover
@@ -484,9 +489,9 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
         p.set("u_alpha", 1.0)
     }
     /** a soft mirror image of the pages on the desk, below the book */
-    private fun drawReflection(lay: Layout, gap: Double, alphas: DoubleArray, proj: DoubleArray) {
+    private fun drawReflection(lay: Layout, gap: Double, alphas: DoubleArray, proj: DoubleArray, pageOf: (Int) -> Int = ::pageAt) {
         val p = coverProg.use(); p.set("u_mode", 2); p.set("u_tex", 0); p.set("u_k", 0.24); p.set("u_use_bg", 0)
-        for (i in 0 until 2) { val idx = pageAt(i); val t = if (idx >= 0) tex[idx] else null; val al = alphas[i]; if (t == null || al <= 0.01) continue; val r = lay.rects[i]
+        for (i in 0 until 2) { val idx = pageOf(i); val t = if (idx >= 0) tex[idx] else null; val al = alphas[i]; if (t == null || al <= 0.01) continue; val r = lay.rects[i]
             p.set("u_alpha", 0.2 * al * look.reflectK); GlTex.bind(t.id, 0); coverQuad(p, Mat4.mul(Mat4.translation(r[0], r[1] + r[3] + gap, -gap * 0.5), Mat4.scale(r[2], r[3] * 0.2)), proj) }
     }
 
@@ -545,7 +550,7 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
             val w = camera.unproject(px, py); val zone = 0.38 * lay.pw; val rl = lay.rects[0]; val rr = lay.rects[1]; val canR = spread || focus == 1; val canL = spread || focus == 0
             val edge: Boolean? = when { canR && w[0] >= rr[0] + rr[2] - zone && w[0] <= rr[0] + rr[2] + lay.pw * 0.2 -> true; canL && w[0] <= rl[0] + zone && w[0] >= rl[0] - lay.pw * 0.2 -> false; else -> null }
             val s = if (edge != null) beginSlot(edge) else null
-            if (s != null && edge != null) { rect = lay.rects[s.slotNo]; slot = s; curl.cancel(); curl.beginDrag(edge, pageSpace(px, py, rect)[1], lay.pw / lay.ph, s.forward, false, nowSec()); curling = true; requestRender() }
+            if (s != null && edge != null) { rect = lay.rects[s.slotNo]; slot = s; curl.cancel(); curl.beginDrag(edge, pageSpace(px, py, rect)[1], lay.pw / lay.ph, s.forward); curling = true; requestRender() }
         }
         pointer = Pointer(id, px, py, nowMs(), curling, zoomed, 0.0, px, py, false, rect)
     }
@@ -608,8 +613,8 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
         if (!spread) { if (forward && focus == 0 && cur + 1 < pageCount) { focus = 1; focusTarget = 1.0; requestRender(); return true }; if (!forward && focus == 1) { focus = 0; focusTarget = 0.0; requestRender(); return true } }
         val s = beginSlot(forward) ?: return (look.cover && art != null && closeCover(!forward))      // past the first or last page: the book closes
         if (look.reduceMotion) { cur += if (forward) 2 else -2; focus = if (forward) 0 else 1; if (spread) focus = 0; focusPos = focus.toDouble(); focusTarget = focusPos; ensureTextures(); requestRender(); return true }
-        slot = s; curl.cancel(); val lay = layout(); curl.autoTurn(s.edgeRight, lay.pw / lay.ph, forward, false, 0.82, nowSec())
-        events.turnSound(forward, 0.42 * look.anim, 0.6, false)
+        slot = s; curl.cancel(); val lay = layout(); curl.autoTurn(s.edgeRight, lay.pw / lay.ph, forward)
+        events.turnSound(forward, curl.duration * look.anim, 0.6, false)
         if (!spread) focusTarget = if (forward) 0.0 else 1.0
         requestRender(); return true
     }

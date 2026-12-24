@@ -68,20 +68,19 @@ class BookCamera {
 }
 
 /** What a graphics level means for the page curl (the same numbers as the web engine's PROFILES). */
-data class CurlProfile(val name: String, val meshU: Int, val meshV: Int, val minRadius: Double, val maxRadius: Double, val ambient: Double, val diffuse: Double, val specular: Double, val fresnel: Double,
-    val shadow: Double, val snap: Double, val complete: Double, val smoothing: Double, val dynamicRadius: Boolean, val velocityRadius: Boolean, val criticallyDamped: Boolean,
-    val tip: Double, val liftScale: Double, val grain: Double, val selfShadow: Boolean, val shader: String) {
+data class CurlProfile(val name: String, val ambient: Double, val diffuse: Double, val specular: Double, val shadow: Double, val grain: Double, val softShadow: Boolean) {
     companion object {
-        val LOW = CurlProfile("low", 48, 32, 0.10, 0.40, 0.70, 0.30, 0.05, 0.0, 0.35, 0.30, 0.34, 0.0, false, false, false, 1.0, 0.36, 0.0, false, "low")
-        val NORMAL = CurlProfile("normal", 80, 64, 0.075, 0.40, 0.60, 0.40, 0.10, 0.08, 0.50, 0.35, 0.40, 0.010, true, false, false, 1.0, 0.58, 0.007, false, "normal")
-        val HIGH = CurlProfile("high", 128, 112, 0.045, 0.45, 0.50, 0.50, 0.16, 0.12, 0.62, 0.40, 0.46, 0.007, true, true, true, 0.70, 0.75, 0.012, true, "high")
-        val ULTRA = HIGH.copy(name = "ultra", meshU = 192, meshV = 160, shadow = 0.68, specular = 0.18, grain = 0.014, smoothing = 0.006)
+        val LOW = CurlProfile("low", 0.70, 0.30, 0.05, 0.35, 0.0, false)
+        val NORMAL = CurlProfile("normal", 0.60, 0.40, 0.10, 0.50, 0.007, true)
+        val HIGH = CurlProfile("high", 0.50, 0.50, 0.16, 0.62, 0.012, true)
+        val ULTRA = HIGH.copy(name = "ultra", shadow = 0.68, specular = 0.18, grain = 0.014)
         fun of(name: String) = when (name) { "low" -> LOW; "normal" -> NORMAL; "ultra" -> ULTRA; else -> HIGH }
     }
 }
 
-/** vertices are 8 floats each: x y z, normal x y z, row (0 top edge of the sheet .. 1 bottom), per-sheet hash */
-class StackMesh(val vertices: FloatArray, val indices: IntArray)
+/** vertices are 8 floats each: x y z, normal x y z, row (0 top edge of the sheet .. 1 bottom), per-sheet hash;
+ *  [grow] 4 floats each: the part of the point that follows the thickness, and the share of the right block in it */
+class StackMesh(val vertices: FloatArray, val indices: IntArray, val grow: FloatArray)
 
 /** The visible edges of the page block: how thick each side is and what its sloped, slightly uneven edge looks like. */
 object Stack {
@@ -121,7 +120,7 @@ object Stack {
         val depth = DEPTH * thickness; val spread = SPREAD * thickness
         var nx = outward * spread; var nz = depth; val nl = hypot(nx, nz); nx /= nl; nz /= nl
         val amp = 0.20 * (spread / n)
-        val verts = FloatArray(n * 2 * stride * 8); val idx = IntArray(n * segments * 6); var vi = 0; var ii = 0
+        val verts = FloatArray(n * 2 * stride * 8); val grow = FloatArray(n * 2 * stride * 4); var gi = 0; val idx = IntArray(n * segments * 6); var vi = 0; var ii = 0
         for (i in 0 until n) {
             val t0 = i.toDouble() / n; val t1 = (i + 1).toDouble() / n; val base = vi / 8; val h = hash1(i, seed)
             for (row in 0 until 2) {
@@ -130,28 +129,29 @@ object Stack {
                     val dx = (spread * slope(t, n) + wobble(vs[k], t, h, seed, amp)) * taper[k] - inset[k]
                     verts[vi++] = (xEdge + outward * dx).toFloat(); verts[vi++] = ys[k].toFloat(); verts[vi++] = (zTop[k] - depth * t).toFloat()
                     verts[vi++] = nx.toFloat(); verts[vi++] = 0f; verts[vi++] = nz.toFloat(); verts[vi++] = row.toFloat(); verts[vi++] = h.toFloat()
+                    grow[gi++] = (outward * (dx + inset[k])).toFloat(); grow[gi++] = 0f; grow[gi++] = (-depth * t).toFloat(); grow[gi++] = if (outward > 0) 1f else 0f
                 }
             }
             for (k in 0 until segments) { val a = base + k; val b = base + k + 1; val c = base + stride + k; val d = base + stride + k + 1; idx[ii++] = a; idx[ii++] = b; idx[ii++] = c; idx[ii++] = b; idx[ii++] = d; idx[ii++] = c }
         }
-        return StackMesh(verts, idx)
+        return StackMesh(verts, idx, grow)
     }
 
     fun buildFront(xLeft: Double, xRight: Double, yBottom: Double, spineX: Double, tl: Double, tr: Double, pageH: Double, bend: Double, aspect: Double, seed: Double, segments: Int = 96, clip: DoubleArray? = null): StackMesh? {
         val tmax = max(tl, tr); if (tmax < 0.8) return null
         val n = sheetCount(tmax); val span = max(xRight - xLeft, 1e-6); val half = max(span * 0.18, 1.0); val stride = segments + 1
-        val xs = DoubleArray(stride); val thick = DoubleArray(stride); val inset = DoubleArray(stride); val taper = DoubleArray(stride); val zEdge = DoubleArray(stride); val us = DoubleArray(stride)
+        val xs = DoubleArray(stride); val share = DoubleArray(stride); val thick = DoubleArray(stride); val inset = DoubleArray(stride); val taper = DoubleArray(stride); val zEdge = DoubleArray(stride); val us = DoubleArray(stride)
         for (k in 0..segments) {
             val x = if (clip != null) clip[0] + (clip[1] - clip[0]) * k / segments else xLeft + (xRight - xLeft) * k / segments; xs[k] = x
             var mix = clamp((x - (spineX - half)) / (2 * half), 0.0, 1.0); mix = mix * mix * (3 - 2 * mix)
-            thick[k] = tl * (1 - mix) + tr * mix
+            thick[k] = tl * (1 - mix) + tr * mix; share[k] = tr * mix / max(thick[k], 1e-6)
             val u = (x - xLeft) / span; us[k] = u
             val dist = min(u, 1 - u) * span; inset[k] = cornerInset(dist, CORNER_R * pageH)
             val ramp = clamp(dist / (0.06 * pageH), 0.0, 1.0); taper[k] = ramp * ramp * (3 - 2 * ramp)
             val d = abs(x - spineX) / pageH; val outer = min(u, 1 - u) * span / pageH
             zEdge[k] = (bend * ((1 - exp(-d / 0.07)) - 0.9 * d * d) - 0.5 * bend * 0.08 - bend * ROLL * (1 + exp(-outer / ROLL_W))) * pageH
         }
-        val tmaxv = thick.max(); val verts = FloatArray(n * 2 * stride * 8); val idx = IntArray(n * segments * 6); var vi = 0; var ii = 0
+        val tmaxv = thick.max(); val verts = FloatArray(n * 2 * stride * 8); val grow = FloatArray(n * 2 * stride * 4); var gi = 0; val idx = IntArray(n * segments * 6); var vi = 0; var ii = 0
         for (i in 0 until n) {
             val t0 = i.toDouble() / n; val t1 = (i + 1).toDouble() / n; val base = vi / 8; val h = hash1(i, seed + 17)
             for (row in 0 until 2) {
@@ -161,138 +161,11 @@ object Stack {
                     val dy = (0.24 * thick[k] * slope(t, n) + wob * 0.4) * taper[k] - inset[k]
                     verts[vi++] = xs[k].toFloat(); verts[vi++] = (yBottom + dy).toFloat(); verts[vi++] = (zEdge[k] - DEPTH * thick[k] * t).toFloat()
                     verts[vi++] = 0f; verts[vi++] = (SPREAD * thick[k]).toFloat(); verts[vi++] = (DEPTH * thick[k]).toFloat(); verts[vi++] = row.toFloat(); verts[vi++] = h.toFloat()
+                    grow[gi++] = 0f; grow[gi++] = (dy + inset[k]).toFloat(); grow[gi++] = (-DEPTH * thick[k] * t).toFloat(); grow[gi++] = share[k].toFloat()
                 }
             }
             for (k in 0 until segments) { val a = base + k; val b = base + k + 1; val c = base + stride + k; val d = base + stride + k + 1; idx[ii++] = a; idx[ii++] = b; idx[ii++] = c; idx[ii++] = b; idx[ii++] = d; idx[ii++] = c }
         }
-        return StackMesh(verts, idx)
-    }
-}
-
-/** What the curl shader needs for one frame; lengths are in page heights, the origin is the page's top-left corner. */
-data class CurlParams(val midX: Double, val midY: Double, val dirX: Double, val dirY: Double, val radius: Double, val xMax: Double, val aspect: Double,
-    val progress: Double, val alpha: Double, val lift: Double, val cavity: Double, val bow: Double, val twist: Double, val conic: Double)
-
-enum class CurlState { IDLE, DRAGGING, SNAPPING, COMPLETING }
-enum class CurlEvent { COMPLETED, SNAPPED }
-
-/**
- * The physics of one page turn: follows the finger, decides on release whether the page goes over or falls back, and plays
- * that out with easing and momentum. Time is passed in, so the motion does not depend on the frame rate.
- */
-class CurlController(profile: CurlProfile = CurlProfile.HIGH) {
-    var profile = profile
-    var state = CurlState.IDLE; private set
-    var progress = 0.0; private set
-    var forward = true; private set
-    private var origin: DoubleArray? = null; private var target: DoubleArray? = null; private var direction: DoubleArray? = null; private var radius = 0.0
-    private var aspect = 1.0; private var inward = -1.0; private var fadeOnLand = false; private var visual = doubleArrayOf(0.0, 0.0); private var radiusFiltered: Double? = null
-    private var last: DoubleArray? = null; private var velocity = 0.0; private var speed = 0.0; private var t = 0.0; private var duration = 1.0
-    private var from = doubleArrayOf(0.0, 0.0); private var to = doubleArrayOf(0.0, 0.0); private var snapV0 = 0.0; private var landing = 0.0
-
-    val active get() = state != CurlState.IDLE
-    val busy get() = state != CurlState.IDLE
-
-    private fun travel(anchor: DoubleArray, p: DoubleArray) = (p[0] - anchor[0]) * inward / max(aspect, 1e-6)
-
-    fun beginDrag(edgeRight: Boolean, yIn: Double, aspect: Double, forward: Boolean, fadeOnLand: Boolean = false, now: Double) {
-        this.aspect = aspect; inward = if (edgeRight) -1.0 else 1.0; this.fadeOnLand = fadeOnLand
-        val anchor = doubleArrayOf(if (edgeRight) aspect else 0.0, clamp(yIn, 0.02, 0.98))
-        state = CurlState.DRAGGING; origin = anchor; target = anchor; this.forward = forward; visual = anchor
-        velocity = 0.0; speed = 0.0; last = doubleArrayOf(now, 0.0); radiusFiltered = null; refresh(visual, 0.0)
-    }
-    fun dragTo(point: DoubleArray, now: Double) {
-        val anchor = origin; if (state != CurlState.DRAGGING || anchor == null) return
-        val x = anchor[0] + max((point[0] - anchor[0]) * inward, 0.0) * inward; val tg = doubleArrayOf(x, point[1]); target = tg
-        val tr = travel(anchor, tg)
-        last?.let { l -> val dt = now - l[0]; if (dt > 1e-4) { val inst = (tr - l[1]) / dt; velocity = lerp(velocity, inst, 0.5); speed = lerp(speed, abs(inst), 0.5) } }
-        last = doubleArrayOf(now, tr)
-        if (profile.smoothing <= 0) { visual = tg; refresh(visual, 0.0) }
-    }
-    /** true when the page will go over, false when it falls back */
-    fun finishDrag(): Boolean {
-        if (state != CurlState.DRAGGING) return false
-        val flickIn = velocity >= FLICK_SPEED && progress > 0.05; val flickBack = velocity <= -FLICK_SPEED
-        val complete = (progress >= COMPLETE_PROGRESS && !flickBack) || flickIn
-        if (complete) startCompletion() else startSnap(); return complete
-    }
-    fun autoTurn(edgeRight: Boolean, aspect: Double, forward: Boolean, fadeOnLand: Boolean = false, y: Double = 0.82, now: Double) { beginDrag(edgeRight, y, aspect, forward, fadeOnLand, now); startCompletion() }
-    fun cancel() { state = CurlState.IDLE; progress = 0.0; origin = null; target = null; direction = null; radius = 0.0; radiusFiltered = null }
-
-    private fun startCompletion() {
-        val anchor = origin ?: return; val spineX = if (inward < 0) 0.0 else aspect
-        state = CurlState.COMPLETING; from = visual; to = doubleArrayOf(2 * spineX - anchor[0], anchor[1])
-        duration = max(profile.complete * (1 - progress * 0.5), 0.12); t = 0.0
-    }
-    private fun startSnap() {
-        val anchor = origin ?: return; state = CurlState.SNAPPING; from = visual; to = anchor; duration = profile.snap; t = 0.0
-        val dist = max(aspect * max(progress, 1e-3), 1e-3); snapV0 = -(velocity * aspect) / dist
-    }
-    /** advance by dt seconds */
-    fun update(dtIn: Double): CurlEvent? {
-        val dt = max(0.0, min(dtIn, 0.1)); var ev: CurlEvent? = null
-        when (state) {
-            CurlState.DRAGGING -> {
-                val tau = profile.smoothing; val tg = target ?: visual
-                visual = if (tau > 0) { val k = 1 - exp(-dt / tau); doubleArrayOf(visual[0] + (tg[0] - visual[0]) * k, visual[1] + (tg[1] - visual[1]) * k) } else tg
-                refresh(visual, 0.0)
-            }
-            CurlState.COMPLETING -> {
-                t += dt; val u = min(t / duration, 1.0); val eased = 1 - (1 - u).pow(if (profile.criticallyDamped) 4 else 3)
-                visual = doubleArrayOf(lerp(from[0], to[0], eased), lerp(from[1], to[1], eased)); refresh(visual, u)
-                if (u >= 1) { cancel(); ev = CurlEvent.COMPLETED }
-            }
-            CurlState.SNAPPING -> {
-                t += dt; val u = min(t / duration, 1.0); val s = snapRemaining(t)
-                visual = doubleArrayOf(to[0] + (from[0] - to[0]) * s, to[1] + (from[1] - to[1]) * s); refresh(visual, 0.0)
-                if (u >= 1 || s < 0.002) { cancel(); ev = CurlEvent.SNAPPED }
-            }
-            CurlState.IDLE -> {}
-        }
-        return ev
-    }
-    private fun snapRemaining(tt: Double): Double {
-        val u = min(tt / duration, 1.0)
-        if (profile.criticallyDamped) { val om = 6.6 / duration; val v0 = clamp(snapV0, -3 * om, om); return clamp((1 + (v0 + om) * tt) * exp(-om * tt), 0.0, 1.0) }
-        return (1 - u).pow(if (profile.name == "normal") 4 else 3)
-    }
-    private fun targetRadius(prog: Double, dir: DoubleArray): Double {
-        val p = profile; if (!p.dynamicRadius) return lerp(p.maxRadius, p.minRadius, 0.5)
-        var r = lerp(p.maxRadius, p.minRadius, smooth(0.0, 1.0, prog))
-        if (p.velocityRadius) { r *= 1 - 0.12 * abs(dir[1]); r *= 1 + 0.10 * min(speed / 3, 1.0) }
-        return clamp(r, p.minRadius, p.maxRadius)
-    }
-    private fun refresh(point: DoubleArray, land: Double) {
-        val anchor = origin ?: return
-        progress = clamp(travel(anchor, point), 0.0, 1.0)
-        val dx = anchor[0] - point[0]; val dy = anchor[1] - point[1]; val len = hypot(dx, dy)
-        direction = if (len > 1e-6) doubleArrayOf(dx / len, dy / len) else null
-        val dir = direction ?: doubleArrayOf(-inward, 0.0)
-        var r = targetRadius(progress, dir)
-        if (profile.velocityRadius) { val f = radiusFiltered; val nf = if (f == null) r else f + (r - f) * min(RADIUS_RATE * 0.016, 1.0); radiusFiltered = nf; r = nf }
-        if (land > 0) r *= 1 - smooth(0.45, 1.0, land)
-        radius = r; if (state != CurlState.DRAGGING) target = point; landing = land
-    }
-    /** the shape of the page right now, or null when no page is turning */
-    fun params(): CurlParams? {
-        val anchor = origin; if (state == CurlState.IDLE || anchor == null) return null
-        val alpha = if (state == CurlState.COMPLETING && fadeOnLand) 1 - smooth(0.7, 1.0, landing) else 1.0
-        val r = max(radius, if (state == CurlState.COMPLETING) 0.004 else 0.01); val land = if (state == CurlState.COMPLETING) landing else 0.0
-        // how far the free sheet floats above the block
-        val p = clamp(progress, 0.0, 1.0); val rise = 1 - exp(-5 * p); val settle = 1 - smooth(0.55, 1.0, land)
-        val lift = max(profile.liftScale, 0.0) * max(r, 0.0) * rise * settle; val cavity = lift + 0.5 * r * p * settle
-        return makeParams(anchor, visual, aspect, r, progress, alpha, lift, cavity)
-    }
-
-    companion object {
-        private const val COMPLETE_PROGRESS = 0.30; private const val FLICK_SPEED = 1.8; private const val RADIUS_RATE = 20.0
-        private const val BOW_GAIN = 0.30; private const val TWIST_GAIN = 0.80; private const val CONIC_GAIN = 0.45
-        fun makeParams(anchor: DoubleArray, drag: DoubleArray, aspect: Double, radius: Double, progress: Double, alpha: Double, lift: Double, cavity: Double): CurlParams? {
-            val dx = anchor[0] - drag[0]; val dy = anchor[1] - drag[1]; val len = hypot(dx, dy); if (len < 1e-6) return null
-            val ux = dx / len; val uy = dy / len; val mx = (anchor[0] + drag[0]) / 2; val my = (anchor[1] + drag[1]) / 2
-            var xMax = -1e9; for (c in arrayOf(doubleArrayOf(0.0, 0.0), doubleArrayOf(aspect, 0.0), doubleArrayOf(0.0, 1.0), doubleArrayOf(aspect, 1.0))) xMax = max(xMax, (c[0] - mx) * ux + (c[1] - my) * uy)
-            val side = clamp((anchor[1] - 0.5) * 2, -1.0, 1.0); val w = sin(PI * clamp(progress, 0.0, 1.0))
-            return CurlParams(mx, my, ux, uy, max(radius, 1e-3), max(xMax, 0.0), aspect, clamp(progress, 0.0, 1.0), alpha, max(lift, 0.0), max(cavity, 0.0), BOW_GAIN * side * w, TWIST_GAIN * side * w, CONIC_GAIN * side * w)
-        }
+        return StackMesh(verts, idx, grow)
     }
 }

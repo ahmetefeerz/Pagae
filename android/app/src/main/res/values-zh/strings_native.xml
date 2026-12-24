@@ -577,7 +577,7 @@
     <string name="tr_begin">开始导览</string>
     <string name="tr_swipe">滑动切换页面</string>
     <string name="tr_welcome_t">阅读。理解。创作。</string>
-    <string name="tr_welcome_d">你的 PDF 成为真实的书，内部助理 Efai 帮助你理解并记住所读内容。</string>
+    <string name="tr_welcome_d">PDF、EPUB 和漫画变成真正的书，内置助手 Efai 帮你理解并记住所读内容。</string>
     <string name="tr_pick_t">您想探索什么？</string>
     <string name="tr_pick_d">选择您在意的功能。可随时在设置中重新观看。</string>
     <string name="tr_end_t">您已准备好</string>

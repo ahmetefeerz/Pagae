@@ -255,9 +255,9 @@
     const cx = 540, cy = 640, R = 250; x.lineWidth = 46; x.lineCap = 'round'; x.strokeStyle = 'rgba(255,255,255,.12)'; x.beginPath(); x.arc(cx, cy, R, 0, Math.PI * 2); x.stroke();
     x.strokeStyle = '#7482f5'; x.beginPath(); x.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.005, r.ratio)); x.stroke();
     x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = '800 190px system-ui,sans-serif'; x.fillText(Math.round(r.ratio * 100) + '%', cx, cy + 40); x.font = '500 46px system-ui,sans-serif'; x.fillStyle = '#c9d0ff'; x.fillText(r.ok + ' / ' + r.n + ' ' + T('correct', 'doğru') + ' · ' + fmtT(r.secs), cx, cy + 120);
-    const best = r.topics.filter((t) => t.k !== '-').sort((a, b) => b.ok / b.n - a.ok / a.n)[0]; if (best) { x.font = '500 42px system-ui,sans-serif'; x.fillStyle = '#fff'; x.fillText(T('Strongest topic: ', 'En güçlü konu: ') + best.k.slice(0, 34), cx, 1040); }
-    x.font = '600 38px system-ui,sans-serif'; x.fillStyle = 'rgba(255,255,255,.7)'; x.fillText(T('A new-generation PDF reader', 'Yeni nesil PDF okuyucu'), cx, 1230);
-    const blob = await new Promise((res) => c.toBlob(res, 'image/png')); if (!blob) return; const name = 'lumen-result.png';
+    const best = r.topics.filter((t) => t.k !== '-').sort((a, b) => b.ok / b.n - a.ok / a.n)[0]; if (best) { x.font = '500 42px system-ui,sans-serif'; x.fillStyle = '#fff'; x.fillText(T('Strongest topic: {0}', 'En güçlü konu: {0}').replace('{0}', () => best.k.slice(0, 34)), cx, 1040); }
+    x.font = '600 38px system-ui,sans-serif'; x.fillStyle = 'rgba(255,255,255,.7)'; x.fillText(T('PDF, EPUB and comics as real books', 'PDF, EPUB ve çizgi roman, gerçek kitap gibi'), cx, 1230);
+    const blob = await new Promise((res) => c.toBlob(res, 'image/png')); if (!blob) return; const name = 'pagae-result.png';
     if (window.LumenNative && window.LumenNative.shareFile) { const b64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); }); try { window.LumenNative.shareFile(name, 'image/png', b64); return; } catch (e) { /* fall back */ } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
@@ -288,7 +288,7 @@
   });
   async function open() {
     const c = A.active(); if (!c || !c.src) return; const rec = A.current;
-    if (!['pdf', 'docx', 'pptx'].includes(c.src.type)) { A.toast(T('Study mode needs a PDF with text.', 'Çalışma modu için metinli bir PDF gerekir.')); return; }
+    if (!['pdf', 'epub', 'docx', 'pptx'].includes(c.src.type) || c.src.comic) { A.toast(T('Study mode needs a book with text.', 'Çalışma modu için metinli bir kitap gerekir.')); return; }
     if (S.rec !== rec || S.src !== c.src) { S.epoch++; if (S.gen) S.gen.ctl.abort(); S.gen = null; S.busy = ''; S.rec = rec; S.src = c.src; S.pages = null; S.ses = null; S.topic = ''; S.deck = load(); S.view = 'home'; }
     ['opts-sheet', 'efai-sheet'].forEach((id) => $(id).classList.add('hidden')); $('study-sheet').classList.remove('hidden');
     if (!S.deck) prepare(); else { if (S.view === 'prep') S.view = 'home'; render(); }

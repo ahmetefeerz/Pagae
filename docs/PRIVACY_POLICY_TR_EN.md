@@ -1,32 +1,40 @@
 # Pagae — Gizlilik Politikası / Privacy Policy
-Son güncelleme / Last updated: 2026-11-05
+Son güncelleme / Last updated: 2026-12-24
 
 ## Türkçe
-**Kitaplarınız cihazınızda kalır.** Pagae'e eklediğiniz PDF'ler, notlar, vurgular, OCR metinleri ve çalışma kartları yalnızca cihazınızın yerel depolamasında tutulur. Hesap, kayıt veya reklam yoktur; analiz/izleme SDK'sı kullanılmaz.
+**Kitaplarınız cihazınızda kalır.** Pagae'e eklediğiniz PDF'ler, notlar, vurgular, OCR metinleri ve çalışma kartları yalnızca cihazınızın yerel depolamasında tutulur. Okumak için hesap gerekmez; analiz/izleme SDK'sı kullanılmaz.
 
-**Yapay zekâ (Efai, Çalışma modu, Çeviri).** Bu özellikler yalnızca siz istediğinizde ve uygulamadaki tek seferlik onayınızdan sonra çalışır. O zaman yalnızca isteğin gerektirdiği metin (seçtiğiniz metin, bulunduğunuz sayfa ya da sorunuzla ilgili birkaç bölüm; en fazla yaklaşık 30.000 karakter) şifreli bağlantıyla ara sunucumuza, oradan Groq Cloud'a iletilir. "Görseli analiz et" gibi bir görsel isteğinde bulunduğunuz sayfanın resmi de gönderilir. Günlük ücretsiz kullanımı adil paylaştırmak için uygulama, size bağlı olmayan rastgele bir kurulum numarası gönderir; hesap, ad, e-posta ya da cihaz bilgisi gönderilmez. Sunucumuz içeriği saklamaz; yalnızca istek sınırları için geçici sayaçlar tutar (IP ve kurulum numarası, en çok 1 gün). Groq'un işleme koşulları: https://groq.com/privacy-policy. Onay vermezseniz ya da Ayarlar'dan "Cihazda" modunu seçerseniz hiçbir belge içeriği cihazdan çıkmaz.
+**Reklamlar.** Kitaplık ekranında banner, Efai kredisi kazanmak istediğinizde ödüllü reklam gösterilebilir. Reklamları Google AdMob sunar ve bunun için reklam kimliği, IP adresi ve cihaz bilgisi gibi verileri kendi politikasına göre işler: https://policies.google.com/privacy. Gereken yerlerde önce onayınız sorulur; seçiminizi Ayarlar > Gizlilik'ten değiştirebilirsiniz. Kitap içeriği reklam için hiç kullanılmaz.
+
+**Hesap ve topluluk (isteğe bağlı).** Hesap açarsanız e-posta adresiniz, kullanıcı adınız, adınız, isteğe bağlı fotoğraf ve tanıtım yazınız, parolanızın geri çevrilemeyen özeti, oturum açtığınız cihazların adları ve kendi paylaştığınız içerik (kısa alıntı, kısa sayfa görseli, yorum, liste, beğeni, takip) efeerzurum.com.tr sunucusunda saklanır. Kitap dosyaları ve dosya adları gönderilmez. E-posta adresinizi başka kullanıcılar görmez. Ayrıntılar, veri indirme ve hesap silme: https://efeerzurum.com.tr/pagae-hesap/#privacy ve https://efeerzurum.com.tr/pagae-hesap/#delete
+
+**Yapay zekâ (Efai, Çalışma modu, Çeviri).** Bu özellikler yalnızca siz istediğinizde ve uygulamadaki tek seferlik onayınızdan sonra çalışır. O zaman yalnızca isteğin gerektirdiği metin (seçtiğiniz metin, bulunduğunuz sayfa ya da sorunuzla ilgili birkaç bölüm; en fazla yaklaşık 30.000 karakter) şifreli bağlantıyla ara sunucumuza, oradan Groq Cloud'a iletilir. "Görseli analiz et" gibi bir görsel isteğinde bulunduğunuz sayfanın resmi de gönderilir. Günlük ücretsiz kullanımı adil paylaştırmak için uygulama, size bağlı olmayan rastgele bir kurulum numarası gönderir; hesap, ad, e-posta ya da cihaz bilgisi gönderilmez. Sunucumuz içeriği saklamaz; yalnızca istek sınırları için geçici sayaçlar tutar (IP ve kurulum numarası, en çok 1 gün). Efai sekmesindeki sohbetler efeerzurum.com.tr'deki Efai hizmetine gider ve telefonunuzda saklanır; yalnızca hesabınızda "Efai sohbetleri tüm cihazlarımda" seçeneğini açarsanız şifreli kopyaları sunucuda tutulur, kapattığınızda silinir. Groq'un işleme koşulları: https://groq.com/privacy-policy. Onay vermezseniz ya da Ayarlar'dan "Cihazda" modunu seçerseniz hiçbir belge içeriği cihazdan çıkmaz.
 
 **Yedekleme.** Kitaplarınız ve notlarınız Android bulut yedeğine ve cihazdan cihaza aktarıma dahil edilmez. Taşımak için Ayarlar > Kütüphanen > Kütüphaneyi dışa aktar ile oluşturduğunuz dosyayı kendiniz saklarsınız.
 
 **İzinler.** İnternet (yapay zekâ özellikleri için), paylaşım (kart/PDF paylaşma). Dosyalar sistem dosya seçicisiyle sizin seçiminizle eklenir.
 
-**Silme.** Uygulamayı kaldırmak veya Ayarlar > Uygulamalar > Pagae > Depolama'yı temizlemek tüm verileri siler.
+**Silme.** Uygulamayı kaldırmak veya Ayarlar > Uygulamalar > Pagae > Depolama'yı temizlemek cihazdaki tüm verileri siler. Hesabınız varsa onu uygulamadan (Hesap > Hesabı sil) ya da yukarıdaki web sayfasından ayrıca silebilirsiniz; sunucudaki verileriniz hemen kaldırılır.
 
-**Çocuklar.** Pagae çocuklara özel değildir ve kişisel veri toplamaz.
+**Çocuklar.** Pagae çocuklara yönelik değildir. Hesap açmak için en az 13 yaşında olmak gerekir.
 
 **İletişim:** [İLETİŞİM E-POSTASI BURAYA]
 
 ## English
-**Your books stay on your device.** PDFs, notes, highlights, OCR text and study cards are stored only in the app's local storage. There are no accounts, ads, analytics or tracking SDKs.
+**Your books stay on your device.** PDFs, notes, highlights, OCR text and study cards are stored only in the app's local storage. Reading needs no account, and there are no analytics or tracking SDKs.
 
-**AI features (Efai, Study mode, Translate).** They run only when you ask and after your one-time consent in the app. Then only the text the request needs (your selection, the page you are on, or a few passages related to your question; up to ~30,000 characters) is sent over an encrypted connection to our relay server and on to Groq Cloud. For picture requests such as "Analyze the image", an image of the current page is sent too. To share the free daily allowance fairly, the app sends a random installation number that is not linked to you; no account, name, e-mail or device data is sent. The relay does not store content; it keeps only temporary counters for rate limits (IP and installation number, at most 1 day). Groq's policy: https://groq.com/privacy-policy. If you decline or choose "On device" in Settings, no document content leaves your device.
+**Advertising.** A banner may be shown on the library screen, and a rewarded ad when you choose to earn Efai credits. Ads are served by Google AdMob, which processes data such as the advertising ID, IP address and device information under its own policy: https://policies.google.com/privacy. Where required you are asked for consent first; you can change your choice in Settings > Privacy. Book content is never used for advertising.
+
+**Account and community (optional).** If you open an account, your email address, username, name, optional photo and bio, a one-way hash of your password, the names of your signed-in devices and what you share yourself (short quotes, short page pictures, comments, lists, likes, follows) are stored on the efeerzurum.com.tr server. Book files and file names are not sent. Other members never see your email address. Details, data download and account deletion: https://efeerzurum.com.tr/pagae-hesap/#privacy and https://efeerzurum.com.tr/pagae-hesap/#delete
+
+**AI features (Efai, Study mode, Translate).** They run only when you ask and after your one-time consent in the app. Then only the text the request needs (your selection, the page you are on, or a few passages related to your question; up to ~30,000 characters) is sent over an encrypted connection to our relay server and on to Groq Cloud. For picture requests such as "Analyze the image", an image of the current page is sent too. To share the free daily allowance fairly, the app sends a random installation number that is not linked to you; no account, name, e-mail or device data is sent. The relay does not store content; it keeps only temporary counters for rate limits (IP and installation number, at most 1 day). Conversations in the Efai tab go to the Efai service of efeerzurum.com.tr and are kept on your phone; encrypted copies are kept on the server only if you switch on "Efai conversations on all my devices", and are deleted when you switch it off. Groq's policy: https://groq.com/privacy-policy. If you decline or choose "On device" in Settings, no document content leaves your device.
 
 **Backup.** Your books and notes are excluded from Android cloud backup and device-to-device transfer. To move them, you keep the file made with Settings > Your library > Export library yourself.
 
 **Permissions.** Internet (AI features) and sharing (cards/PDFs). Files are added only via the system file picker.
 
-**Deletion.** Uninstalling the app or clearing its storage deletes all data.
+**Deletion.** Uninstalling the app or clearing its storage deletes all data on the device. If you have an account, delete it separately in the app (Account > Delete account) or on the web page above; your data is then removed from the server at once.
 
-**Children.** Pagae is not directed to children and collects no personal data.
+**Children.** Pagae is not directed to children. You must be at least 13 to open an account.
 
 **Contact:** [CONTACT EMAIL HERE]

@@ -593,7 +593,7 @@
     _onScroll() {
       if (this._raf) return; this._raf = requestAnimationFrame(() => {
         this._raf = 0; if (!this.pages.length) return; const st = this.scroll.scrollTop, vh = this.scroll.clientHeight;
-        const i = this._pageAtY(st + vh * 0.4); if (i !== this.cur) { this.cur = i; this._emit(); } this._plan();
+        const i = this._pageAtY(st + vh * 0.4); if (i !== this.cur) { this.cur = i; this._emit(); } this._plan(); if (this.ev.scrolled) this.ev.scrolled(this);
       });
     }
     _bind() {
@@ -623,6 +623,7 @@
       if (this.tool && this.tool !== 'hand') return; if (this._linkAt && performance.now() - this._linkAt < 450) return;
       const r = this.scroll.getBoundingClientRect(), f = (x - r.left) / r.width, now = performance.now();
       if (this.readonly) { if (f < 0.28) this.step(-1); else if (f > 0.72) this.step(1); return; }
+      if (this.ev.liveTap) { const i = this._pageAtY(this.scroll.scrollTop + y - r.top), p = this.pages[i], b = p && p.el.getBoundingClientRect(); if (b && this.ev.liveTap(i, (x - b.left) / b.width, (y - b.top) / b.height)) { this.lastTap = null; return; } }
       const hit = this.hitHighlight(x, y); if (hit) { this.lastTap = null; this.ev.hlTap && this.ev.hlTap(hit, { x, y }); return; }
       const L0 = this.lastTap;
       if (L0 && now - L0.t < 320 && Math.hypot(x - L0.x, y - L0.y) < 40) { this.lastTap = null; const dt = L.prefs ? L.prefs.get('dbltap', 'full') : 'full'; if (dt === 'off') return; this.ev.toggleChrome && this.ev.toggleChrome(); if (dt === 'full' && this.ev.fullscreen) this.ev.fullscreen(); else this.setZoom(this.zoom > 1.05 ? 1 : 2.5, x, y); return; }

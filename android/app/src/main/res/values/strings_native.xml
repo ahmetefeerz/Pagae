@@ -577,7 +577,7 @@
     <string name="tr_begin">Start tour</string>
     <string name="tr_swipe">Swipe to move between pages</string>
     <string name="tr_welcome_t">Read. Understand. Create.</string>
-    <string name="tr_welcome_d">Your PDFs become real books, and Efai, the assistant inside, helps you understand and remember what you read.</string>
+    <string name="tr_welcome_d">PDF, EPUB and comics become real books, and Efai, the assistant inside, helps you understand and remember what you read.</string>
     <string name="tr_pick_t">What would you like to explore?</string>
     <string name="tr_pick_d">Pick the features you care about. You can replay this any time from Settings.</string>
     <string name="tr_end_t">You are ready</string>

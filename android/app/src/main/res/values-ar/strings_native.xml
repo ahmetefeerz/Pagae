@@ -577,7 +577,7 @@
     <string name="tr_begin">ابدأ الجولة</string>
     <string name="tr_swipe">اسحب للتنقل بين الصفحات</string>
     <string name="tr_welcome_t">اقرأ. افهم. أنشئ.</string>
-    <string name="tr_welcome_d">تحول ملفات PDF إلى كتب حقيقية، وإفاي المساعد داخلها يساعدك على الفهم وتذكر ما تقرأ.</string>
+    <string name="tr_welcome_d">تتحول ملفات PDF وEPUB والقصص المصوّرة إلى كتب حقيقية، ويساعدك Efai، المساعد المدمج، على فهم ما تقرأه وتذكّره.</string>
     <string name="tr_pick_t">ماذا تريد استكشافه؟</string>
     <string name="tr_pick_d">اختر الميزات التي تهمك. يمكنك إعادة تشغيلها في أي وقت من الإعدادات.</string>
     <string name="tr_end_t">أنت جاهز</string>

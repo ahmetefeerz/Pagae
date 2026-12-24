@@ -150,7 +150,7 @@
       doc.setTitle(st.rec.title); doc.setProducer('Pagae');
       const bytes = await doc.save(); await A.importBlob(new Blob([bytes], { type: 'application/pdf' }), st.rec.title + ' (PDF).pdf', { open: false });
       A.toast(T('Saved as a new PDF in your library (simplified layout).', 'Kitaplığına yeni PDF olarak kaydedildi (sadeleştirilmiş düzen).'), 3800);
-    } catch (e) { A.toast(T('Could not make the PDF: ', 'PDF yapılamadı: ') + (e.message || e), 4200); }
+    } catch (e) { A.toast(T('Could not make the PDF: {0}', 'PDF yapılamadı: {0}').replace('{0}', () => e.message || e), 4200); }
   }
   $('dv-back').onclick = () => A.closeReader();
   L.docview = { open, close, view, goTo, present, exitPresent, exportPdf, find, state: st, onBack() { if (!$('dv-present').classList.contains('hidden')) { exitPresent(); return true; } if (!$('dv-sheet').classList.contains('hidden')) { $('dv-sheet').classList.add('hidden'); return true; } return false; } };

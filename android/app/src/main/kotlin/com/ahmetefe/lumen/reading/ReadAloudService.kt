@@ -157,7 +157,7 @@ class ReadAloudService : Service(), TextToSpeech.OnInitListener {
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(this)
         val open = packageManager.getLaunchIntentForPackage(packageName)?.let { PendingIntent.getActivity(this, 1, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
         val text = paras.getOrNull(para)?.take(140) ?: ""
-        return b.setSmallIcon(R.drawable.ic_stat_read).setContentTitle(title.ifBlank { getString(R.string.rd_aloud) }).setContentText(text).setContentIntent(open).setOngoing(playing).setShowWhen(false)
+        return b.setSmallIcon(R.drawable.ic_notification).setContentTitle(title.ifBlank { getString(R.string.rd_aloud) }).setContentText(text).setContentIntent(open).setOngoing(playing).setShowWhen(false)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .addAction(action(android.R.drawable.ic_media_previous, getString(R.string.rd_prev), PREV))
             .addAction(if (playing) action(android.R.drawable.ic_media_pause, getString(R.string.rd_pause), PAUSE) else action(android.R.drawable.ic_media_play, getString(R.string.rd_play), PLAY))

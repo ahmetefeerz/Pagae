@@ -13,7 +13,9 @@ if (ksFile.exists()) ks.load(new FileInputStream(ksFile))
 def adsFile = rootProject.file('ads.properties')
 def ads = new Properties()
 if (adsFile.exists()) ads.load(new FileInputStream(adsFile))
-def adsTest = !(ads['admob.appId'] && ads['admob.rewarded'] && ads['admob.banner'])
+// -PpagaeDev: a side-by-side test build (com.ahmetefe.pagae.dev) for the owner's phone; it always uses Google's test ads
+def dev = project.hasProperty('pagaeDev')
+def adsTest = dev || !(ads['admob.appId'] && ads['admob.rewarded'] && ads['admob.banner'])
 def adApp = adsTest ? 'ca-app-pub-3940256099942544~3347511713' : ads['admob.appId']
 def adRewarded = adsTest ? 'ca-app-pub-3940256099942544/5224354917' : ads['admob.rewarded']
 def adBanner = adsTest ? 'ca-app-pub-3940256099942544/9214589741' : ads['admob.banner']
@@ -24,11 +26,11 @@ android {
         applicationId = 'com.ahmetefe.pagae'
         minSdk = 24
         targetSdk = 36
-        versionCode = 84
+        versionCode = 85
         testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
-        versionName = '2.5.0'
+        versionName = '3.0.0'
         ndk { debugSymbolLevel = 'SYMBOL_TABLE' }
-        manifestPlaceholders = [admobAppId: adApp]
+        manifestPlaceholders = [admobAppId: adApp, appLabel: dev ? 'Pagae Dev' : 'Pagae']
         buildConfigField 'String', 'AD_REWARDED', '"' + adRewarded + '"'
         buildConfigField 'String', 'AD_BANNER', '"' + adBanner + '"'
         buildConfigField 'boolean', 'ADS_TEST', adsTest.toString()
@@ -55,6 +57,7 @@ android {
         // the release's code shrinking, but debug-signed and testable: the on-device suite runs against it (gradle -PpagaeTest=minified)
         minified {
             initWith debug
+            if (dev) applicationIdSuffix = '.dev'
             minifyEnabled = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             proguardFile 'minified-test-keeps.pro'

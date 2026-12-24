@@ -157,7 +157,7 @@ test('Photo album: a photo opened with Add file starts an album; the Add button 
   const jpg = await p.evaluate(async () => { const c = document.createElement('canvas'); c.width = 300; c.height = 200; c.getContext('2d').fillRect(0, 0, 300, 200); const b = await new Promise((r) => c.toBlob(r, 'image/jpeg')); return Array.from(new Uint8Array(await b.arrayBuffer())); });
   await p.setInputFiles('#picker', { name: 'tatil.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpg) });
   await p.waitForFunction(() => Lumen.album.open && document.querySelectorAll('#al-grid .al-ph').length === 1, null, { timeout: 10000 });
-  assert(add.join() === 'file,album,notebook,quick,scan', 'add choices: ' + add.join());
+  assert(add.join() === 'file,album,notebook,quick,scan,sample', 'add choices: ' + add.join());
   assert(!errors.length, 'no page errors: ' + errors.join(' | '));
   await ctx.close();
 });

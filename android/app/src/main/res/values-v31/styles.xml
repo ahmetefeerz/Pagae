@@ -1,0 +1,8 @@
+<resources>
+    <!-- Android 12+: the system splash screen shows the Pagae mark on the app's own dark window -->
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0B0C10</item>
+        <item name="android:windowSplashScreenBackground">#0B0C10</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash</item>
+    </style>
+</resources>

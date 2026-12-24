@@ -86,9 +86,10 @@
       + `<button class="opt" data-add="album"><b>${esc(T('Photo album', 'Fotoğraf albümü'))}</b><span>${esc(T('Pick photos from your gallery and turn the pages like a real photo book.', 'Galerinden fotoğraf seç, sayfalarını gerçek bir fotoğraf kitabı gibi çevir.'))}</span></button>`
       + (L.nbhub ? `<button class="opt" data-add="notebook"><b>${esc(T('New notebook', 'Yeni not defteri'))}</b><span>${esc(T('Typed notes, to-dos, pictures and voice recordings; write by hand in the 3D book.', 'Yazılı notlar, yapılacaklar, resimler ve ses kayıtları; 3B kitapta elle yaz.'))}</span></button>` : '')
       + (L.nbedit ? `<button class="opt" data-add="quick"><b>${esc(T('Quick note', 'Hızlı not'))}</b><span>${esc(T('Opens straight to an empty page; saved as you type.', 'Doğrudan boş bir sayfa açar; yazdıkça kaydedilir.'))}</span></button>` : '')
-      + ($('btn-scan') ? `<button class="opt" data-add="scan"><b>${esc(T('Scan a document', 'Belge tara'))}</b><span>${esc(T('Use the camera to make a clean PDF.', 'Kamerayla temiz bir PDF yap.'))}</span></button>` : '');
+      + ($('btn-scan') ? `<button class="opt" data-add="scan"><b>${esc(T('Scan a document', 'Belge tara'))}</b><span>${esc(T('Use the camera to make a clean PDF.', 'Kamerayla temiz bir PDF yap.'))}</span></button>` : '')
+      + (L.sampleBook ? `<button class="opt" data-add="sample"><b>${esc(T('Sample book: Black Holes', 'Örnek kitap: Kara Delikler'))}</b><span>${esc(T('An illustrated book with moving pictures and questions for Efai. Works offline.', 'Hareketli resimleri ve Efai soruları olan resimli bir kitap. İnternetsiz okunur.'))}</span></button>` : '');
     $('lib-sheet').classList.remove('hidden');
-    $('ls-body').querySelectorAll('[data-add]').forEach((b) => { b.onclick = () => { $('lib-sheet').classList.add('hidden'); const a = b.dataset.add; if (a === 'file') $('picker').click(); else if (a === 'album') L.album.create(); else if (a === 'notebook') L.nbhub.createSheet(); else if (a === 'quick') L.nbedit.createNew({ title: T('Quick note', 'Hızlı not') + ' · ' + new Date().toLocaleDateString(), template: 'blank' }); else $('btn-scan').click(); }; });
+    $('ls-body').querySelectorAll('[data-add]').forEach((b) => { b.onclick = () => { $('lib-sheet').classList.add('hidden'); const a = b.dataset.add; if (a === 'file') $('picker').click(); else if (a === 'sample') L.sampleBook.open(); else if (a === 'album') L.album.create(); else if (a === 'notebook') L.nbhub.createSheet(); else if (a === 'quick') L.nbedit.createNew({ title: T('Quick note', 'Hızlı not') + ' · ' + new Date().toLocaleDateString(), template: 'blank' }); else $('btn-scan').click(); }; });
   };
   $('picker').onchange = async () => {
     const f = $('picker').files[0]; $('picker').value = ''; if (!f) return;
@@ -147,11 +148,12 @@
       let ok = await readable(blob), src;
       if (L.nb && /\.(md|markdown|txt)$/i.test(name || '')) ok = await textNotebook(ok, name);   // 2.1: Markdown and text files become notebooks
       try { src = await L.openBook(ok.blob, name); } catch (e) { if (e && (e.name === 'InvalidPDFException' || e.name === 'FormatError')) throw importErr('damaged'); throw e; }
-      const title = src.type === 'notebook' && src.nb && src.nb.title ? src.nb.title : name.replace(/\.(pdf|epub|cbz|zip|docx|xlsx|pptx|pagae-album|pagae-notebook|md|markdown|txt)$/i, '');
+      const title = src.type === 'notebook' && src.nb && src.nb.title ? src.nb.title : src.type === 'epub' && String(src.title || '').trim() ? String(src.title).trim().slice(0, 200) : name.replace(/\.(pdf|epub|cbz|zip|docx|xlsx|pptx|pagae-album|pagae-notebook|md|markdown|txt)$/i, '');
       id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       const rec = { id, title, type: src.type, count: src.count, last: 0, opened: Date.now(), added: Date.now(), size: ok.size, modified: blob.lastModified || 0, locked: !!src.locked, thumb: src.locked ? '' : await thumbnail(src), thumbHi: src.locked ? '' : await thumbnail(src, 600), blob: ok.blob };
       if (src.type === 'notebook') { rec.nbPages = L.nb.live(src.nb).length; rec.thumb = L.nb.cover(src.nb, 360); rec.thumbHi = L.nb.cover(src.nb, 600); if (o.folder) rec.nbFolder = o.folder; }
-      if (L.studio && src.type !== 'notebook' && src.type !== 'album' && !rec.locked) await L.studio.prepare(rec, src).catch(() => false);   // 2.2: a Pagae design beside the original cover
+      if (L.studio && src.type !== 'notebook' && src.type !== 'album' && !src.comic && !rec.locked) await L.studio.prepare(rec, src).catch(() => false);   // 2.2: a Pagae design beside the original cover
+      if (src.comic) rec.comic = true;
       let stored = false;
       try { await db.put(rec); const back = await db.get(id); stored = !!(back && back.blob && back.blob.size === ok.size); if (!stored) await db.del(id).catch(() => {}); }
       catch (e) { await db.del(id).catch(() => {}); }
@@ -183,7 +185,8 @@
   const showLoading = (on) => $('loading').classList.toggle('hidden', !on);
 
   // ---- reading screens: book (3D) and PDF viewer ---------------------------------------------------
-  const active = () => (mode === 'doc' ? (L.docview && L.docview.view) : mode === 'viewer' ? viewer : reader);
+  const active = () => (mode === 'doc' ? (L.docview && L.docview.view) : mode === 'viewer' ? viewer : mode === 'comic' ? comic : reader);
+  let comic = null;   // 3.0: the comic reader; it answers to the same calls as the 3D reader, so the other modules see it as L.app.reader
   const chromeEls = () => (mode === 'viewer' ? ['v-top', 'v-bottom'] : ['top', 'bottom']);
   function ensureReader() {
     if (reader) return reader;
@@ -198,6 +201,7 @@
       hint: (m) => toast(m, 3200),
       noteAt: (p, x, y) => hooks.noteAt && hooks.noteAt(p, x, y),
       error: (m) => toast(m),
+      drawn: (r, moving) => { if (L.live && mode === 'book') L.live.frame(r, moving); }, liveTap: (i, x, y) => !!(L.live && reader.src && L.live.tap(reader.src, i, x, y)),
       quality: () => { toast('Drawing was lightened to keep page turns smooth. Your quality choice is unchanged.', 3600); syncSeg(); },
     });
     reader.decorate = (i, canvas) => { if (annots) annots.paint(i, canvas); };
@@ -212,11 +216,16 @@
       toggleChrome: () => { if (!ro) setChrome($('v-top').classList.contains('off')); },
       zoomChange: showZoom,
       fullscreen: () => { if (L.vview) L.vview.toggle(); },
+      scrolled: (v) => { if (L.live && mode === 'viewer') L.live.scrolled(v); }, liveTap: (i, x, y) => !!(L.live && L.live.tap(viewer.src, i, x, y)),
       hlTap: (a) => { if (a.type === 'note') hooks.noteOpen && hooks.noteOpen(a); else showBar('edit', a); },
       noteAt: (p, x, y) => hooks.noteAt && hooks.noteAt(p, x, y),
       error: (m) => toast(m),
     });
     return viewer;
+  }
+  function ensureComic() {
+    if (!comic) comic = new L.Comic($('comic'), { change: updateUi, zoomChange: showZoom, toggleChrome: () => { if (!ro) setChrome($('cx-top').classList.contains('off')); }, end: () => toast(T('This is the last page.', 'Son sayfadasın.'), 1400) });
+    return comic;
   }
   function vtheme() { return store.get('vtheme', 'paper'); }
 
@@ -252,6 +261,7 @@
   /** a book that can be read in the book and in the viewer (1.8: EPUB too, set into pages) */
   const pdfLike = (rec) => !!rec && (rec.type === 'pdf' || rec.type === 'epub');
   async function decideMode(rec) {
+    if (rec.comic) return rec.comicMode || 'comic';   // a comic opens as one, until the reader picks another view for it
     if (!pdfLike(rec) && !pagesOf(rec)) return 'book';
     const dm = L.prefs && L.prefs.docValue('mode', rec.id); if (dm === 'book' || dm === 'viewer') return dm;
     const pref = store.get('pdfMode', 'ask'); if (pref === 'book' || pref === 'viewer') return pref;
@@ -281,9 +291,13 @@
       finally { showLoading(false); }
       return;
     }
-    const m = opts.mode || await decideMode(rec); if (!m) return;
+    if (!opts.mode && !opts.src && (rec.type === 'epub' || rec.type === 'cbz')) { // 3.0: what is inside decides how it opens (a comic, or a book to read)
+      showLoading(true); try { opts = Object.assign({}, opts, { src: await L.openBook(rec.blob, rec.title) }); } catch (e) { console.error(e); toast(T('Could not open this file: ', 'Bu dosya açılamadı: ') + e.message, 5200); return; } finally { showLoading(false); }
+      if (!!rec.comic !== !!opts.src.comic) { rec.comic = !!opts.src.comic; db.put(rec).catch(() => {}); }
+    }
+    const m = opts.mode || await decideMode(rec); if (!m) { if (opts.src && opts.src.close) opts.src.close(); return; }
     mode = m; current = rec; annots = new L.Annots(rec.id, onAnnotChange); updateBadges();
-    $('library').classList.add('hidden'); $('reader').classList.toggle('hidden', m !== 'book'); $('viewer').classList.toggle('hidden', m !== 'viewer');
+    $('library').classList.add('hidden'); $('reader').classList.toggle('hidden', m !== 'book'); $('viewer').classList.toggle('hidden', m !== 'viewer'); $('comic').classList.toggle('hidden', m !== 'comic');
     hideBar(); showZoom(1); showLoading(true);
     const page = opts.page !== undefined ? opts.page : (rec.last || 0);
     try {
@@ -294,19 +308,23 @@
       if (m === 'book') {
         const r = ensureReader(); r.setQuality(quality); r.setReadonly(ro); r.annots = annots; r.setTool(null); await r.open(src, page);
         $('book-title').textContent = rec.title; $('scrub').max = String(Math.max(1, src.count));
+      } else if (m === 'comic') {
+        const c = ensureComic(); c.setReadonly(ro); $('cx-title').textContent = rec.title; $('cx-scrub').max = String(Math.max(1, src.count)); await c.open(src, page, rec.id); $('cx-scrub').dir = c.rtl ? 'rtl' : 'ltr';
       } else {
         const v = ensureViewer(); v.setTheme(vtheme(), true); v.setReadonly(ro); await v.open(src, page, annots);
         $('v-title').textContent = rec.title; $('v-scrub').max = String(Math.max(1, src.count));
       }
-      rec.mode = m; setChrome(!ro); applyRo(); hooks.opened && hooks.opened(src, rec, m);
+      if (src.broken && src.broken.length) toast(T('{0} pictures are missing or damaged in this file. The rest can be read.', 'Bu dosyada {0} resim eksik ya da bozuk. Kalanı okunabilir.').replace('{0}', src.broken.length), 5200);
+      rec.mode = m; if (L.live && m === 'viewer') L.live.scrolled(viewer); setChrome(!ro); applyRo(); hooks.opened && hooks.opened(src, rec, m);
     } catch (e) { if (!e.cancelled) { console.error(e); toast('Could not open this book: ' + e.message, 4200); } closeReader(); }
     finally { showLoading(false); }
   }
-  async function switchMode() {
-    if (!current || (!pdfLike(current) && !pagesOf(current)) || (mode !== 'book' && mode !== 'viewer')) return;
-    const page = mode === 'viewer' ? viewer.current : (reader.visiblePages()[0] || 0), next = mode === 'viewer' ? 'book' : 'viewer';
+  async function switchMode(to) {
+    if (!current || (!pdfLike(current) && !pagesOf(current) && !current.comic) || !['book', 'viewer', 'comic'].includes(mode)) return;
+    const page = active().visiblePages()[0] || 0, next = typeof to === 'string' ? to : mode === 'book' ? (pdfLike(current) || pagesOf(current) ? 'viewer' : 'comic') : 'book';
+    if (current.comic) current.comicMode = next;
     current.last = page; await db.put(current).catch(() => {});
-    if (mode === 'viewer') viewer.close(); else reader._reset();
+    if (mode === 'viewer') viewer.close(); else active()._reset();
     await openBook(current, { mode: next, page });
   }
   function updateUi(s) { if (hooks.pageChanged) setTimeout(hooks.pageChanged, 0);
@@ -314,6 +332,8 @@
     const page = Math.min(s.page + 1, s.count), pct = Math.round(100 * (page - 1) / Math.max(1, s.count - 1));
     if (mode === 'viewer') {
       $('v-scrub').value = String(page); $('v-label').textContent = `Page ${page} of ${s.count}`; $('v-sub').textContent = `${pct}% read`;
+    } else if (mode === 'comic') {
+      const ps = s.pages || [s.page]; $('cx-scrub').value = String(page); $('cx-sub').textContent = `${pct}% read`; $('cx-label').textContent = ps.length > 1 ? `Pages ${ps[0] + 1}–${ps[1] + 1} of ${s.count}` : `Page ${page} of ${s.count}`;
     } else {
       $('scrub').value = String(page);
       $('page-label').textContent = s.mode === 'spread' && s.cur + 2 <= s.count ? `Pages ${s.cur + 1}–${s.cur + 2} of ${s.count}` : `Page ${page} of ${s.count}`;
@@ -324,19 +344,20 @@
   }
   function setChrome(on) {
     if (ro) on = false;
-    for (const id of ['top', 'bottom', 'v-top', 'v-bottom']) $(id).classList.toggle('off', !on);
+    for (const id of ['top', 'bottom', 'v-top', 'v-bottom', 'cx-top', 'cx-bottom']) $(id).classList.toggle('off', !on);
     clearTimeout(zoomT); zoomChip(on);
     if (on) armChromeHide(); else hideBar(true);
   }
   function armChromeHide() { clearTimeout(chromeT); chromeT = setTimeout(() => { if (!barVisible()) setChrome(false); }, 3600); }
   function closeReader() {
-    hooks.closed && hooks.closed(); document.getElementById('read-prog').classList.remove('on');
-    if (reader) reader._reset(); if (viewer) viewer.close(); if (mode === 'doc' && L.docview) L.docview.close();
+    if (L.live) L.live.clear(); hooks.closed && hooks.closed(); document.getElementById('read-prog').classList.remove('on');
+    if (reader) reader._reset(); if (viewer) viewer.close(); if (comic) comic.close(); if (mode === 'doc' && L.docview) L.docview.close();
     setReadonly(false, true); hideBar(); showZoom(1);
     clearTimeout(saveT); if (current) db.put(current).catch(() => {}); current = null; annots = null; mode = null;
-    $('reader').classList.add('hidden'); $('viewer').classList.add('hidden'); $('library').classList.remove('hidden'); renderShelf();
+    $('reader').classList.add('hidden'); $('viewer').classList.add('hidden'); $('comic').classList.add('hidden'); $('library').classList.remove('hidden'); renderShelf();
   }
-  $('btn-back').onclick = closeReader; $('v-back').onclick = closeReader;
+  $('btn-back').onclick = closeReader; $('v-back').onclick = closeReader; $('cx-back').onclick = closeReader;
+  $('cx-scrub').oninput = (e) => { comic && comic.goTo(parseInt(e.target.value, 10) - 1, false); armChromeHide(); };
   $('btn-prev').onclick = () => { reader && reader.go(false); armChromeHide(); };
   $('btn-next').onclick = () => { reader && reader.go(true); armChromeHide(); };
   $('scrub').oninput = (e) => { reader && reader.goTo(parseInt(e.target.value, 10) - 1); armChromeHide(); };
@@ -355,8 +376,8 @@
     chip.classList.toggle('hidden', off); clearTimeout(zoomT); if (off) { chip.classList.remove('show'); return; }
     if (Math.abs(z - was) > 0.004) { zoomChip(true); zoomT = setTimeout(() => zoomChip(chromeOn()), 1200); }
   }
-  const chromeOn = () => !$((mode === 'viewer' ? 'v-' : '') + 'top').classList.contains('off');
-  $('zoom-chip').onclick = () => { if (mode === 'viewer') viewer.setZoom(1); else if (reader) reader.resetZoom(false); armChromeHide(); };
+  const chromeOn = () => !$((mode === 'viewer' ? 'v-' : mode === 'comic' ? 'cx-' : '') + 'top').classList.contains('off');
+  $('zoom-chip').onclick = () => { if (mode === 'viewer') viewer.setZoom(1); else if (mode === 'comic') comic.resetZoom(); else if (reader) reader.resetZoom(false); armChromeHide(); };
 
   // ---- read-only mode: nothing but page changes ---------------------------------------------------
   let lockHeld = false, lockHide = false;
@@ -366,7 +387,7 @@
     $('o-readonly').classList.toggle('on', ro);
   }
   function setReadonly(on, silent) {
-    ro = !!on; if (reader) reader.setReadonly(ro); if (viewer) viewer.setReadonly(ro);
+    ro = !!on; if (comic) comic.setReadonly(ro); if (reader) reader.setReadonly(ro); if (viewer) viewer.setReadonly(ro);
     if (ro) { hideBar(true); setChrome(false); showZoom(1); } else if (current && !silent) setChrome(true);
     applyRo(); if (ro && !silent) toast('Read-only: tap or swipe to change pages. Hold the lock to leave.', 3600);
   }
@@ -425,7 +446,7 @@
   $('hl-list').addEventListener('click', (e) => {
     const del = e.target.closest('[data-del]'); if (del) { e.stopPropagation(); annots.remove(del.dataset.del); return; }
     const it = e.target.closest('.hl-item'); if (!it) return; $('hl-sheet').classList.add('hidden');
-    const p = parseInt(it.dataset.p, 10); if (A.jumpTo) A.jumpTo(p, true); else if (mode === 'viewer') viewer.goTo(p, true); else reader.goTo(p);
+    const p = parseInt(it.dataset.p, 10); if (A.jumpTo) A.jumpTo(p, true); else if (mode === 'viewer') viewer.goTo(p, true); else active().goTo(p);
   });
   function openHlSheet() { renderHlList(); $('hl-sheet').classList.remove('hidden'); }
   $('hl-close').onclick = () => $('hl-sheet').classList.add('hidden');
@@ -441,8 +462,8 @@
     $('o-ostudio').classList.toggle('hidden', !(off && L.nativeShell && L.nativeShell.canStudio && L.nativeShell.canStudio()));
     $('o-odoc').classList.toggle('hidden', !(off && L.docview));
     $('o-epub').classList.toggle('hidden', !(current && current.type === 'epub' && (mode === 'book' || mode === 'viewer')));
-    $('o-switch').classList.toggle('hidden', !pdf);
-    $('o-switch-t').textContent = toViewer ? 'Switch to PDF viewer' : 'Switch to book view';
+    $('o-switch').classList.toggle('hidden', !pdf || mode === 'comic'); $('o-comic').classList.toggle('hidden', !(current && current.comic && mode !== 'comic')); $('o-comicset').classList.toggle('hidden', mode !== 'comic'); $('o-book3d').classList.toggle('hidden', mode !== 'comic');
+    $('o-switch-t').textContent = toViewer ? (current && current.type === 'epub' ? 'Switch to scrolling view' : 'Switch to PDF viewer') : 'Switch to book view';
     $('o-switch-d').textContent = toViewer ? 'Scroll the pages, pinch to zoom, use the night theme and make highlights.' : 'An open book with real page turns, shadows and sound.';
     if ($('o-vt')) $('o-vt').classList.toggle('hidden', !pdf); $('o-rotate').classList.toggle('hidden', mode !== 'viewer');
     document.querySelectorAll('#o-vtheme button').forEach((b) => b.classList.toggle('on', b.dataset.v === vtheme()));
@@ -477,13 +498,15 @@
   $('ep-size').addEventListener('click', (e) => { const b = e.target.closest('button[data-d]'); if (!b || !L.epub) return; const s = Math.round((L.epub.look().size + 0.1 * +b.dataset.d) * 100) / 100; epApply({ size: Math.max(0.75, Math.min(1.8, s)) }); });
   for (const [id, k, num] of [['ep-lh', 'lh', true], ['ep-margin', 'margin', true], ['ep-font', 'font', false], ['ep-theme', 'theme', false]])
     $(id).addEventListener('click', (e) => { const b = e.target.closest('button[data-v]'); if (b) epApply({ [k]: num ? +b.dataset.v : b.dataset.v }); });
-  for (const b of document.querySelectorAll('.js-opts')) b.onclick = () => (L.qs ? L.qs.open() : openOpts()); // Pagae 1.2: quick settings first, all options one tap away
+  for (const b of document.querySelectorAll('.js-opts')) b.onclick = () => (mode === 'comic' && L.comicUi ? L.comicUi.open() : L.qs ? L.qs.open() : openOpts()); // Pagae 1.2: quick settings first, all options one tap away
   // 2.4: the top bar keeps search, Efai, Tools and Reading options; drawing, highlights and study moved into the Tools sheet
   for (const b of document.querySelectorAll('.js-tools')) b.onclick = () => { document.body.classList.toggle('viewer-on', mode === 'viewer'); openOpts(); };
   const fromTools = (sel) => () => { $('opts-sheet').classList.add('hidden'); const t = document.querySelector(sel); if (t) t.click(); };
   $('o-draw').onclick = fromTools('.js-draw'); $('o-hls').onclick = fromTools('.js-hl');
   $('opts-close').onclick = () => $('opts-sheet').classList.add('hidden');
   $('opts-sheet').addEventListener('click', (e) => { if (e.target === $('opts-sheet')) $('opts-sheet').classList.add('hidden'); });
+  $('o-comic').onclick = () => { $('opts-sheet').classList.add('hidden'); switchMode('comic'); }; $('o-book3d').onclick = () => { $('opts-sheet').classList.add('hidden'); switchMode('book'); };
+  $('o-comicset').onclick = () => { $('opts-sheet').classList.add('hidden'); L.comicUi.open(); };
   $('o-switch').onclick = () => { $('opts-sheet').classList.add('hidden'); switchMode(); };
   $('o-ostudio').onclick = async () => { $('opts-sheet').classList.add('hidden'); if (!current || !(await L.nativeShell.officeStudio(current).catch(() => false))) toast(L.i18n ? L.i18n.t('The editor could not open this file.') : 'The editor could not open this file.'); };
   $('o-oedit').onclick = async () => { $('opts-sheet').classList.add('hidden'); if (!current || !(await L.nativeShell.officeEdit(current).catch(() => false))) toast(L.i18n ? L.i18n.t('The text correction screen could not open this file.') : 'The text correction screen could not open this file.'); };
@@ -671,7 +694,7 @@
     if (L.cmap && L.cmap.onBack()) return true;
     if (L.scan && L.scan.onBack()) return true;
     if (L.compare && L.compare.onBack()) return true;
-    for (const id of ['fc-sheet', 'st-sheet', 'rf-set', 'chat-sheet', 'pw-sheet', 'lib-sheet', 'note-sheet', 'an-sheet', 'search-sheet', 'nav-sheet', 'hl-sheet', 'opts-sheet', 'theme-sheet', 'efai-sheet', 'sheet']) if (!$(id).classList.contains('hidden')) { $(id).classList.add('hidden'); return true; }
+    for (const id of ['fc-sheet', 'st-sheet', 'rf-set', 'chat-sheet', 'pw-sheet', 'lib-sheet', 'note-sheet', 'an-sheet', 'search-sheet', 'nav-sheet', 'cx-sheet', 'hl-sheet', 'opts-sheet', 'theme-sheet', 'efai-sheet', 'sheet']) if (!$(id).classList.contains('hidden')) { $(id).classList.add('hidden'); return true; }
     if (L.docview && mode === 'doc' && L.docview.onBack()) return true;
     if (L.focus && L.focus.onBack()) return true;
     if (L.reflow && L.reflow.isOpen()) { L.reflow.close(); return true; }
@@ -694,5 +717,5 @@
   })();
   /** called by the Android shell once an "Open with" / "Share" file has been copied (on a worker thread) */
   window.__lumenOpen = async (path, name) => { showLoading(true); try { if (L.kv) await L.kv.ready; const res = await fetch(path), blob = await res.blob(); await importBlob(blob, name || 'book'); } catch (e) { toast(L.i18n.t('Could not open the shared file.', 'Paylaşılan dosya açılamadı.')); showLoading(false); } };
-  L.app = { importFail: (kind) => toast(IMPORT_MSG()[kind] || IMPORT_MSG().unreadable, 7000), closeReader: () => closeReader(), openOpts: () => openOpts(), applyTheme: (id) => applyTheme(id), hlSelectionPage: () => { const p = barMode === 'edit' && barAnnot ? barAnnot.page : (selInfo && selInfo.pages && selInfo.pages[0] ? selInfo.pages[0].page : null); return p == null ? null : p; }, hlSelectionText: () => (barMode === 'edit' && barAnnot ? barAnnot.text : (selInfo && selInfo.text) || ''), hooks, toast, renderShelf, esc, efaiCfg, active, setChrome, get current() { return current; }, get reader() { return reader; }, get viewer() { return viewer; }, get annots() { return annots; }, get mode() { return mode; }, openBook, openSheet: () => openSheet(), switchMode, officeView, pdfBlob, officePages, isOffice, setReadonly, setVTheme, importBlob, replaceBlob, openFromLibrary, db, thumbnail, applyTheme, runEfai, pageSound, store };
+  L.app = { importFail: (kind) => toast(IMPORT_MSG()[kind] || IMPORT_MSG().unreadable, 7000), closeReader: () => closeReader(), openOpts: () => openOpts(), applyTheme: (id) => applyTheme(id), hlSelectionPage: () => { const p = barMode === 'edit' && barAnnot ? barAnnot.page : (selInfo && selInfo.pages && selInfo.pages[0] ? selInfo.pages[0].page : null); return p == null ? null : p; }, hlSelectionText: () => (barMode === 'edit' && barAnnot ? barAnnot.text : (selInfo && selInfo.text) || ''), hooks, toast, renderShelf, esc, efaiCfg, active, setChrome, get current() { return current; }, get reader() { return mode === 'comic' ? comic : reader; }, get viewer() { return viewer; }, get annots() { return annots; }, get mode() { return mode; }, openBook, openSheet: () => openSheet(), switchMode, officeView, pdfBlob, officePages, isOffice, setReadonly, setVTheme, importBlob, replaceBlob, openFromLibrary, db, thumbnail, applyTheme, runEfai, pageSound, store };
 })();

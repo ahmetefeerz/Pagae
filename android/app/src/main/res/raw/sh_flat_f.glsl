@@ -16,7 +16,7 @@ uniform float u_stack;            // 0..1 page-stack thickness on the outer side
 uniform float u_seed;             // per-page variation seed
 uniform float u_grain;            // fine paper-fibre amplitude (0 == off)
 
-float pg_hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float pg_hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 float pg_noise(vec2 p) {
     vec2 i = floor(p), f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
@@ -104,9 +104,21 @@ out vec4 f_color;
 uniform vec3 u_key;
 #define KEY_LIGHT u_key
 
+uniform vec2 u_lf[5];
+uniform float u_lf_k;           // strength, 0: no leaf is turning
+vec2 leaf_edge(float v) { float t = clamp(v, 0.0, 1.0) * 4.0; int i = int(min(t, 3.0)); return mix(u_lf[i], u_lf[i + 1], t - float(i)); }
+float leaf_light(vec2 uv) {
+    if (u_lf_k <= 0.0) return 1.0;
+    float g = u_spine < 0.5 ? 1.0 : -1.0, a = abs(uv.x - u_spine) * u_page_aspect; vec2 e = leaf_edge(uv.y);
+    float d = a - g * e.x, vis = 0.5 + 0.5 * d / max(length(vec2(d, e.y)), 1e-4);
+    vec2 s = leaf_edge(uv.y - 0.6 * e.y); float w = 0.012 + 0.30 * s.y, sh = (1.0 - smoothstep(-w, w, a - g * s.x - g * 0.4 * s.y)) * smoothstep(0.0, 0.05, s.y);
+    float lamp = u_diffuse * 0.8111, all = u_ambient + lamp;
+    return 1.0 - u_lf_k * (lamp / all * 0.85 * sh + u_ambient / all * 0.72 * (1.0 - vis));
+}
+
 void main() {
     vec4 sampled = texture(u_texture, v_uv);
     vec3 n = normalize(v_normal);
     float lit = (u_ambient + u_diffuse * max(dot(n, KEY_LIGHT), 0.0)) / (u_ambient + u_diffuse * KEY_LIGHT.z);
-    f_color = vec4(sampled.rgb * u_brightness * book_tone(v_uv) * lit, sampled.a * u_alpha * corner_alpha(v_uv));
+    f_color = vec4(sampled.rgb * u_brightness * leaf_light(v_uv) * book_tone(v_uv) * lit, sampled.a * u_alpha * corner_alpha(v_uv));
 }

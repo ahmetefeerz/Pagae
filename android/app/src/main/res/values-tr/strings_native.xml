@@ -577,7 +577,7 @@
     <string name="tr_begin">Tura başla</string>
     <string name="tr_swipe">Sayfalar arasında geçmek için kaydır</string>
     <string name="tr_welcome_t">Oku. Anla. Üret.</string>
-    <string name="tr_welcome_d">PDF’lerin gerçek kitaplara dönüşür; içindeki asistan Efai okuduklarını anlamana ve hatırlamana yardım eder.</string>
+    <string name="tr_welcome_d">PDF, EPUB ve çizgi romanlar gerçek kitaba dönüşür; içindeki yardımcı Efai okuduğunu anlamana ve hatırlamana yardım eder.</string>
     <string name="tr_pick_t">Neyi keşfetmek istersin?</string>
     <string name="tr_pick_d">İlgilendiğin özellikleri seç. Bu turu istediğin zaman Ayarlar’dan yeniden izleyebilirsin.</string>
     <string name="tr_end_t">Hazırsın</string>

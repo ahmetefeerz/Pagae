@@ -37,6 +37,8 @@ class GlProgram(vertex: String, fragment: String, attribs: List<String>, private
     fun set(name: String, v: Int) = set(name, v.toDouble())
     fun set(name: String, a: Double, b: Double) { val u = uniforms[name] ?: return; GLES30.glUniform2f(u.loc, a.toFloat(), b.toFloat()) }
     fun set(name: String, v: DoubleArray) { val u = uniforms[name] ?: return; if (v.size >= 4 && u.type == GLES30.GL_FLOAT_VEC4) GLES30.glUniform4f(u.loc, v[0].toFloat(), v[1].toFloat(), v[2].toFloat(), v[3].toFloat()) else if (v.size >= 3) GLES30.glUniform3f(u.loc, v[0].toFloat(), v[1].toFloat(), v[2].toFloat()) else GLES30.glUniform2f(u.loc, v[0].toFloat(), v[1].toFloat()) }
+    fun vec2s(name: String, v: FloatArray) { val u = uniforms[name] ?: return; GLES30.glUniform2fv(u.loc, v.size / 2, v, 0) }
+    fun vec3s(name: String, v: FloatArray) { val u = uniforms[name] ?: return; GLES30.glUniform3fv(u.loc, v.size / 3, v, 0) }
     fun mvp(m: DoubleArray) { val u = uniforms["u_mvp"] ?: return; GLES30.glUniformMatrix4fv(u.loc, 1, false, Mat4.gl(m), 0) }
     fun mat(name: String, m: DoubleArray) { val u = uniforms[name] ?: return; GLES30.glUniformMatrix4fv(u.loc, 1, false, Mat4.gl(m), 0) }
     fun release() { GLES30.glDeleteProgram(id) }
@@ -67,7 +69,12 @@ class GridMesh(nu: Int, nv: Int) : GlMesh(grid(nu, nv), gridIndex(nu, nv), 16, l
             for (r in 0 until nv) for (c in 0 until nu) { val tl = r * stride + c; val tr = tl + 1; val bl = tl + stride; val br = bl + 1; idx[k++] = tl; idx[k++] = bl; idx[k++] = tr; idx[k++] = tr; idx[k++] = bl; idx[k++] = br }; return idx }
     }
 }
-class StackGl(m: StackMesh) : GlMesh(m.vertices, m.indices, 32, listOf(3 to 0, 3 to 12, 2 to 24))
+class StackGl(m: StackMesh) : GlMesh(weave(m), m.indices, 48, listOf(3 to 0, 3 to 12, 2 to 24, 4 to 32)) {
+    companion object {
+        /** the 8 numbers of a point and the 4 that let it follow the thickness, side by side */
+        private fun weave(m: StackMesh): FloatArray { val n = m.vertices.size / 8; val o = FloatArray(n * 12); for (i in 0 until n) { m.vertices.copyInto(o, i * 12, i * 8, i * 8 + 8); m.grow.copyInto(o, i * 12 + 8, i * 4, i * 4 + 4) }; return o }
+    }
+}
 
 object GlTex {
     private var maxAniso = -1f

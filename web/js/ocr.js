@@ -45,7 +45,7 @@
     } finally { persist(); try { await worker.terminate(); } catch (e) { /* ignore */ } }
     return done;
   }
-  const eta = (d, n, t0) => (d >= 2 ? ' · ' + T('about ', 'yaklaşık ') + Math.max(1, Math.round(((Date.now() - t0) / d) * (n - d) / 60000)) + T(' min left', ' dk kaldı') : '');
+  const eta = (d, n, t0) => (d >= 2 ? ' · ' + T('about {0} min left', 'yaklaşık {0} dk kaldı').replace('{0}', Math.max(1, Math.round(((Date.now() - t0) / d) * (n - d) / 60000))) : '');
   function status(msg, frac) { const m = $('oc-msg'); if (m) m.textContent = msg; const b = $('oc-bar'); if (b && frac != null) b.style.width = Math.round(frac * 100) + '%'; }
 
   function paint() {
@@ -61,7 +61,7 @@
     const list = all ? [...Array(st.src.count).keys()].filter((i) => !(i in st.map)) : [cur]; if (!list.length) { A.toast(T('Every page is already recognised.', 'Tüm sayfalar zaten tanındı.')); return; }
     st.busy = true; st.ctl = new AbortController(); paint(); const rec = st.rec;
     try { const n = await run(list, st.lang, st.ctl); refreshUsers(); if (st.rec === rec) A.toast(T(`${n} pages recognised.`, `${n} sayfa tanındı.`), 2600); }
-    catch (e) { A.toast(T('Text recognition failed: ', 'Metin tanıma başarısız: ') + e.message, 4200); }
+    catch (e) { A.toast(T('Text recognition failed: {0}', 'Metin tanıma başarısız: {0}').replace('{0}', () => e.message), 4200); }
     st.busy = false; st.ctl = null; if (st.rec === rec) { paint(); status(''); }
   }
   function open() {

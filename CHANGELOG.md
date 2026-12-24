@@ -1,5 +1,40 @@
 # Pagae — Değişiklik günlüğü
 
+## 3.0.0 (versionCode 85) — Yeni sayfa hareketi, Efai sekmesi, EPUB ve çizgi roman, hesap
+
+### 3D kitap
+- **Sayfa hareketi Blender'da yapılan gerçek bir kâğıt yapraktan geliyor.** Kaldırma, kıvrılma, düşme ve yığına oturma tek hareket; sayfa yığına geçerken görüntü sıçramaz. Uygulama Blender'a bağımlı değil: hareket küçük bir veri dosyası olarak pakette.
+- Web ve yerel 3D kitap aynı yaprağı kullanır.
+- Kitabın arkasında kalan ve görünmeyen katmanlar artık çizilmiyor.
+- Kapak malzemesi (deri, mat, parlak) ve parlaklık ayarı web kitabında da çalışıyor; önceden etkisizdi. Açık renkli kapaklar parlamada solmuyor.
+
+### EPUB ve çizgi roman
+- EPUB dosyaları bozuk paket, eksik içindekiler ve hatalı resimlere karşı dayanıklı; onarılabilen dosya açılır, açılamayan için nedeni söylenir.
+- Yeni çizgi roman okuyucusu: CBZ ve resimlerden oluşan EPUB'lar için tek sayfa, çift sayfa ya da uzun şerit (webtoon); sağdan sola okuma; geniş taramaları iki sayfaya bölme. 3D kitapta açma seçeneği duruyor.
+- EPUB kitapları kitaplıkta dosya adıyla değil kendi adıyla görünür.
+- **Çalışma modu ve "bir dosyaya sor" artık EPUB ile de çalışır.**
+
+### Efai
+- **Efai sekmesi**: efeerzurum.com.tr'deki Efai ile aynı hizmet, aynı kara delik ve aynı görünüm. Sohbet geçmişi, kitap ekleme, akan yanıt, düzenleme ve yeniden deneme var.
+- Kitap içi Efai bulunduğun sayfayla çalışmayı sürdürür.
+
+### Pagae ile gelen kitap
+- **Kara Delikler: Evrenin Derinlikleri ve Efai Intelligence**: hareketli resimleri olan, sayfadan Efai'ye soru sorulabilen, internetsiz okunan bir kitap. İstersen kaldırabilirsin.
+
+### Hesap ve topluluk (isteğe bağlı)
+- Okumak için hesap gerekmez. Sunucu açıldığında topluluk sekmesi belirir; o zamana kadar sekmede Profil durur.
+- Kitaptan kısa alıntı ya da sayfanın bir parçasını kart olarak paylaşma, takip, beğeni, yorum, kaydetme, okuma listeleri, gizli hesap, engelleme ve bildirme.
+- Kitap dosyası ve dosya adı hiçbir zaman gönderilmez. Alıntı ve kitap başına paylaşım sınırlarını sunucu uygular.
+- Efai sohbetlerini cihazlar arasında eşitleme, yalnızca sen açarsan. Kopyalar şifreli saklanır, kapatınca silinir.
+- Verilerini indirme ve hesabını silme uygulamada ve web sayfasında var.
+
+### Görünüm
+- **Yeni logo ve uygulama simgesi** ("Işık Aralığı"). Eski dosyalar `brand/old/` altında yedekte.
+- Araçlar sayfasında arama kutusu var, en çok kullandığın araçlar üstte durur.
+- Çalış sekmesi boşken kitaplarınla başlama önerir. Ana sayfada kitapların, çalışma alanlarının üstünde.
+- Renkli düğmelerdeki yazılar daha okunaklı, küçük dokunma alanları büyütüldü.
+- Çevrilmeden kalan metinler ve eski "Lumen" adları 12 dilde düzeltildi.
+
 ## 2.5.0 (versionCode 84) — Gerçek masa yüzeyleri, daha bağlamlı Efai
 
 ### 3D kitap: masa temaları

@@ -26,7 +26,7 @@
     if (!flags.length) flags.push([T('No problems found.', 'Sorun bulunamadı.'), 'ok']);
     const row = (k, v) => `<div class="di-row"><span>${k}</span><b>${esc(String(v))}</b></div>`;
     body.innerHTML = `<div class="sd-kind"><span class="chip">${esc(kind)}</span>${lang ? `<span class="chip">${lang === 'tr' ? 'Türkçe' : 'English'}</span>` : ''}</div>` +
-      row(T('Pages', 'Sayfa'), src.count) + row(T('Size', 'Boyut'), fmtSize(rec.size || 0)) + row(T('Words', 'Kelime'), words.toLocaleString()) + row(T('Reading time', 'Okuma süresi'), mins >= 60 ? Math.floor(mins / 60) + T(' h ', ' sa ') + (mins % 60) + T(' min', ' dk') : mins + T(' min', ' dk')) + row(T('Pages with text', 'Metinli sayfa'), (src.count - empty) + ' / ' + src.count) + row(T('Contents entries', 'İçindekiler girişi'), outline.length) +
+      row(T('Pages', 'Sayfa'), src.count) + row(T('Size', 'Boyut'), fmtSize(rec.size || 0)) + row(T('Words', 'Kelime'), words.toLocaleString()) + row(T('Reading time', 'Okuma süresi'), mins >= 60 ? T('{0} h {1} min', '{0} sa {1} dk').replace('{0}', Math.floor(mins / 60)).replace('{1}', mins % 60) : T('{0} min', '{0} dk').replace('{0}', mins)) + row(T('Pages with text', 'Metinli sayfa'), (src.count - empty) + ' / ' + src.count) + row(T('Contents entries', 'İçindekiler girişi'), outline.length) +
       (an.kind === 'qbank' ? row(T('Ready-made questions', 'Hazır soru'), an.bank.items.length) : '') +
       (sum && sum.keywords.length ? `<h3>${T('Key terms', 'Anahtar terimler')}</h3><div class="chips">${sum.keywords.map((k) => `<span class="chip">${esc(k)}</span>`).join('')}</div>` : '') +
       (top.length ? `<h3>${T('Structure', 'Yapı')}</h3><ol class="di-ol">${top.map((t) => `<li>${esc(t)}</li>`).join('')}</ol>` : '') +
@@ -49,7 +49,7 @@
     x.fillStyle = S.sub; x.font = `700 220px ${S.font}`; x.fillText('“', pad - 10, 330); x.fillStyle = S.fg; x.font = `italic ${fs}px ${S.font}`; x.textAlign = 'left';
     const y0 = 400 + Math.max(0, (maxH - ls.length * fs * 1.38) / 2); ls.forEach((l, i) => x.fillText(l, pad, y0 + i * fs * 1.38));
     x.fillStyle = S.sub; x.font = '600 38px system-ui,sans-serif'; const cap = title.replace(/\.pdf$/i, '') + (page != null ? ' · p.' + (page + 1) : ''); let c2 = cap; while (x.measureText(c2).width > maxW && c2.length > 8) c2 = c2.slice(0, -2); x.fillText('— ' + (c2 === cap ? c2 : c2 + '…'), pad, H - 190);
-    x.font = '700 34px system-ui,sans-serif'; x.fillStyle = S.fg; x.globalAlpha = 0.75; x.fillText('LUMEN', pad, H - 110); x.globalAlpha = 1;
+    x.font = '700 34px system-ui,sans-serif'; x.fillStyle = S.fg; x.globalAlpha = 0.75; x.fillText('PAGAE', pad, H - 110); x.globalAlpha = 1;
   }
   function wrapData() {
     const db = (L.focus && L.focus.data && L.focus.data()) || { days: {}, books: {} }, key = (t) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -68,7 +68,7 @@
     const max = Math.max(600, ...w.days.map((d) => d.sec)), bw = 100, gap = (W - pad * 2 - bw * 7) / 6, base = 1060, bh = 330;
     w.days.forEach((d, i) => { const h = Math.max(d.sec ? 10 : 4, d.sec / max * bh), bx = pad + i * (bw + gap); x.globalAlpha = d.sec ? 1 : 0.28; x.fillStyle = S.fg; x.beginPath(); x.roundRect ? x.roundRect(bx, base - h, bw, h, 18) : x.rect(bx, base - h, bw, h); x.fill(); x.globalAlpha = 1; x.fillStyle = S.sub; x.font = `600 32px ${sans}`; x.textAlign = 'center'; x.fillText(d.d.toLocaleDateString(uiTr() ? 'tr' : 'en', { weekday: 'short' }).slice(0, 3), bx + bw / 2, base + 56); }); x.textAlign = 'left';
     if (w.book) { x.fillStyle = S.sub; x.font = `500 34px ${sans}`; x.fillText(T('Currently deep into', 'Şu an en çok ilerlediğim'), pad, 1165); x.fillStyle = S.fg; x.font = `italic 46px ${S.font}`; let b = w.book.replace(/\.pdf$/i, ''); while (x.measureText(b).width > W - pad * 2 && b.length > 8) b = b.slice(0, -2) + '…'; x.fillText(b, pad, 1222); }
-    x.font = `700 34px ${sans}`; x.fillStyle = S.fg; x.globalAlpha = 0.75; x.fillText('LUMEN', pad, H - 60); x.globalAlpha = 1;
+    x.font = `700 34px ${sans}`; x.fillStyle = S.fg; x.globalAlpha = 0.75; x.fillText('PAGAE', pad, H - 60); x.globalAlpha = 1;
   }
   function paintCard() { if (qc.wrapped) drawWrapped($('qc-canvas'), qc.style, qc.wrapped); else drawCard($('qc-canvas'), qc.style, qc.text, A.current ? A.current.title : '', qc.page); $('qc-styles').innerHTML = STYLES.map((s, i) => `<button data-i="${i}" class="${i === qc.style ? 'on' : ''}">${s.n[uiTr() ? 1 : 0]}</button>`).join(''); $('qc-title').textContent = qc.wrapped ? T('Reading summary', 'Okuma özeti') : T('Quote card', 'Alıntı kartı'); $('qc-share').textContent = T('Share', 'Paylaş'); }
   function openCard() { const t = A.hlSelectionText && A.hlSelectionText(); if (!t) return; qc.wrapped = null; qc.text = t; qc.page = A.hlSelectionPage ? A.hlSelectionPage() : null; document.getElementById('hl-x').click(); $('qc-sheet').classList.remove('hidden'); paintCard(); }
@@ -78,9 +78,13 @@
   $('qc-close').onclick = () => $('qc-sheet').classList.add('hidden'); $('qc-sheet').addEventListener('click', (e) => { if (e.target === $('qc-sheet')) $('qc-close').click(); });
   $('qc-styles').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { qc.style = +b.dataset.i; paintCard(); } });
   $('qc-share').onclick = async () => {
-    const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; if (qc.wrapped) drawWrapped(cv, qc.style, qc.wrapped); else drawCard(cv, qc.style, qc.text, A.current ? A.current.title : '', qc.page); const blob = await new Promise((r) => cv.toBlob(r, 'image/png')); if (!blob) return; const name = qc.wrapped ? 'lumen-week.png' : 'lumen-quote.png';
+    const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; if (qc.wrapped) drawWrapped(cv, qc.style, qc.wrapped); else drawCard(cv, qc.style, qc.text, A.current ? A.current.title : '', qc.page); const blob = await new Promise((r) => cv.toBlob(r, 'image/png')); if (!blob) return; const name = qc.wrapped ? 'pagae-week.png' : 'pagae-quote.png';
     if (window.LumenNative && window.LumenNative.shareFile) { const b64 = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(',')[1]); fr.readAsDataURL(blob); }); try { window.LumenNative.shareFile(name, 'image/png', b64); return; } catch (e) { /* fall back */ } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  };
+  $('qc-post').onclick = async () => {   // the passage as text, or the week's summary as a picture
+    $('qc-sheet').classList.add('hidden'); if (!L.social) return; if (qc.wrapped) { const cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350; drawWrapped(cv, qc.style, qc.wrapped); L.social.compose({ title: T('Reading summary', 'Okuma özeti'), image: cv, whole: true }); return; }
+    L.social.compose(Object.assign(L.social.from(), { quote: qc.text, page: qc.page == null ? 0 : qc.page + 1 }));
   };
   const prevClosed = A.hooks.closed; A.hooks.closed = () => { if (prevClosed) prevClosed(); di.epoch++; $('di-sheet').classList.add('hidden'); $('qc-sheet').classList.add('hidden'); };
   L.extras = { analyse, openCard, openWrapped, wrapData, onBack() { for (const [id, b] of [['qc-sheet', 'qc-close'], ['di-sheet', 'di-close']]) if (!$(id).classList.contains('hidden')) { $(b).click(); return true; } return false; } };

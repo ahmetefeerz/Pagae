@@ -35,8 +35,8 @@
     const h = hist(); $('sr-hist').innerHTML = h.length && !matches.length ? h.map((q) => `<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('') : '';
   }
   function openSearch() {
-    if (!search) return A.toast('Search works in PDF files.');
-    $('sr-status').textContent = hasText ? '' : 'This PDF looks like scanned images - there is no text to search. (OCR is planned for a later version.)';
+    if (!search) return A.toast('This book has no text to search.');
+    $('sr-status').textContent = hasText ? '' : 'These pages are pictures, so there is no text to search. Tools → Text recognition (OCR) can read a scanned PDF.';
     renderHist(); show('search-sheet'); setTimeout(() => $('sr-q').focus(), 120);
   }
   for (const b of document.querySelectorAll('.js-search')) b.onclick = openSearch;
@@ -77,10 +77,10 @@
   }
   async function loadToc(auto) {
     if (src && src.type === 'epub' && outline === null) outline = (src.toc || []).filter((o) => o.page >= 0);
-    if (!src || (src.type !== 'pdf' && src.type !== 'epub')) { $('nv-toc').innerHTML = '<p class="note">Comics have no table of contents. Use Pages.</p>'; return; }
+    if (!src || (src.type !== 'pdf' && src.type !== 'epub')) { if (auto) return setTab('pages'); $('nv-toc').innerHTML = '<p class="note">Comics have no table of contents. Use Pages.</p>'; return; }
     if (outline === null) { $('nv-toc').innerHTML = '<p class="note">Loading…</p>'; const s = src; const o = await L.loadOutline(s.pdf.doc); if (src !== s) return; outline = o; }
     if (!outline.length && auto) return setTab('pages');
-    if (!outline.length) { $('nv-toc').innerHTML = '<p class="note">This PDF has no table of contents. Use Pages or Bookmarks.</p>'; return; }
+    if (!outline.length) { $('nv-toc').innerHTML = '<p class="note">This book has no table of contents. Use Pages or Bookmarks.</p>'; return; }
     const p = curPage(); let on = -1; outline.forEach((o, i) => { if (o.page >= 0 && o.page <= p) on = i; });
     $('nv-toc').innerHTML = outline.map((o, i) => `<button class="nv-toc-item${i === on ? ' on' : ''}" style="padding-left:${8 + o.depth * 18}px" data-p="${o.page}" data-u="${esc(o.url || '')}">${esc(o.title)}<span>${o.page >= 0 ? esc(label(o.page)) : ''}</span></button>`).join('');
   }

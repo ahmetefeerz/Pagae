@@ -577,7 +577,7 @@
     <string name="tr_begin">투어 시작</string>
     <string name="tr_swipe">페이지를 넘기려면 스와이프</string>
     <string name="tr_welcome_t">읽고·이해하고·만들기.</string>
-    <string name="tr_welcome_d">PDF가 실제 책이 되고, 내부 어시스턴트 Efai가 읽은 내용을 이해하고 기억하도록 도와줍니다.</string>
+    <string name="tr_welcome_d">PDF, EPUB, 만화가 진짜 책이 되고, 내장 도우미 Efai가 읽은 내용을 이해하고 기억하도록 도와줍니다.</string>
     <string name="tr_pick_t">무엇을 탐색하고 싶으세요?</string>
     <string name="tr_pick_d">원하는 기능을 선택하세요. 설정에서 언제든 다시 볼 수 있습니다.</string>
     <string name="tr_end_t">준비 완료</string>

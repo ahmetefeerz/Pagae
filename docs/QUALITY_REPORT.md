@@ -1,3 +1,43 @@
+# Pagae 3.0.0 — Kalite raporu (2026-12-24, bu makine)
+
+## Kapsam
+Blender'dan alınan yaprak hareketi (web ve yerel kitap), EPUB ve çizgi roman okuyucusu, Efai sekmesi, pakete gömülü örnek kitap, isteğe bağlı hesap ve topluluk, yeni logo, ekran düzeltmeleri. Ayrıntı: `CHANGELOG.md`, `docs/tr/PAGAE_3_ANALIZ_VE_PLAN.md`, `docs/PAGAE_HUB.md`, `brand/`.
+
+## Web testleri
+- Son kodla tam koşu `node tests/run.js --jobs 4` (PHP 8.4 ile, hesap/topluluk testleri dahil) → **194 passed, 1 failed** (176,5 s).
+- Önceki koşularda iki test (`PDF conversions`, `Notebook: search`) bilgisayar yük altındayken zaman aşımına uğradı; tek başına ve son tam koşuda geçti.
+- Bilinen hata: `page colours … pixel loop`, gece kâğıdı (max 17 / ortalama 0,29). Yayındaki 2.5.0 kodu (ea83f4f) aynı makinede aynı sayılarla kalıyor.
+- Testlerin bulduğu ve düzeltilen kusur: küçük ekranda boş rafın "Son silinenler" düğmesi "Geri al" çubuğunun altında kalıyordu.
+- Elle karşılaştırmada bulunan gerileme: yeni motor, 2.5.0'da etkisiz kalan kapak parlamasını açınca açık renkli kapaklar soluyordu. Işık dengelendi (web ve yerel kitap), bunu yakalayan bir test eklendi.
+- Bilerek değişen beklentiler: Ekle menüsünde örnek kitap; EPUB'ların kendi adıyla görünmesi; sürüm numarası.
+- Ana ekranlarda otomatik denetim (360–390 px, Türkçe, koyu görünüm): adsız düğme yok, düz zeminli düğmelerde 4,5:1 altında yazı yok. Ekran okuyucuyla elle deneme yapılmadı.
+
+## Sunucu testleri
+- `tests/pagae-hub.test.mjs` (efeerzurum-site): 13 passed, 0 failed (PHP 8.4). Aynı kod daha önce PHP 7.4 ile de 13/13 geçti.
+- `tests/proxy.test.js`, `tests/report.test.js`: all passed. `credits.test.js` bu turda çalıştırılmadı (yerel redis gerekir).
+- Hesap ve topluluk sunucusu **canlıda değil**; canlı sunucuda, gerçek e-posta gönderimiyle ve MySQL ile denenmedi.
+
+## Android
+- `./gradlew test lintRelease bundleRelease assembleRelease` (JDK 27) → **BUILD SUCCESSFUL**. 155 birim testi, 0 başarısız, 2 atlandı. Lint: 0 hata, 137 uyarı.
+- versionCode **85**, versionName **3.0.0**, targetSdk 36. İmza SHA-256 `73e9f307…952129c`: 2.5.0 ile aynı Play yükleme anahtarı.
+- APK 55.119.428 B (2.5.0: 49.712.119 B, +5,4 MB); AAB 47.487.700 B (2.5.0: 42.079.723 B, +5,4 MB). Artışın 5,3 MB'si örnek kitap.
+- Yeni Gradle bağımlılığı eklenmedi. `gsk_` anahtarı ve Google test reklam kimliği pakette yok.
+- İmzalı APK emülatörde 2.5.0'ın üzerine kuruldu: kitap ve okuma yeri korundu, çökme yok. 3D kitapta sayfa çevirme, Efai sekmesi ve Ana sayfa bu paketin bir önceki derlemesinde denendi; son derleme açılış ve çökme için denetlendi.
+
+## Emülatör (efai36, Android 16, 60 Hz; test paketi) — telefon sonucu değildir
+- Soğuk açılış `am start -W`: 1521 ms (tek ölçüm).
+- 3D kitapta 10 sayfa çevirme, kare aralığı ortanca / %99: ultra 16,7 / 33,3 ms; yüksek 16,7 / 33,3 ms; normal 16,7 / 33,3 ms. Ultra'da en uzun kare 66,6 ms.
+- `dumpsys gfxinfo` aynı süre için 1670 karenin 286'sını (%17,1) takılmış sayıyor, %90: 40 ms. Emülatörün grafik çeviri katmanı da bu süreye dahil.
+- Bellek (TOTAL PSS): 187 MB.
+- Oturum saklama: yazılan değer geri okundu, uygulama klasöründe açık metin olarak bulunmadı, silinince gitti. Başka ad kabul edilmedi.
+- Dış görsel yükleme ve Efai hizmetine bağlanma çalıştı. Topluluk sunucusu yayında olmadığı için sekme gizli kaldı.
+
+## Telefon (Xiaomi 17T, 120 Hz)
+- Yeni yaprak hareketi telefonda **ölçülmedi**: telefon bu aşamada bağlı değildi.
+- Eldeki telefon ölçümleri eski kıvrılma hareketine ait. Yalnızca görünmeyen katmanları çizmemenin etkisi, ultra kalitede 10 çevirme: ortalama kare 9,9 → 8,8 ms, geciken kare 72/479 → 25/540, GPU 10,81 → 8,05 ms.
+
+---
+
 # Pagae 2.5.0 — Kalite raporu (2026-12-14, bu makine)
 
 ## Kapsam

@@ -20,7 +20,7 @@
       msg(T('Choose where to save it.', 'Nereye kaydedileceğini seç.'));
       await L.native.sendFile(blob, `Pagae-library-${day}.zip`, 'application/zip', 'save', (f) => msg(T(`Preparing… ${Math.round(f * 100)}%`, `Hazırlanıyor… %${Math.round(f * 100)}`)));
       msg(T(`Backup ready: ${books.length} books, ${(blob.size / 1048576).toFixed(1)} MB.`, `Yedek hazır: ${books.length} kitap, ${(blob.size / 1048576).toFixed(1)} MB.`));
-    } catch (e) { msg(T('Export failed: ', 'Dışa aktarma başarısız: ') + (e.message || e)); }
+    } catch (e) { msg(T('Export failed: {0}', 'Dışa aktarma başarısız: {0}').replace('{0}', () => e.message || e)); }
     busy = false;
   }
   async function importLib(file) {
@@ -40,7 +40,7 @@
       const st = data.settings || {}; for (const k of Object.keys(st)) { try { if (localStorage.getItem(k) == null) localStorage.setItem(k, st[k]); } catch (e) { /* ignore */ } }
       msg(T(`Imported ${added} books (${kept} were already here${missing ? `, ${missing} without a file` : ''}). Restarting…`, `${added} kitap içe aktarıldı (${kept} zaten vardı${missing ? `, ${missing} dosyasız` : ''}). Yeniden başlatılıyor…`));
       setTimeout(() => location.reload(), 1600);
-    } catch (e) { msg(T('Import failed: ', 'İçe aktarma başarısız: ') + (e.message || e)); }
+    } catch (e) { msg(T('Import failed: {0}', 'İçe aktarma başarısız: {0}').replace('{0}', () => e.message || e)); }
     busy = false;
   }
   $('bk-export').onclick = exportLib;

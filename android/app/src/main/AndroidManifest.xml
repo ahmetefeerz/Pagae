@@ -18,7 +18,7 @@
     <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent><intent><action android:name="android.media.action.IMAGE_CAPTURE"/></intent></queries>
     <application
         android:name=".PagaeApp"
-        android:label="Pagae"
+        android:label="${appLabel}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"
         android:fullBackupContent="false"

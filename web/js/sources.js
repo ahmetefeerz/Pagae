@@ -72,20 +72,28 @@
     };
   }
 
-  const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
-  async function openCbz(blob) {
-    const zip = await (await L.zip()).loadAsync(blob);
-    const names = Object.keys(zip.files).filter((n) => !zip.files[n].dir && /\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(n) && !/(^|\/)(__MACOSX|\.)/.test(n)).sort(natural);
-    if (!names.length) throw new Error('No images found in this archive.');
-    const bmp = async (n) => createImageBitmap(await zip.files[n].async('blob'));
-    const f = await bmp(names[0]), aspect = f.width / f.height; f.close && f.close();
+  const natural = (a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }), T = (en, tr) => (L.i18n ? L.i18n.t(en, tr) : en);
+  /** a comic archive: its pictures in natural order, each read from the file when it is drawn */
+  async function openCbz(blob, zip) {
+    zip = zip || await L.zipfs.open(blob);
+    const names = zip.names.filter((n) => /\.(jpe?g|jpe|jfif|png|webp|gif|bmp|avif)$/i.test(n) && !/(^|\/)\./.test(n)).sort(natural);
+    if (!names.length) throw new Error(T('No images found in this archive.', 'Bu arşivde resim bulunamadı.'));
+    const sizes = new Map(), decode = async (n, maxW) => { const b = await zip.blob(n); if (maxW) try { return await createImageBitmap(b, { resizeWidth: maxW, resizeQuality: 'high' }); } catch (e) { /* no resize option */ } return createImageBitmap(b); };
+    const size = async (i) => { if (!sizes.has(i)) { const n = names[i]; let s = null; try { s = L.epub._test.imgSize(await zip.head(n, 65536)) || L.epub._test.imgSize(await zip.bytes(n)); if (!s) { const b = await decode(n); s = [b.width, b.height]; b.close && b.close(); } } catch (e) { s = null; } sizes.set(i, s); } return sizes.get(i); };
+    const look = []; for (let k = 0; k < Math.min(names.length, 9); k++) { const s = await size(Math.floor(k * names.length / Math.min(names.length, 9))); if (s) look.push(s[0] / s[1]); }
+    if (!look.length) throw new Error(T('The pictures of this comic could not be read. The file is probably damaged.', 'Bu çizgi romanın resimleri okunamadı. Dosya büyük olasılıkla bozuk.'));
+    look.sort((a, b) => a - b); const tall = look.filter((a) => a <= 1.05), pick = tall.length ? tall : look, aspect = Math.max(0.5, Math.min(1.5, pick[pick.length >> 1]));
+    let rtl = false; try { rtl = /<Manga>\s*YesAndRightToLeft/i.test(await zip.text('ComicInfo.xml')); } catch (e) { /* no comic info */ }
+    const broken = [];
     return {
-      type: 'cbz', count: names.length, aspect,
+      type: 'cbz', comic: true, count: names.length, aspect, rtl, broken, recovered: zip.recovered,
+      async plate(i) { const s = await size(i); return s ? { size: s, blob: () => zip.blob(names[i]), bitmap: (maxW) => decode(names[i], s[0] > maxW ? maxW : 0) } : null; },
       async render(i, targetH) {
-        const b = await bmp(names[i]), s = targetH / b.height;
-        const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(b.width * s)); c.height = Math.max(1, Math.round(targetH));
+        const s = await size(i), c = document.createElement('canvas'); c.height = Math.max(1, Math.round(targetH)); c.width = Math.max(1, Math.round(c.height * aspect));
         const g = c.getContext('2d', { alpha: false }); g.imageSmoothingQuality = 'high'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
-        g.drawImage(b, 0, 0, c.width, c.height); b.close && b.close(); return c;
+        let b = null; if (s) try { const w = Math.round(s[0] * Math.min(c.width / s[0], c.height / s[1])); b = await decode(names[i], w < s[0] * 0.8 ? Math.max(1, w) : 0); } catch (e) { b = null; }
+        if (!b) { if (!broken.includes(names[i])) broken.push(names[i]); g.fillStyle = '#7a7264'; g.textAlign = 'center'; g.font = `${Math.round(c.height * 0.026)}px system-ui, sans-serif`; g.fillText(T('This page is damaged in the file', 'Bu sayfa dosyada bozuk'), c.width / 2, c.height / 2, c.width * 0.9); return c; }
+        const k = Math.min(c.width / b.width, c.height / b.height), w = b.width * k, h = b.height * k; g.drawImage(b, (c.width - w) / 2, (c.height - h) / 2, w, h); b.close && b.close(); return c;
       },
       async text() { return ''; },
       async words() { return []; },
@@ -98,7 +106,8 @@
     const head = new Uint8Array(await blob.slice(0, 5).arrayBuffer());
     const sig = String.fromCharCode(...head);
     if (isPdf || sig.startsWith('%PDF')) return openPdf(blob);
-    if (head[0] === 0x50 && head[1] === 0x4b) { if (L.epub) { const ep = await L.epub.detect(blob); if (ep) return ep; } if (L.nb) { const nb = await L.nb.detect(blob); if (nb) return nb; } if (L.album) { const a = await L.album.detect(blob); if (a) return a; } if (L.officeFormats) { const o = await L.officeFormats.detect(blob, name); if (o) return o; } return openCbz(blob); }
+    if (head[0] === 0x50 && head[1] === 0x4b) { const zip = await L.zipfs.open(blob); if (L.epub) { const ep = await L.epub.detect(blob, zip); if (ep) return ep; } if (L.nb) { const nb = await L.nb.detect(blob); if (nb) return nb; } if (L.album) { const a = await L.album.detect(blob); if (a) return a; } if (L.officeFormats && zip.has('[Content_Types].xml')) { const o = await L.officeFormats.detect(blob, name); if (o) return o; } return openCbz(blob, zip); }
+    if (sig.startsWith('Rar!') || sig.startsWith('7z\xbc\xaf')) throw new Error(T('RAR and 7z comics (CBR, CB7) cannot be opened. Convert the file to CBZ or EPUB and add it again.', 'RAR ve 7z çizgi romanlar (CBR, CB7) açılamıyor. Dosyayı CBZ ya da EPUB yapıp yeniden ekle.'));
     if (head[0] === 0xd0 && head[1] === 0xcf && head[2] === 0x11 && head[3] === 0xe0) throw new Error('This is an old Office file (.doc, .xls or .ppt). Save it as .docx, .xlsx or .pptx, or as PDF, and open it again.');
     const e = new Error('Unsupported file. Use PDF, EPUB, CBZ, DOCX, XLSX or PPTX.'); e.unsupported = true; throw e;
   };
