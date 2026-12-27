@@ -19,7 +19,7 @@
 <header class="ef-bar"><button class="ef-ic" data-x="side" aria-label="${esc(T('Conversations', 'Sohbetler'))}">${svg('menu')}</button><div class="ef-id"><b>EFAI</b><span class="ef-conn" role="status"><i></i><span></span></span></div>
 <button class="ef-mode" data-x="mode" aria-haspopup="menu"><i></i><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button><button class="ef-ic" data-x="more" aria-haspopup="menu" aria-label="${esc(T('More', 'Diğer'))}">${svg('dots')}</button></header>
 <button class="ef-ic ef-look" data-x="looks" aria-label="${esc(T('The black hole', 'Kara delik') + ': ' + T('Theme and quality', 'Tema ve kalite'))}">${svg('hole')}</button>
-<div class="ef-log" id="ef-log" role="log" aria-label="${esc(T('Conversation', 'Sohbet'))}"></div><button class="ef-jump hidden" data-x="down" aria-label="${esc(T('To the end', 'En alta in'))}">${svg('down')}</button>
+<button class="ef-door-sp" data-x="space">${svg('hole')}${esc(T('Explore SPACE', 'SPACE’i keşfet'))}</button><div class="ef-log" id="ef-log" role="log" aria-label="${esc(T('Conversation', 'Sohbet'))}"></div><button class="ef-jump hidden" data-x="down" aria-label="${esc(T('To the end', 'En alta in'))}">${svg('down')}</button>
 <form class="ef-form" id="ef-form"><div class="ef-att hidden" id="ef-att"></div><div class="ef-row"><button type="button" class="ef-ic" data-x="add" aria-haspopup="menu" aria-label="${esc(T('Add a book or a file', 'Kitap ya da dosya ekle'))}">${svg('plus')}</button><textarea id="ef-in" rows="1" maxlength="7500" enterkeyhint="send" placeholder="${esc(T('Write to EFAI…', 'EFAI’ye yaz…'))}" aria-label="${esc(T('Your message', 'Mesajın'))}"></textarea><button type="button" class="ef-ic ef-mic hidden" data-x="mic" aria-label="${esc(T('Speak', 'Konuş'))}">${svg('mic')}</button><button class="ef-send" id="ef-send" aria-label="${esc(T('Send', 'Gönder'))}">${svg('send')}</button></div>
 <p class="ef-foot"></p></form>
 <div class="ef-scrim hidden" data-x="close"></div><aside class="ef-side" id="ef-side" aria-label="${esc(T('Conversations', 'Sohbetler'))}" inert></aside><div class="ef-menu hidden" id="ef-menu" role="menu"></div><input type="file" id="ef-file" class="hidden" accept=".pdf,.epub,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.html,application/pdf,application/epub+zip,text/*">`;
@@ -37,7 +37,7 @@
   // ---- the black hole ------------------------------------------------------------------------------------------------
   /** the scene, its camera and its quality: efaisky.js */
   const talking = () => !!(st.conv && st.conv.messages.length), kbOn = () => document.body.classList.contains('ef-kb');
-  function sky() { if (!st.on) return; if (!sk) { sk = new L.efaiSky.Sky($('ef-bh'), el, { visible: () => st.on && !A.current, talk: talking }); sk.touch($('ef-log')); } sk.fit(kbOn()); }
+  function sky() { if (!st.on) return; if (!sk) { sk = new L.efaiSky.Sky($('ef-bh'), el, { visible: () => st.on && !A.current, talk: talking, space: () => L.efaiSpaceUi && L.efaiSpaceUi.space() }); sk.touch($('ef-log')); } sk.fit(kbOn()); }
   function run() { if (sk) sk.state(st.busy && !st.live, st.busy && st.live); }
   /** typing, a new part of the answer, the end of it: what the hole answers to */
   function feel(what) { if (sk && st.on) sk.feel(what); }
@@ -51,10 +51,12 @@
     if (!el) build(); st.on = true; kb.base = innerHeight; el.classList.remove('hidden'); document.body.classList.add('ef-on'); bars(); render(); if (sk) sk.show(true); else requestAnimationFrame(sky);
     if (Date.now() - st.checkedAt > 60000 || st.conn !== 'connected') check();
   }
-  function leave() { if (!st.on) return; st.on = false; closeMenus(); el.classList.add('hidden'); document.body.classList.remove('ef-on', 'ef-kb'); bars(); if (sk) sk.show(false); }
+  function leave() { if (!st.on) return; if (L.efaiSpaceUi) L.efaiSpaceUi.close(); st.on = false; closeMenus(); el.classList.add('hidden'); document.body.classList.remove('ef-on', 'ef-kb'); bars(); if (sk) sk.show(false); }
   async function check() { st.conn = 'checking'; bar(); st.conn = await W.status(); st.checkedAt = Date.now(); bar(); }
   function bar() { if (!el) return; const c = el.querySelector('.ef-conn'); c.dataset.s = st.conn; c.querySelector('span').textContent = CONN()[st.conn] + (st.conv && st.conv.title ? ' · ' + st.conv.title : ''); const m = MODES().find((x) => x[0] === st.mode) || MODES()[0]; el.querySelector('.ef-mode span').textContent = m[1]; el.querySelector('.ef-mode').dataset.m = m[0]; el.querySelector('.ef-mode').setAttribute('aria-label', T('Answer mode', 'Yanıt modu') + ': ' + m[1]); }
-  const md = (t) => '<div class="md">' + L.efaimd.render(t) + '</div>';
+  const md = (t) => '<div class="md">' + L.efaimd.render(L.efaiSpaceUi ? L.efaiSpaceUi.clean(t) : t) + '</div>';
+  /** SPACE: the same hole, to explore (efspaceui.js) */
+  function space(o) { closeMenus(); L.efaiSpaceUi.open({ el, sky: sk, send, shown: () => { render(); }, busy: () => !!st.busy }, o); }
   const act = (k, x, label, i) => `<button data-x="${x}" data-i="${i}" aria-label="${esc(label)}" title="${esc(label)}">${svg(k)}</button>`;
   function message(m, i, last) {
     if (m.role === 'user') return `<article class="ef-msg me" aria-label="${esc(T('You', 'Sen'))}">${m.files ? `<p class="ef-chip">${svg('book')}<span>${esc(m.files)}</span></p>` : ''}<div class="ef-t">${esc(m.content)}</div><div class="ef-acts">${act('copy', 'copy', T('Copy', 'Kopyala'), i)}${st.busy ? '' : act('edit', 'edit', T('Edit and send again', 'Düzenle ve yeniden gönder'), i)}</div></article>`;
@@ -65,7 +67,7 @@
   addEventListener('resize', () => { if (el && st.on && el.querySelector('.ef-hello')) fit(); });
   function render() {
     if (!el) return; bar(); const c = st.conv, talk = !!(c && c.messages.length); el.classList.toggle('talk', talk); let h = '';
-    if (!talk) h = `<div class="ef-hello"><h1>${esc(T('Drop a question into the black hole.', 'Kara deliğe bir soru bırak.'))}</h1><p>${esc(T('Write, or add a book; the answer flows in as it is written.', 'Yaz ya da bir kitap ekle; yanıt akarak gelir.'))}</p><ul>${STARTERS().map((s) => `<li><button data-x="start">${esc(s)}</button></li>`).join('')}</ul><div class="ef-doors"><button data-x="add">${svg('book')}${esc(T('Ask a book', 'Kitaba sor'))}</button><button data-x="multi">${svg('files')}${esc(T('Compare several books', 'Birden çok kitabı karşılaştır'))}</button></div></div>`;
+    if (!talk) h = `<div class="ef-hello"><h1>${esc(T('Drop a question into the black hole.', 'Kara deliğe bir soru bırak.'))}</h1><p>${esc(T('Write, or add a book; the answer flows in as it is written.', 'Yaz ya da bir kitap ekle; yanıt akarak gelir.'))}</p><ul>${(L.efaiSpaceUi && L.efaiSpaceUi.on ? L.efaiSpaceUi.starters() : STARTERS()).map((s) => `<li><button data-x="start">${esc(s)}</button></li>`).join('')}</ul><div class="ef-doors"><button data-x="add">${svg('book')}${esc(T('Ask a book', 'Kitaba sor'))}</button><button data-x="multi">${svg('files')}${esc(T('Compare several books', 'Birden çok kitabı karşılaştır'))}</button></div></div>`;
     else {
       h = c.messages.map((m, i) => message(m, i, i === c.messages.length - 1)).join('');
       if (st.busy) h += `<article class="ef-msg ai live" id="ef-live" aria-busy="true"><p class="ef-who">EFAI</p><div class="ef-think"><i></i><i></i><i></i><span>${esc(st.note || T('Thinking…', 'Düşünüyor…'))}</span></div></article>`;
@@ -97,13 +99,14 @@
     try {
       let doc = null; if (c.doc) { const d = await docOf(c); if (d && d.pages) { st.note = T('Looking through the book…', 'Kitapta aranıyor…'); const n = $('ef-live'); if (n) n.querySelector('span').textContent = st.note; doc = { name: d.name, text: passages(d, c.messages) }; } }
       if (ac.signal.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
-      const msgs = c.messages.map((m) => ({ role: m.role, content: m.content })); if (mode === 'creative') msgs[msgs.length - 1].content = '[' + 'Creative mode: original, vivid and bold ideas; offer a few different options when that helps.' + ']\n\n' + q.content;
+      const msgs = c.messages.map((m) => ({ role: m.role, content: m.content })); if (mode === 'creative') msgs[msgs.length - 1].content = '[' + 'Creative mode: original, vivid and bold ideas; offer a few different options when that helps.' + ']\n\n' + q.content; const U = L.efaiSpaceUi, tip = U && U.hint(); if (tip) msgs[msgs.length - 1].content = tip + '\n\n' + msgs[msgs.length - 1].content; let shown = false;
       const lang = A.efaiCfg().lang, tier = W.tierFor(mode, q.content);
-      const r = await W.chat({ messages: msgs, tier, task: q.task || 'chat', language: lang === 'ui' ? L.i18n.code() : lang, attachment: doc && doc.text ? doc : null, signal: ac.signal, onText: (t) => { const first = !st.live; st.live = t; if (first) run(); feel('part'); if (st.conv === c) live(); } });
+      const r = await W.chat({ messages: msgs, tier, task: q.task || 'chat', language: lang === 'ui' ? L.i18n.code() : lang, attachment: doc && doc.text ? doc : null, signal: ac.signal, onText: (t) => { const first = !st.live; st.live = t; if (first) run(); if (U && !shown && t.length > 24) { shown = true; if (st.conv === c) U.guide(t, q.content); } feel('part'); if (st.conv === c) live(); } });
+      if (U && !shown && st.conv === c) U.guide(r.text, q.content); if (U) r.text = U.clean(r.text);
       c.messages.push({ role: 'assistant', content: r.text, at: Date.now(), mode: doc || tier === 'fast' ? T('Fast', 'Hızlı') : T('Thinking', 'Düşünerek') }); st.conn = 'connected'; st.checkedAt = Date.now();
       if (!st.on || A.current) A.toast(T('Efai has answered. You will find it in the Efai tab.', 'Efai yanıtladı. Yanıtı Efai sekmesinde bulabilirsin.'), 3600);
     } catch (e) {
-      const part = e.partial || st.live;
+      const part = L.efaiSpaceUi ? L.efaiSpaceUi.clean(e.partial || st.live) : e.partial || st.live;
       if (part) c.messages.push({ role: 'assistant', content: part, at: Date.now(), cut: true });
       if (e.name !== 'AbortError') { st.err = part ? null : e; if (e.offline) st.conn = 'unreachable'; if (part) A.toast(e.message); }
     } finally { const m = mine(), wrote = m && !!st.live; if (m) { st.busy = null; st.live = ''; st.note = ''; } save(c); render(); if (wrote) feel('done'); }
@@ -203,7 +206,7 @@
     const cp = e.target.closest('.md-copy'); if (cp) { copy(cp.closest('.md-code').querySelector('code').textContent); return; }
     const b = e.target.closest('[data-x]'); if (!b) return; const x = b.dataset.x, c = st.conv, m = c && b.dataset.i !== undefined ? c.messages[+b.dataset.i] : null;
     if (x === 'side') side(); else if (x === 'close') { closeMenus(); if (menuDo) { const f = menuDo; menuDo = null; f(-1); } } else if (x === 'pick') { const f = menuDo; menuDo = null; if (f) f(+b.dataset.n); }
-    else if (x === 'new') fresh(); else if (x === 'open') open(b.dataset.id); else if (x === 'bookchat') fromBook(b.dataset.id); else if (x === 'cmenu') convMenu(b.dataset.id); else if (x === 'more') convMenu(); else if (x === 'looks') looks();
+    else if (x === 'new') fresh(); else if (x === 'open') open(b.dataset.id); else if (x === 'bookchat') fromBook(b.dataset.id); else if (x === 'cmenu') convMenu(b.dataset.id); else if (x === 'more') convMenu(); else if (x === 'looks') looks(); else if (x === 'space') space();
     else if (x === 'mode') { const k = await menu(MODES().map(([id, l, s]) => [id, l, s, '', id === st.mode]), T('Answer mode', 'Yanıt modu')); if (k) { st.mode = k; A.store.set('efTabMode', k); bar(); } }
     else if (x === 'add') addMenu(); else if (x === 'multi') several(); else if (x === 'undoc') { st.doc = null; if (c) { delete c.doc; if (c.messages.length) persist(); } att(); }
     else if (x === 'mic') { try { window.LumenNative.voiceAsk(L.i18n.code()); } catch (er) { /* none */ } }
@@ -214,10 +217,10 @@
     else if (x === 'unedit') { st.edit = -1; $('ef-in').value = ''; att(); grow(); }
     else if (x === 'say') { const i = b.dataset.i; if (st.speaking === i) { st.speaking = ''; L.tts.stop(); render(); } else { st.speaking = i; const keep = atEnd; render(); if (!keep) $('ef-log').querySelectorAll('.ef-msg')[+i].scrollIntoView({ block: 'nearest' }); try { await L.tts.speak(L.efaimd.plain(m.content), {}); } catch (er) { /* voice missing */ } if (st.speaking === i) { st.speaking = ''; render(); } } }
   }
-  const ob = window.__lumenBack; window.__lumenBack = () => { if (st.on && !A.current && document.querySelector('.sheet:not(.hidden)') === null) { if (menuDo) { const f = menuDo; menuDo = null; f(-1); return true; } if (closeMenus()) return true; if (st.conv && st.conv.messages.length) { fresh(); return true; } } return ob ? ob() : false; };
+  const ob = window.__lumenBack; window.__lumenBack = () => { if (st.on && !A.current && L.efaiSpaceUi && L.efaiSpaceUi.on && document.querySelector('.sheet:not(.hidden)') === null) { if (closeMenus()) return true; return L.efaiSpaceUi.back(); } if (st.on && !A.current && document.querySelector('.sheet:not(.hidden)') === null) { if (menuDo) { const f = menuDo; menuDo = null; f(-1); return true; } if (closeMenus()) return true; if (st.conv && st.conv.messages.length) { fresh(); return true; } } return ob ? ob() : false; };
   /** says truthfully where the conversations are: only here, or also as encrypted copies when the member asked for that */
   function foot() { const f = el && el.querySelector('.ef-foot'); if (f) f.textContent = L.chatSync && L.chatSync.on() ? T('EFAI can make mistakes; check important facts. Encrypted copies of your conversations are kept in your account.', 'EFAI hata yapabilir; önemli bilgileri doğrula. Sohbetlerinin şifreli kopyaları hesabında saklanır.') : T('EFAI can make mistakes; check important facts. The server does not keep your conversations.', 'EFAI hata yapabilir; önemli bilgileri doğrula. Sunucu sohbet içeriğini saklamaz.'); }
   /** the conversations changed underneath (another device): the open one is shown again, unless something is being written */
   function refresh() { if (!el || !st.conv || st.busy || !st.conv.messages.length) return; const c = W.convs.get(st.conv.id); if (!c) { fresh(); return; } if (c.messages.length !== st.conv.messages.length || c.title !== st.conv.title) { st.conv = c; render(); } }
-  L.efaiTab = { bars, refresh, enter, leave, send, open, fresh, fromBook, attachBook, attachFile, passages, state: st, get hole() { return sk && sk.bh; }, get sky() { return sk; } };
+  L.efaiTab = { bars, space, refresh, enter, leave, send, open, fresh, fromBook, attachBook, attachFile, passages, state: st, get hole() { return sk && sk.bh; }, get sky() { return sk; } };
 })();

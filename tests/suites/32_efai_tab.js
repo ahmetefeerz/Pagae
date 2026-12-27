@@ -96,16 +96,16 @@ test('Efai: the black hole comes from the Blender scene the site uses, whole and
 });
 
 test('Efai tab: the hole answers to waiting, to a written answer and to its end; a slow phone gets a lighter one', async ({ boot }) => {
-  const sv = service(); const { ctx, p, errors } = await start(boot, sv); await enter(p); await p.waitForFunction(() => Lumen.efaiTab.hole && Lumen.efaiTab.hole.running); const h = (k) => p.evaluate((n) => Lumen.efaiTab.hole[n], k);
-  assert(await h('wantAct') === 0, 'calm at rest'); sv.wait = 1200; await say(p, 'Merhaba'); await p.waitForFunction(() => Lumen.efaiTab.hole.act > 0.3, null, { timeout: 4000 }); await idle(p); await p.waitForFunction(() => Lumen.efaiTab.hole.pulse > 0.2, null, { timeout: 3000 }); await p.waitForFunction(() => !Lumen.efaiTab.hole.running && Lumen.efaiTab.hole.act === 0, null, { timeout: 4000 });
-  await p.evaluate(() => Lumen.efaiTab.fresh()); await p.evaluate(() => { for (let i = 0; i < 8 && Lumen.efaiTab.hole.q.points; i++) Lumen.efaiTab.hole.onslow(40); }); assert(await p.evaluate(() => Lumen.efaiTab.hole.q.points === 0 && Lumen.efaiTab.hole.running), 'no matter, still turning'); await p.evaluate(() => Lumen.efaiTab.hole.onslow(40)); assert(!await h('running'), 'then a still picture'); assert(!errors.length, errors.join()); await ctx.close();
+  const sv = service(); const { ctx, p, errors } = await start(boot, sv); await enter(p); const on = (f, t) => p.waitForFunction(`(() => { const s = Lumen.efaiTab.sky; return !!(s && s.bh && (${f})); })()`, null, { timeout: t || 9000 }), is = (f) => p.evaluate(`(() => { const s = Lumen.efaiTab.sky; return !!(${f}); })()`); await on('s.running');
+  assert(await is('s.wantAct === 0'), 'calm at rest'); sv.wait = 1200; await p.evaluate(() => { const s = Lumen.efaiTab.sky, f = s.bh.flash.bind(s.bh); window.__f = 0; s.bh.flash = (k) => { window.__f = Math.max(window.__f, k); f(k); }; }); await say(p, 'Merhaba'); await on('s.bh.act > 0.3'); await idle(p); assert(await p.evaluate(() => window.__f >= 0.8), 'the end of an answer lights up'); await on('!s.running && s.bh.act === 0', 15000);
+  await p.evaluate(() => Lumen.efaiTab.fresh()); await p.evaluate(() => { const s = Lumen.efaiTab.sky; for (let i = 0; i < 8 && s.level !== 'performance'; i++) s.slow(40); }); await on("s.level === 'performance' && s.bh.level === 'performance' && s.running"); await p.evaluate(() => Lumen.efaiTab.sky.slow(100)); assert(await is('!s.running && s.failed'), 'then a still picture'); assert(!errors.length, errors.join()); await ctx.close();
 });
 
 test('Efai tab: the black hole turns on the welcome screen only, and stands still with reduced motion', async ({ boot }) => {
-  const sv = service(); const { ctx, p } = await start(boot, sv); await enter(p); await p.waitForFunction(() => Lumen.efaiTab.hole && Lumen.efaiTab.hole.running);
-  await say(p, 'Merhaba'); await idle(p); await p.waitForFunction(() => !Lumen.efaiTab.hole.running, null, { timeout: 4000 }); await p.evaluate(() => Lumen.efaiTab.fresh()); assert(await p.evaluate(() => Lumen.efaiTab.hole.running), 'turns again');
-  await p.evaluate(() => Lumen.hub.setTab('library')); assert(!await p.evaluate(() => Lumen.efaiTab.hole.running), 'stops on another tab'); await p.emulateMedia({ reducedMotion: 'reduce' }); await enter(p); await p.waitForTimeout(200);
-  assert(await p.evaluate(() => !Lumen.efaiTab.hole.running && document.getElementById('ef').classList.contains('has-bh')), 'a still picture'); await ctx.close();
+  const sv = service(); const { ctx, p } = await start(boot, sv); await enter(p); const runs = (v, t) => p.waitForFunction((v) => { const s = Lumen.efaiTab.sky; return !!s && !!s.bh && s.running === v; }, v, { timeout: t || 9000 }); await runs(true);
+  await say(p, 'Merhaba'); await idle(p); await runs(false, 15000); await p.evaluate(() => Lumen.efaiTab.fresh()); await runs(true);
+  await p.evaluate(() => Lumen.hub.setTab('library')); await runs(false); await p.emulateMedia({ reducedMotion: 'reduce' }); await enter(p); await p.waitForFunction(() => document.getElementById('ef').classList.contains('has-bh')); await p.waitForTimeout(200);
+  assert(!await p.evaluate(() => Lumen.efaiTab.sky.running), 'a still picture'); await ctx.close();
 });
 
 test('Efai in a book: "Who was this?" uses only the pages read so far, and the talk goes on in the Efai tab', async ({ boot }) => {

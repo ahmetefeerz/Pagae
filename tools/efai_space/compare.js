@@ -1,0 +1,18 @@
+/* The live scene from the same place as the reference of reference.py, without bloom, film curve, stars and dust: linear light, as
+ * raw numbers. Needs a computer with a graphics card.
+ *
+ *   node tools/efai_space/compare.js <output folder> puff                       writes puff.pgm, the noise in space, for the shader
+ *   node tools/efai_space/compare.js <output folder> <pose JSON> [level] [n]    writes <name>_<level>.f32 (RGB, first row = top) */
+const fs = require('fs'), http = require('http'), path = require('path'), { chromium } = require('playwright'), WEB = path.join(__dirname, '..', '..', 'web'), [out, arg, level, count] = process.argv.slice(2);
+if (arg === 'puff') { const s = fs.readFileSync(path.join(WEB, 'js/efspace.js'), 'utf8'), i = s.indexOf('const puff = () =>'), { N, out: v } = new Function(s.slice(i, s.indexOf('function program(', i)) + ';return puff();')(), M = N + 2, b = Buffer.alloc(M * N * M); for (let z = 0; z < N; z++) for (let y = 0; y < M; y++) for (let x = 0; x < M; x++) b[y * M * N + z * M + x] = v[z * N * N + ((y - 1 + N) % N) * N + (x - 1 + N) % N]; fs.writeFileSync(path.join(out, 'puff.pgm'), Buffer.concat([Buffer.from(`P5 ${M * N} ${M} 255\n`), b])); return; }
+(async () => {
+  const P = Object.assign({ name: 'reference', r: 50, incl: 10, az: 0.6, fov: 42, spin: 0.6, t: 120, theme: 1, w: 360, h: 640 }, JSON.parse(arg)), page = '<canvas id=c></canvas><script src="js/efkerr.js"></script><script src="js/efspace.js"></script>';
+  const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]); if (u === '/') { r.writeHead(200, { 'content-type': 'text/html' }); return r.end(page); } fs.readFile(path.join(WEB, u), (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': /js$/.test(u) ? 'text/javascript' : 'image/webp' }); r.end(d); }); }).listen(0);
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--enable-gpu', '--ignore-gpu-blocklist'] }), p = await b.newPage(); p.on('pageerror', (e) => console.log(e.message)); await p.goto('http://localhost:' + srv.address().port + '/');
+  const r = await p.evaluate(async ([P, level, n]) => {
+    const c = document.getElementById('c'); c.width = P.w; c.height = P.h; const S = new Lumen.EfaiSpace(c, { level, theme: ['mono', 'cinema', 'blue'][P.theme], spin: P.spin }); if (!await S.ready) return null; S.show.stars = S.show.gas = 0; S.t = P.t; S.pose = Object.assign({}, Lumen.EfaiSpace.POSE, { r: P.r, incl: P.incl, az: P.az, fov: P.fov }); S.fresh = true; for (let i = 0; i < n; i++) S.draw();
+    const gl = S.gl, H = S.buf.hist[S.n & 1], px = new Float32Array(H.w * H.h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, H.f); gl.readPixels(0, 0, H.w, H.h, gl.RGBA, gl.FLOAT, px); const t0 = performance.now(); for (let i = 0; i < 40; i++) S.draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); const ms = (performance.now() - t0) / 40;
+    let s = ''; const o = new Float32Array(H.w * H.h * 3); for (let y = 0; y < H.h; y++) for (let x = 0; x < H.w; x++) for (let k = 0; k < 3; k++) o[(y * H.w + x) * 3 + k] = px[((H.h - 1 - y) * H.w + x) * 4 + k]; const u = new Uint8Array(o.buffer); for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return { w: H.w, h: H.h, rays: [S.buf.raw.w, S.buf.raw.h], ms, data: btoa(s), gl: gl.getError() };
+  }, [P, level || 'ultra', +count || 64]);
+  if (!r) throw new Error('the scene did not start'); fs.writeFileSync(path.join(out, `${P.name}_${level || 'ultra'}.f32`), Buffer.from(r.data, 'base64')); console.log(JSON.stringify({ name: P.name, level: level || 'ultra', size: [r.w, r.h], rays: r.rays, ms: +r.ms.toFixed(2), gl: r.gl })); await b.close(); srv.close();
+})();

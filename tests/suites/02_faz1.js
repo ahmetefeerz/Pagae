@@ -80,7 +80,7 @@ test('Efai panel: selection and page-range contexts send only that text', async 
 
 test('Efai vision: a page picture goes to the vision model', async ({ boot }) => {
   const log = []; const { ctx, p, open } = await boot({ ai: aiStub(log), ls: { 'lumen.aiok': '1' } }); await open(PDF);
-  await p.evaluate(() => Lumen.app.chat.open()); await p.click('#ch-tabs button[data-t="analyze"]'); await p.click('#ch-quick button[data-a="chart"]'); await p.waitForTimeout(2500);
+  await p.evaluate(() => Lumen.app.chat.open()); await p.click('#ch-tabs button[data-t="analyze"]'); await p.click('#ch-quick button[data-a="chart"]'); for (let i = 0; i < 100 && !log.length; i++) await p.waitForTimeout(150); await p.waitForTimeout(300);
   assert(log.length === 1, 'one request'); const b = log[0].body, parts = b.messages.slice(-1)[0].content;
   assert(b.model === 'qwen/qwen3.8-27b', 'vision model'); assert(Array.isArray(parts) && parts.some((x) => x.type === 'image_url' && /^data:image\/jpeg;base64,/.test(x.image_url.url)), 'image attached');
   assert(parts.find((x) => x.type === 'image_url').image_url.url.length < 2000000, 'image under proxy limit'); await ctx.close();

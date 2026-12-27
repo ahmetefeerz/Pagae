@@ -105,6 +105,8 @@ class MainActivity : Activity() {
         }
         override fun onAccuracyChanged(s: android.hardware.Sensor?, a: Int) {}
     }
+    /** the turn of the phone for Efai's SPACE; asked for by the page, see MotionSensor */
+    private val motion by lazy { MotionSensor(this) }
     private fun tiltApply() {
         val want = tiltWanted && !isFinishing; if (want == tiltOn) return
         val sm = getSystemService(SENSOR_SERVICE) as? android.hardware.SensorManager ?: return
@@ -426,6 +428,13 @@ class MainActivity : Activity() {
         @JavascriptInterface fun setImmersive(on: Boolean) { userImmersive = on; runOnUiThread { applyImmersive() } }
         /** starts / stops sending the phone's lean to the page (Lumen.bookcover.feed); returns false when the phone has no accelerometer */
         @JavascriptInterface fun tilt(on: Boolean): Boolean { val has = (getSystemService(SENSOR_SERVICE) as? android.hardware.SensorManager)?.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER) != null; runOnUiThread { tiltWanted = on; tiltApply() }; return has }
+        /** looking around in Efai's SPACE by turning the phone: whether it can, start, stop, and the newest attitude "x,y,z,w" */
+        @JavascriptInterface fun motionHas(): Boolean = motion.has()
+        @JavascriptInterface fun motionStart(): Boolean = motion.start()
+        @JavascriptInterface fun motionStop() = motion.stop()
+        @JavascriptInterface fun motionRead(): String = motion.read()
+        /** one soft tick or thud (0 or 1); needs no permission and follows the touch setting of the phone */
+        @JavascriptInterface fun tick(kind: Int) { runOnUiThread { web.performHapticFeedback(if (kind == 1) android.view.HapticFeedbackConstants.LONG_PRESS else android.view.HapticFeedbackConstants.CLOCK_TICK) } }
         /** keeps the back gesture off the outer edge of the open 3D book between two heights (dp from the top); 0, 0 gives the edges back */
         @JavascriptInterface fun edgeGuard(top: Int, bottom: Int) { runOnUiThread {
             if (Build.VERSION.SDK_INT < 29) return@runOnUiThread; val d = resources.displayMetrics.density; val w = (32 * d).toInt(); val t = (top.coerceIn(0, 10000) * d).toInt(); val b = (bottom.coerceIn(0, 10000) * d).toInt()
@@ -903,13 +912,13 @@ class MainActivity : Activity() {
 
     // leaving the app during the opening ends it (its sound fades out) instead of letting the film and sound run on in the background
     override fun onStop() { intro?.let { if (it.showing) it.skip() }; super.onStop() }
-    override fun onPause() { super.onPause(); inFront = false; banner?.pause(); web.onPause(); val w = tiltWanted; tiltWanted = false; tiltApply(); tiltWanted = w; oriL?.disable(); ui.removeCallbacks(oriCheck) }
+    override fun onPause() { super.onPause(); inFront = false; motion.front(false); banner?.pause(); web.onPause(); val w = tiltWanted; tiltWanted = false; tiltApply(); tiltWanted = w; oriL?.disable(); ui.removeCallbacks(oriCheck) }
     override fun onResume() {
         tiltApply()
         if (requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED && autoRotateOn()) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        super.onResume(); inFront = true; banner?.resume(); if (restartPage) { restartPage = false; recreate(); return }; web.onResume(); oriL?.let { if (it.canDetectOrientation()) it.enable() }
+        super.onResume(); inFront = true; motion.front(true); banner?.resume(); if (restartPage) { restartPage = false; recreate(); return }; web.onResume(); oriL?.let { if (it.canDetectOrientation()) it.enable() }
     }
-    override fun onDestroy() { banner?.destroy(); banner = null; pagesExec.shutdownNow(); ocrJobs.values.forEach { it.set(true) }; ocrExec.shutdownNow(); try { PdfEngine.closeAll() } catch (_: Exception) { }; if (::speech.isInitialized) speech.shutdown(); super.onDestroy() }
+    override fun onDestroy() { motion.stop(); banner?.destroy(); banner = null; pagesExec.shutdownNow(); ocrJobs.values.forEach { it.set(true) }; ocrExec.shutdownNow(); try { PdfEngine.closeAll() } catch (_: Exception) { }; if (::speech.isInitialized) speech.shutdown(); super.onDestroy() }
 
     private var banner: Ads.Banner? = null
     private var intro: LightBook.Handle? = null

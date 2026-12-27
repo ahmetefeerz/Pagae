@@ -1,0 +1,74 @@
+/* The matter around a rotating black hole, seen through its bent light: the same model as web/js/efspace.js, for Blender's Cycles.
+ * Put on a large sphere around the camera, it follows the ray of every sample backwards through the Kerr metric. Nothing is shared with
+ * the live scene but the equations: other compiler, own (much finer) steps, no history, no smaller picture, no mip levels. So what
+ * differs between the two pictures is the price of drawing it in a few milliseconds. Units: M = 1. */
+#define ROUT 40.0
+#define LR0 0.1823216
+#define LRS 3.5553481
+#define TAU 6.28318531
+#define RATE 3.2
+float fr(float x){ return x - floor(x); }
+float h1(float n){ float x = fr(n * 0.1031); x *= x + 33.33; x *= x + x; return fr(x); }
+float mixf(float a, float b, float t){ return a + (b - a) * t; }
+float sat(float x){ return clamp(x, 0.0, 1.0); }
+vector h3(float x, float y){ vector q = vector(fr(x * 0.1031), fr(y * 0.1030), fr(x * 0.0973)); float d = q[0] * (q[1] + 33.33) + q[1] * (q[0] + 33.33) + q[2] * (q[2] + 33.33); q = q + d; return vector(fr((q[0] + q[1]) * q[2]), fr((q[0] + q[2]) * q[1]), fr((q[1] + q[2]) * q[0])); }
+void tap(string rgb, string alpha, float s0, float t0, output float m[4]){ float s = fr(s0), t = 1.0 - clamp(t0, 0.0005, 0.9995); color c = texture(rgb, s, t, 0, 0, 0, 0, "swrap", "periodic", "twrap", "clamp", "interp", "linear"); m[0] = c[0]; m[1] = c[1]; m[2] = c[2]; m[3] = (float) texture(alpha, s, t, 0, 0, 0, 0, "swrap", "periodic", "twrap", "clamp", "interp", "linear"); }
+// the soft puffs in space: 48 layers side by side in one picture, each with a border of one point
+float puff3(string f, vector p){ float N = 48.0, x = fr(p[0]) * N - 0.5, y = fr(p[1]) * N - 0.5, z = fr(p[2]) * N - 0.5, k = floor(z), a; float u0 = mod(k + N, N), u1 = mod(k + 1.0 + N, N); a = z - k;
+  float s0 = (u0 * 50.0 + 1.5 + x) / 2400.0, s1 = (u1 * 50.0 + 1.5 + x) / 2400.0, t = 1.0 - (1.5 + y) / 50.0; return mixf((float) texture(f, s0, t, 0, 0, 0, 0, "wrap", "clamp", "interp", "linear"), (float) texture(f, s1, t, 0, 0, 0, 0, "wrap", "clamp", "interp", "linear"), a); }
+float orbit(float r, float a){ return RATE / (r * sqrt(r) + a); }
+color ramp5(color a, color b, color c, color d, color e, float t){ color x = mix(a, b, smoothstep(0.0, 0.30, t)); x = mix(x, c, smoothstep(0.26, 0.58, t)); x = mix(x, d, smoothstep(0.52, 0.80, t)); return mix(x, e, smoothstep(0.80, 1.12, t)); }
+color heat(float t, int theme){
+  color c = ramp5(color(0.050, 0.0075, 0.0022), color(0.42, 0.070, 0.014), color(1.0, 0.335, 0.085), color(1.0, 0.70, 0.40), color(0.93, 0.95, 1.0), t); if (theme == 1) return c;
+  if (theme == 2) return ramp5(color(0.0030, 0.0090, 0.050), color(0.012, 0.075, 0.40), color(0.070, 0.33, 1.0), color(0.40, 0.73, 1.0), color(0.90, 0.96, 1.0), t);
+  float m = mixf(0.045, 0.98, smoothstep(0.02, 0.98, t)); m = mixf(m, c[0] * 0.30 + c[1] * 0.55 + c[2] * 0.15, 0.25); return m * color(0.972, 0.987, 1.0); }
+void zone(string rgb, string alpha, float phi, float vr, float w, float w0, float P, float when, float id, float share, output float o[4]){
+  float c = when / P, f1 = fr(c), f2 = fr(c + 0.5), k1 = floor(c), k2 = floor(c + 0.5), a = phi - w0 * when, d = w - w0, A[4], B[4]; tap(rgb, alpha, (a - d * f1 * P) / TAU + h1(k1 + id), vr, A); tap(rgb, alpha, (a - d * f2 * P) / TAU + h1(k2 + id + 7.7), vr, B);
+  float g1 = 1.0 - fabs(2.0 * f1 - 1.0), g2 = 1.0 - g1, k = min(g1, g2); for (int i = 0; i < 4; i++) { float m = A[i] * g1 + B[i] * g2, s = i == 0 ? 1.0 + 0.9 * k : i == 2 ? 1.0 + 0.6 * k : 1.0; o[i] += share * sat(mixf(i == 1 ? m : 0.5, m, s)); } }
+float shift(float ur, float a, float l){ float s = ur * sqrt(ur); return sqrt(max(1.0 - 3.0 * ur + 2.0 * a * s, 0.02)) / (1.0 + a * s) / max(1.0 - l * s / (1.0 + a * s), 0.12); }
+
+shader kerr_disk(string plasma_rgb = "", string plasma_a = "", string puffs = "", float spin = 0.6, float r0 = 40, float incl = 10, float az = 0.6, float when = 120, float rin = 3.829, float dot_size = 0.0014, int theme = 1, float turn = 0.05, int sub = 6, int limit = 700, float gain = 1.7, output closure color Out = 0){
+  vector D = normalize(P); vector d = vector(D[2], -D[1], D[0]);   // the camera looks along -Z: out, down, along the turn
+  float a = spin, a2 = a * a, x0 = sin(radians(incl)), s2 = 1.0 - x0 * x0, s0 = sqrt(s2), S = r0 * r0 + a2 * x0 * x0, De = r0 * r0 - 2.0 * r0 + a2, Ab = (r0 * r0 + a2) * (r0 * r0 + a2) - a2 * De * s2, lapse = sqrt(S * De / Ab), om = 2.0 * a * r0 / Ab, girth = sqrt(Ab / S) * s0;
+  float E = lapse - om * girth * d[2], l = -girth * d[2] / E, th = sqrt(S) * d[1] / E, q = th * th - a2 * x0 * x0 + l * l * x0 * x0 / s2, K = max(q + l * l, 1e-6), ur = 1.0 / r0, vr = -sqrt(S * De) / (r0 * r0) * d[0] / E, w = 0.0;
+  float k1 = a2 - K, k2 = 3.0 * ((l - a) * (l - a) + q), k3 = -2.0 * a2 * q, h = turn / sqrt(K + 20.0), hole = 0.98 / (1.0 + sqrt(1.0 - a2)), al = a2, uin = 1.02 / rin, uout = 1.0 / ROUT, tr = 1.0, len = 0.0, seen = 0.0, jit = hashnoise(D * 7919.0);
+  vector n = vector(s0, 0, x0), m = vector(th * x0, -l / s0, -th * s0), Z = vector(0, 0, 1); color sum = 0, core = heat(0.96, theme);
+  for (int i = 0; i < limit; i++) {
+    float z = n[2], g1 = ur * (k1 + ur * (k2 + ur * k3)); vector F1 = -(K + 2.0 * al * z * z) * n + al * z * Z;
+    float ua = ur + h * (0.5 * vr + 0.125 * h * g1), g2 = ua * (k1 + ua * (k2 + ua * k3)); vector na = n + h * (0.5 * m + 0.125 * h * F1), F2 = -(K + 2.0 * al * na[2] * na[2]) * na + al * na[2] * Z;
+    float ub = ur + h * (vr + 0.5 * h * g2), g3 = ub * (k1 + ub * (k2 + ub * k3)); vector nb = n + h * (m + 0.5 * h * F2), F3 = -(K + 2.0 * al * nb[2] * nb[2]) * nb + al * nb[2] * Z;
+    float u1 = ur + h * (vr + h / 6.0 * (g1 + 2.0 * g2)), uc = min(ua, 0.6), w1 = w - h * a * uc * (2.0 - a * l * uc) / (1.0 - 2.0 * uc + a2 * uc * uc); vector n1 = n + h * (m + h / 6.0 * (F1 + 2.0 * F2));
+    float lo = min(ur, u1), hi = max(ur, u1), zmin = z * n1[2] < 0.0 ? 0.0 : min(fabs(z), fabs(n1[2]));
+    if (zmin < 0.20 && hi > uout && lo < uin && tr > 0.001) {
+      if (z * n1[2] < 0.0) seen += 1.0; float su = u1 - ur - h * vr; vector sn = n1 - n - h * m;
+      for (int j = 0; j < sub; j++) {
+        float s = (float(j) + jit) / float(sub), us = ur + s * (h * vr + s * su); vector ns = n + s * (h * m + s * sn); float y = ns[2]; if (us < uout || us > uin || fabs(y) > 0.21) continue;
+        float r = 1.0 / us, lr = log(r), phi = atan2(ns[1], ns[0]) + az + mixf(w, w1, s), vs = vr + s * h * g1, dl = h / float(sub) / us * sqrt(vs * vs + K * us * us), tilt = fabs(m[2] + s * h * F1[2]) * h / float(sub) / max(dl, 1e-5);
+        float way = len + s * h * sqrt(vr * vr + K * ur * ur) / (ur * ur), veil = smoothstep(0.6, 9.0, way); veil = veil * veil * 0.985 + 0.015; float raw = log2(max(dot_size * way * us / max(tilt, 0.22) * 326.0, 0.02)) + max(seen - 1.0, 0.0) * 0.8, lod = clamp(raw, 0.0, 6.0);
+        vector pp = vector((phi - orbit(9.0, a) * when) * 3.0 / TAU * 4.0, lr * 2.4, y * 9.0 + when * 0.006); float puff = puff3(puffs, pp), lean = y * 1.5 + (puff - 0.5) * 0.10; lr += lean; phi += y * 1.1 + (puff - 0.5) * 0.07;
+        float c[4] = {0, 0, 0, 0}, vv = (lr - LR0) / LRS, wo = orbit(r, a), zz = smoothstep(1.95, 2.35, lr); if (zz < 1.0) zone(plasma_rgb, plasma_a, phi, vv, wo, orbit(4.6, a), 9.0, when, 0.0, 1.0 - zz, c); if (zz > 0.0) zone(plasma_rgb, plasma_a, phi, vv, wo, orbit(17.0, a), 46.0, when, 3.3, zz, c);
+        lr -= lean; float out1 = smoothstep(2.1, 3.62, lr), hot = rin * us, fine = 1.0 - smoothstep(0.6, 3.2, lod);
+        if (fine > 0.02) { float vf = (lr - LR0) / LRS, w0 = orbit(lr < 2.15 ? 4.6 : 17.0, a), dd = wo - w0, P = lr < 2.15 ? 9.0 : 46.0, ph = fr(when / P), t[4]; tap(plasma_rgb, plasma_a, (phi - w0 * when - dd * (ph > 0.5 ? ph - 0.5 : ph) * P) * 3.0 / TAU + (ph > 0.5 ? 0.5 : 0.0), fr(vf * 2.7 + 0.13), t); fine *= 1.0 - pow(fabs(4.0 * fabs(ph - 0.5) - 1.0), 6.0); c[2] = mixf(c[2], sat(c[2] * 0.62 + t[2] * 0.55 - 0.08), fine); c[1] = mixf(c[1], sat(c[1] * 0.8 + t[1] * 0.45), fine); c[0] = sat(c[0] + (t[0] - 0.5) * 0.26 * fine); }
+        if (lod < 1.3) { float g = puff3(puffs, vector(pp[0] * 5.0, pp[1] * 6.0, pp[2] * 4.0 + lr * 3.0)) - 0.5, k = 1.0 - smoothstep(0.2, 1.3, lod); c[2] = sat(c[2] + g * 0.55 * k); c[0] = sat(c[0] + g * 0.34 * k); }
+        float grain = 1.0 - smoothstep(-2.6, 0.2, raw);
+        if (grain > 0.02) { float wz = orbit(exp(floor(lr * 5.0 + 0.5) / 5.0), a), t[4]; tap(plasma_rgb, plasma_a, (phi - wz * when) * 11.0 / TAU + (puff - 0.5) * 0.20, fr(lr * 2.3 + (puff - 0.5) * 0.16), t); float g = puff3(puffs, vector((phi - wz * when) * 9.0, lr * 26.0, y * 60.0)); c[2] = sat(c[2] + ((t[2] - 0.42) * 0.85 + (g - 0.5) * 0.5) * grain); c[0] = sat(c[0] + ((t[0] - 0.5) * 0.55 + (g - 0.55) * 0.7) * grain); c[1] *= mixf(1.0, 0.4 + 1.2 * t[1], grain); }
+        float cover = mixf(0.56, 0.06, pow(out1, 0.75)) * mixf(0.60, 1.0, smoothstep(5.0, 30.0, way)), body = smoothstep(1.0 - cover, 1.0 - cover + 0.22, c[0] - (1.0 - puff) * 0.20 - (0.5 - c[2]) * 0.42), hgt = 0.030 + 0.085 * c[0] * c[2] + 0.02 * out1, yc = (c[3] - 0.5) * 0.10, e1 = (y - yc) / hgt;
+        float cloud = body * (0.30 + 1.4 * c[2] * c[2]) * exp(-e1 * e1), e2 = (y - yc * 1.3 - (c[2] - 0.5) * 0.05) / 0.024, thr = c[1] * exp(-e2 * e2) * smoothstep(0.02, 0.4, c[0] + 0.25 - out1 * 0.3), e3 = y / 0.115, haze = 0.016 * exp(-e3 * e3) * puff * puff * (0.3 + c[0]) * (1.0 - out1 * 0.8);
+        float rim = (1.0 - smoothstep(uin * 0.86, uin, us)) * (1.0 - smoothstep(3.25, 3.66, lr)), rho = (cloud + haze + 0.35 * thr) * rim * veil; if (rho + thr * veil < 0.0005) continue;
+        float g = shift(us, a, l), T = 2.0503 * pow(hot, 0.75) * pow(max(1.0 - sqrt(min(hot, 1.0)), 0.0), 0.25), t = pow(T, 1.35) * (0.40 + 0.58 * g) * (0.72 + 0.40 * c[2]), b4 = c[2] * c[2] * c[2] * c[2];
+        color glow = heat(t, theme) * T * T * T * mixf(0.35, 1.0, smoothstep(0.10, 0.45, hot)) * ((0.05 + 4.2 * b4) * (cloud + haze) + 5.0 * thr * rim);
+        float bl[4]; tap(plasma_rgb, plasma_a, (phi - orbit(max(r, 5.0), a) * when) / TAU + 0.31, (lr - 0.10 - LR0) / LRS, bl); float sh = exp(-4.2 * max(bl[0] - 0.30, 0.0)) * (0.10 + 0.9 * c[2] * c[2]) * (0.35 + 0.65 * sat(e1 * 0.8 + 0.5));
+        color lit = mix(core, heat(0.62, theme), 0.25 + 0.5 * out1) * hot * hot * sh * 1.25 * (cloud + haze * 1.5); float tau = rho * dl * 26.0; sum += tr * veil * (glow + lit) * g * g * g * dl * 26.0 * gain * (1.0 - exp(-tau)) / max(tau, 1e-4); tr *= exp(-tau);
+      }
+      for (int k = 0; k < 3; k++) {
+        float yk = (float(k) - 1.0) * 0.055, za = z - yk, zb = n1[2] - yk; if (za * zb >= 0.0 || seen > 2.5) continue; float s = za / (za - zb), us = ur + s * (h * vr + s * su); if (us < uout || us > uin * 0.96) continue;
+        vector ns = n + s * (h * m + s * sn); float lr = -log(us), row = lr * 17.0 + float(k) * 0.37, ri = floor(row), rc = exp((ri + 0.5 - float(k) * 0.37) / 17.0), ca = (atan2(ns[1], ns[0]) + az + mixf(w, w1, s) - orbit(rc, a) * when) / TAU * 46.0 + h1(ri + float(k) * 31.0) * 46.0, ci = floor(ca); vector hs = h3(mod(ci, 46.0) + float(k) * 50.0, ri + 200.0);
+        float out1 = smoothstep(2.0, 3.6, lr); if (hs[2] > mixf(0.80, 0.34, out1)) continue; vector dir = normalize(vector(-l, -(vr + s * h * g1) / us, m[2] + s * h * F1[2])), Dd = vector((ca - ci - 0.2 - 0.6 * hs[0]) * TAU / 46.0 * 0.36, (row - ri - 0.2 - 0.6 * hs[1]) / 17.0, 0); Dd -= dir * dot(Dd, dir);
+        float way = len + h * s * sqrt(vr * vr + K * ur * ur) / (ur * ur), sz = 0.0024, fp = dot_size * way * us * 0.60, si = max(min(sz, fp * 1.9), fp), e = exp(-dot(Dd, Dd) / (si * si)); if (e < 0.004) continue; float hb = fr(hs[2] * 57.0), g = shift(us, a, l), T = pow(rin * us, 0.45);
+        sum += tr * heat(min(0.45 + 0.6 * T, 1.0), theme) * e * (0.08 + 6.0 * pow(hb, 12.0)) * T * min(1.0, sz * 3.2 / si) * (seen > 1.5 ? 0.35 : 1.0) * smoothstep(1.5, 7.0, way) * mixf(1.0, g * g * g, 0.7) * gain * 1.7;
+      }
+    }
+    if (u1 <= 0.0) break; len += h * sqrt(vr * vr + K * ur * ur) / (ur * u1); vr += h / 6.0 * (g1 + 4.0 * g2 + g3); m += h / 6.0 * (F1 + 4.0 * F2 + F3); ur = u1; n = n1; w = w1; if (ur >= hole || tr < 0.001) break;
+  }
+  Out = min(sum, color(60.0)) * emission();
+}
