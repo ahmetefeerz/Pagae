@@ -1,58 +1,103 @@
-# The scene behind Efai (4.2.0)
+# Efai SPACE: the black hole behind Efai (4.4.0)
 
-One scene, two themes, drawn live in WebGL 2 by `web/js/efscene.js`. `web/js/efaisky.js` decides what it wears, where the camera stands
-and when nothing may be drawn. The older `blackhole.js` still draws the open-book pages and the sample book.
+A rotating black hole that the reader can fly around, drawn live in WebGL 2. The same scene stands behind the Efai tab, the panel inside a
+book and SPACE, the room for exploring. `blackhole.js` still draws the pages of `.pagae` documents ([SHARED_BLACK_HOLE.md](SHARED_BLACK_HOLE.md)).
 
-![Cycles reference and live scene, both themes](img/efai-scene-reference.jpg)
-
-*Left to right: Cycles, live, Cycles, live. Same camera: distance 24 Rs, 8° above the disk, 12° roll.*
-
-## What is physics, what is art
-
-| Physically computed | Art direction |
+| File | Role |
 |---|---|
-| Light paths: exact Schwarzschild orbits from `geodesic.bin` | Clouds and threads of the disk |
-| Size and shape of the shadow, the arcs, the ring of light | Thickness of the disk (a wedge), its self-shadow |
-| Doppler shift and beaming of the disk | Both palettes, bloom, film curve, grain |
+| `web/js/efkerr.js` | The numbers: ISCO, photon orbits, light paths, edge of the shadow, shift. Pure functions, used by the scene, the panel and the tests |
+| `web/js/efspace.js` | The renderer |
+| `web/js/efcam.js` | The camera: orbit, zoom, places, the journey after a question |
+| `web/js/efmotion.js`, `MotionSensor.kt` | Looking around by turning the phone |
+| `web/js/efaisky.js` | Themes, levels, when to draw and when not |
+| `web/js/efspaceui.js` | SPACE: ways of looking, points, facts, model, settings, Efai as a guide |
+| `tools/efai_space/` | The disk's texture, the path-traced reference in Blender, the comparison |
 
-It is physically inspired, not a scientific simulation.
+## A frame
+
+1. **Rays.** Each ray of light is followed backwards through the Kerr metric (Runge-Kutta-Nyström, 4th order, 13 to 29 steps on average) and
+   collects light from the matter it crosses. HDR, smaller than the screen. A second target keeps where the ray ends.
+2. **Over time.** Every frame looks from a slightly different place inside the pixel; the older picture is moved along with the camera.
+3. **Bloom**, then the film curve (AgX). Stars are drawn here, at full sharpness, through the bent directions. 4. **Dust** near the camera.
+
+## What is what
+
+| From the equations of general relativity | Modelled on simulations | Simplified | Art |
+|---|---|---|---|
+| Light paths, shadow, photon ring, every image of the disk, ISCO, speed of the matter, Doppler shift, beaming, redshift, bent stars, frame dragging | A thin, uneven, swirling disk, hotter inside | Matter stands still while its light travels; no multiple scattering; limited number of steps | Colours, shapes of the clouds, brightness, thinner gas near the camera, places of the stars, the journey, the sound |
+
+The app shows the same table under "What is real here?". No institution has checked the model.
 
 ## Checked against a path tracer
 
-`tools/efai_scene/cycles_reference.py` builds the site's scene again in an empty Blender file (the `.blend` is not opened) and renders it
-with Cycles, whose light bending is a separate integrator. Radius of the shadow on its upper side, at 824 × 1740:
+`tools/efai_space/reference.py` builds the scene in an empty Blender file: an OSL shader on Cycles with its own steps, about three times
+finer than Ultra, no history and no smaller picture. No existing `.blend` is opened.
 
-| Theory | Cycles | Live scene |
+![Cycles left, live right, three views](img/efai-space-reference.jpg)
+
+| View (300 × 440, level Ultra) | Mean difference (of 255) | After a blur of 2 points | Correlation | Mean brightness, reference / live |
+|---|---|---|---|---|
+| Cinematic, 50 M, 10° | 2.99 | 2.25 | 0.983 | 0.085 / 0.083 |
+| Monochrome, 26 M, 32° | 5.88 | 4.35 | 0.988 | 0.352 / 0.349 |
+| Blue, 13 M, 8° | 5.31 | 4.15 | 0.991 | 0.239 / 0.235 |
+
+The reference found two faults, both corrected: the live texture was too soft, and `sin()` as a source of chance gave each graphics chip another
+picture. A test (`49_efai_space.js`) compares the drawn shadow with the edge from the equations for five cases up to a spin of 0.95. It found
+that rays circling close to the ring were cut short, which made the shadow up to 8 % too large.
+
+## Why this way of following light
+
+| Method | For | Against | Here |
+|---|---|---|---|
+| Ray by ray on the GPU | Right from every place, also inside the disk; spin can change live | Costs most | **Used** |
+| Table of light paths | Cheap | Kerr needs too many dimensions for a free camera; one table per spin | 4.2 and 4.3 (no spin) |
+| Lensing map for one camera | Cheapest | Camera cannot move | Up to 4.1, and still in book pages |
+| Bending formula in screen space | Very cheap | Wrong near the ring, no second image of the disk | No |
+| Different resolutions | Saves most of the cost | Needs history over time | **Used**: rays small, stars at full size |
+
+## Why this renderer
+
+| | For | Against |
 |---|---|---|
-| 123.6 px | 124.5 px | 123.0 px |
+| **WebGL 2 in the app's WebView (kept)** | Runs on OpenGL ES 3 or Vulkan underneath, no extra size, same page as the chat, same code in tests | No compute shaders, no timing of the GPU |
+| Vulkan or OpenGL ES in Kotlin/C++ | Compute, full control, variable rate shading | A second surface under the WebView, native code for four processor types, two renderers to keep |
+| Filament | Good materials | Made for meshes and lamps; this scene has neither, its ray shader would be the same |
+| Unity, Unreal, Godot | Tools | Tens of megabytes and a second app loop for one full-screen shader |
 
-The disk in Blender is a thin sheet, so its clouds do not match and are not meant to.
-
-## What was wrong with the older scenes
-
-![EfAi Android, Pagae 4.1, Pagae 4.2 in both themes](img/efai-scene-before-after.jpg)
-
-EfAi for Android, the website and Pagae 4.1 all draw an infinitely thin disk. From the side it is a line, and it can neither shade itself nor
-hide what is behind it. Pagae's camera also stood still, because the paths were traced once for one place. The website and the EfAi app were
-used as references only and were not changed. Their pictures are not from the same camera angle.
+The cost lies in the ray shader, and that shader would be the same everywhere. This is a judgement from the way the scene is built: no second
+engine was built and timed. WebGPU was not used: nothing here needs compute shaders, and a WebGL 2 version would have to stay beside it.
 
 ## Levels
 
-| Level | Samples per passage | Pictures of the disk | Scene pixels at most | Points | Frames per second |
+| Level | Angle of a step | Samples per step | Ray picture at most | Sheets of sparks | Frames per second at most |
 |---|---|---|---|---|---|
-| Ultra | 16 | 3 | 1.30 M | 760 | 60 |
-| High | 11 | 3 | 0.72 M | 520 | 30 |
-| Balanced | 7 | 2 | 0.40 M | 280 | 30 |
-| Performance | 5 | 2 | 0.20 M | 110 | 24 |
+| Ultra | 0.16 | 5 | 1.10 M points | 3 | 120 |
+| High | 0.20 | 4 | 0.55 M | 3 | 60 |
+| Balanced | 0.23 | 3 | 0.28 M | 2 | 60 |
+| Performance | 0.26 | 2 | 0.15 M | 1 | 30 |
 
-Automatic starts from the memory of the phone (6 GB: High, 3 GB: Balanced, less: Performance), steps down when frames come late, and
-remembers it. A level the reader chose is left only below about 26 frames per second, and only for that visit.
+Automatic starts from the memory of the phone. When frames come late the ray picture first shrinks in small steps, then the next level is taken,
+and it is remembered. A level the reader chose is left only when the picture really stutters, and only for that visit.
 
-## When it does not draw
+**It does not draw** when another tab or app is in front, a book is open, or a talk rests; with reduced motion it shows one finished picture and moves
+only under the finger. After 20 s out of sight the graphics memory is given back.
 
-Another tab or app in front, a book open, a finished talk (about 3 s after the answer), reduced motion (one finished still picture), and at the
-Performance level also while an answer is written or the keyboard is open. 20 s out of sight the graphics memory is given back.
+## Turning the phone
+
+Off until the reader switches it on. `TYPE_GAME_ROTATION_VECTOR` (no compass, no permission), smoothed on the sphere, with a dead zone and a soft limit.
+It turns the view; it does not claim to know where the phone is in the room. After a pause the attitude of that moment is the new straight ahead. The sensor
+runs only while the scene can be seen. Its values are neither stored nor sent.
+
+## Before and after
+
+![4.3 and 4.4, same camera, cinematic and monochrome](img/efai-space-before-after.jpg)
+
+In 4.2 and 4.3 the light paths came from a table for a hole that does not turn. The disk was a wedge filled with 7 to 16 samples of one stretched picture, so it looked like
+smeared fog without single grains, and there was no way to fly around it. The left picture of each pair is the app itself, the right one the scene alone.
+
+![The journey after a question](img/efai-space-journey.jpg)
 
 ## Measured on a PC (RTX 4060), not on a phone
 
-At 519 × 1153 scene pixels: High 0.45–0.54 ms, Ultra about 0.75 ms, Performance about 0.18 ms for a frame. No phone has been measured yet.
+Level High, 390 × 844 at 1.5 points per pixel, during the journey: 16.6 ms for half of the frames, 17.6 ms or less for 95 %, 18.0 ms or less for 99 %, longest
+94 ms (includes taking the pictures). A frame of Ultra at 540 × 1170 takes about 2 ms. No phone has been measured yet.

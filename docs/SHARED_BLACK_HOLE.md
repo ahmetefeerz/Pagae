@@ -1,7 +1,7 @@
 # The shared Efai black hole
 
-> **Since 4.2.0** the Efai tab and the reader's Efai panel no longer use this drawing. They have their own scene with two looks and four
-> quality levels: see [EFAI_SCENE.md](EFAI_SCENE.md). This page still describes the black hole inside `.pagae` documents, the sample book and
+> **Since 4.2.0** the Efai tab and the reader's Efai panel no longer use this drawing. They have their own scene; since 4.4.0 it is a
+> rotating black hole with three themes one can fly around: see [EFAI_SCENE.md](EFAI_SCENE.md). This page still describes the black hole inside `.pagae` documents, the sample book and
 > the site.
 
 One Blender source, three products. Nobody draws a new black hole: every platform reads maps made from the same scene.

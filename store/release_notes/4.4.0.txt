@@ -1,0 +1,130 @@
+<en-US>
+Fly around a black hole.
+• New: Efai SPACE, a rotating black hole drawn live on your phone
+• Turn it with a finger, come closer, go inside the glowing gas
+• Three themes: Monochrome, Cinematic, Blue
+• Scientific view: event horizon, photon ring and more, explained
+• Change spin and mass and watch the numbers
+• Ask Efai: the camera dives in and shows what it explains
+• Optional: look around by moving the phone; no sensor data is stored
+</en-US>
+<tr-TR>
+Bir kara deliğin çevresinde uç.
+• Yeni: Efai SPACE, telefonunda canlı çizilen, dönen bir kara delik
+• Parmağınla çevir, yaklaş, parlayan gazın içine gir
+• Üç tema: Monokrom, Sinematik, Mavi
+• Bilimsel görünüm: olay ufku, foton halkası ve fazlası, açıklamalı
+• Dönmeyi ve kütleyi değiştir, sayıları izle
+• Efai'ye sor: kamera içeri dalar, anlattığını gösterir
+• İstersen telefonu çevirerek bak; sensör verisi saklanmaz
+</tr-TR>
+<de-DE>
+Flieg um ein Schwarzes Loch.
+• Neu: Efai SPACE, ein rotierendes Schwarzes Loch, live gezeichnet
+• Mit dem Finger drehen, näher heran, ins leuchtende Gas
+• Drei Themen: Monochrom, Filmisch, Blau
+• Wissenschaftliche Ansicht: Ereignishorizont, Photonenring u. a. erklärt
+• Drehung und Masse ändern, Zahlen beobachten
+• Frag Efai: Die Kamera taucht ein und zeigt, was er erklärt
+• Optional: durch Bewegen des Handys umsehen; keine Sensordaten gespeichert
+</de-DE>
+<fr-FR>
+Vole autour d'un trou noir.
+• Nouveau : Efai SPACE, un trou noir en rotation dessiné en direct
+• Tourne-le du doigt, approche, entre dans le gaz lumineux
+• Trois thèmes : Monochrome, Cinéma, Bleu
+• Vue scientifique : horizon, anneau de photons, etc., expliqués
+• Change rotation et masse, observe les chiffres
+• Demande à Efai : la caméra plonge et montre ce qu'il explique
+• En option : regarde en bougeant le téléphone ; rien n'est enregistré
+</fr-FR>
+<es-ES>
+Vuela alrededor de un agujero negro.
+• Nuevo: Efai SPACE, un agujero negro giratorio dibujado en vivo
+• Gíralo con el dedo, acércate, entra en el gas brillante
+• Tres temas: Monocromo, Cine, Azul
+• Vista científica: horizonte, anillo de fotones y más, explicados
+• Cambia rotación y masa y mira los números
+• Pregunta a Efai: la cámara se sumerge y muestra lo que explica
+• Opcional: mira moviendo el teléfono; no se guardan datos del sensor
+</es-ES>
+<pt-BR>
+Voe ao redor de um buraco negro.
+• Novo: Efai SPACE, um buraco negro em rotação desenhado ao vivo
+• Gire com o dedo, chegue perto, entre no gás brilhante
+• Três temas: Monocromático, Cinema, Azul
+• Visão científica: horizonte, anel de fótons e mais, explicados
+• Mude rotação e massa e veja os números
+• Pergunte ao Efai: a câmera mergulha e mostra o que ele explica
+• Opcional: olhe movendo o telefone; nenhum dado do sensor é guardado
+</pt-BR>
+<it-IT>
+Vola attorno a un buco nero.
+• Novità: Efai SPACE, un buco nero in rotazione disegnato dal vivo
+• Giralo con un dito, avvicinati, entra nel gas luminoso
+• Tre temi: Monocromo, Cinema, Blu
+• Vista scientifica: orizzonte, anello di fotoni e altro, spiegati
+• Cambia rotazione e massa e guarda i numeri
+• Chiedi a Efai: la camera si tuffa e mostra ciò che spiega
+• Facoltativo: guarda muovendo il telefono; nessun dato salvato
+</it-IT>
+<ru-RU>
+Облети чёрную дыру.
+• Новое: Efai SPACE — вращающаяся чёрная дыра, нарисованная вживую
+• Поворачивай пальцем, приближайся, войди в светящийся газ
+• Три темы: монохром, кино, синяя
+• Научный вид: горизонт событий, фотонное кольцо и другое с пояснениями
+• Меняй вращение и массу и следи за числами
+• Спроси Efai: камера ныряет внутрь и показывает, о чём речь
+• По желанию: осматривайся, двигая телефон; данные датчика не хранятся
+</ru-RU>
+<ar>
+حلّق حول ثقب أسود.
+• جديد: Efai SPACE، ثقب أسود دوّار يُرسم مباشرة على هاتفك
+• أدره بإصبعك واقترب وادخل الغاز المضيء
+• ثلاث سمات: أحادي وسينمائي وأزرق
+• عرض علمي: أفق الحدث وحلقة الفوتونات وغيرهما مع الشرح
+• غيّر الدوران والكتلة وراقب الأرقام
+• اسأل Efai: تغوص الكاميرا وتُظهر ما يشرحه
+• اختياري: انظر حولك بتحريك الهاتف؛ لا تُحفظ بيانات المستشعر
+</ar>
+<zh-CN>
+环绕黑洞飞行。
+• 新增：Efai SPACE，在手机上实时绘制的旋转黑洞
+• 用手指转动、靠近，进入发光的气体
+• 三种主题：单色、电影、蓝色
+• 科学视图：讲解事件视界、光子环等
+• 改变自转和质量，观察数值变化
+• 向 Efai 提问：镜头潜入并展示它所讲的内容
+• 可选：移动手机环顾四周；不保存传感器数据
+</zh-CN>
+<ja-JP>
+ブラックホールのまわりを飛ぼう。
+• 新機能：Efai SPACE。回転するブラックホールをリアルタイムで描画
+• 指で回し、近づき、光るガスの中へ
+• 3 つのテーマ：モノクロ、シネマ、ブルー
+• 科学ビュー：事象の地平面や光子リングなどを解説
+• 回転と質量を変えて数値を観察
+• Efai に質問すると、カメラが潜って説明中の場所を表示
+• 任意：スマホを動かして見回せます。センサーの値は保存しません
+</ja-JP>
+<ko-KR>
+블랙홀 주위를 날아 보세요.
+• 새 기능: Efai SPACE, 휴대전화에서 실시간으로 그리는 회전 블랙홀
+• 손가락으로 돌리고, 다가가고, 빛나는 가스 속으로
+• 세 가지 테마: 모노크롬, 시네마틱, 블루
+• 과학 보기: 사건의 지평선, 광자 고리 등을 설명
+• 회전과 질량을 바꾸며 수치 관찰
+• Efai에게 물으면 카메라가 들어가 설명하는 곳을 보여 줍니다
+• 선택: 휴대전화를 움직여 둘러보기, 센서 값은 저장하지 않음
+</ko-KR>
+<hi-IN>
+ब्लैक होल के चारों ओर उड़ें।
+• नया: Efai SPACE, फ़ोन पर सीधे बनता घूमता ब्लैक होल
+• उँगली से घुमाएँ, पास जाएँ, चमकती गैस के भीतर जाएँ
+• तीन थीम: मोनोक्रोम, सिनेमाई, नीला
+• वैज्ञानिक दृश्य: घटना क्षितिज, फ़ोटॉन वलय आदि समझाए गए
+• घूर्णन और द्रव्यमान बदलें, संख्याएँ देखें
+• Efai से पूछें: कैमरा भीतर उतरकर दिखाता है
+• वैकल्पिक: फ़ोन हिलाकर देखें; सेंसर डेटा सहेजा नहीं जाता
+</hi-IN>

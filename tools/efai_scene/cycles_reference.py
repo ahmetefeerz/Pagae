@@ -4,7 +4,8 @@
 
 <builder.py> is efeerzurum-site/blender/build_gargantua.py. It is read, never changed, and its .blend is not opened: the scene is
 built again in an empty file. What this picture proves is geometry: every ray is bent by the OSL shader with its own integrator (RK4),
-so the edge of the shadow, the upper arc and the lower picture of the disk can be laid over a frame of web/js/efscene.js.
+so the edge of the shadow, the upper arc and the lower picture of the disk can be laid over a frame of web/js/efscene.js
+(4.2 and 4.3; the scene of 4.4 has its own reference in tools/efai_space).
 The disk here is a thin sheet; the live scene gives it thickness, so the clouds are not expected to match."""
 import bpy, math, os, sys
 

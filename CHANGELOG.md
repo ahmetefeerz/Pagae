@@ -1,5 +1,27 @@
 # Pagae — Değişiklik günlüğü
 
+## 4.4.0 (versionCode 95) — Efai SPACE
+
+### Yeni kara delik
+- Dönen bir kara delik (Kerr modeli) telefonda canlı çizilir. Işığın yolu, gölge, foton halkası ve diskin bütün görüntüleri denklemlerden gelir.
+- Disk artık düz bir halka değil; içinden geçilebilen, katmanlı ve parçalı bir gaz. Tek tek seçilen parıltılar, derinlikli ve seyrek yıldızlar var.
+- Üç tema: Monokrom, Sinematik ve Mavi.
+
+### SPACE
+- Efai sekmesindeki "SPACE'i keşfet" ile açılır. Tek parmak çevirir, iki parmak yaklaştırır, çift dokunuş içine girer.
+- Sinematik, Bilimsel ve Serbest görünüm; altı hazır bakış noktası, tam ekran ve sıfırlama.
+- Bilimsel görünümde olay ufku, foton halkası, en iç kararlı yörünge gibi noktalar adlarıyla durur; dokununca açıklaması açılır.
+- Bilimsel model: dönme ve kütle değiştikçe yarıçaplar, yörünge süresi ve zamanın akışı yeniden hesaplanır.
+- "Burada ne gerçek?" bölümü neyin denklemden, neyin sadeleştirmeden, neyin sanattan geldiğini söyler.
+- Sohbet sahnenin üstünde açılır. Efai anlattığı yeri sahnede gösterebilir.
+- İstersen telefonu çevirerek etrafa bakarsın (kapalı başlar). Sensör verisi saklanmaz, gönderilmez.
+
+### Soru yolculuğu
+- Soru gönderince kamera kara deliğe dalar, yanıt gelince yeni bir yörüngeye çıkar. Yanıtı bekletmez, atlanabilir; azaltılmış harekette yapılmaz.
+
+### Kalite
+- Ultra, Yüksek, Dengeli, Performans ve Otomatik; görüntü yavaşlarsa kendiliğinden hafifler.
+
 ## 4.3.0 (versionCode 94) — 3D fotoğraf albümleri
 
 ### Albüm yapmak

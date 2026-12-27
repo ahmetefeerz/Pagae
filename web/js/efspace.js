@@ -147,7 +147,7 @@ void main(){
   vec2 f = u_rays / u_size, p = gl_FragCoord.xy * f, c = p - u_jit; ivec2 i = ivec2(floor(c)), e = ivec2(u_rays) - 1; vec4 s = vec4(0.0), q = vec4(0.0), near = vec4(0.0); float wn = 0.0, best = 0.0;
   for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { ivec2 j = i + ivec2(x, y); vec4 t = texelFetch(u_new, clamp(j, ivec2(0), e), 0); t.rgb = pack(t.rgb); s += t; q += t * t; vec2 dd = c - vec2(j) - 0.5; float w = exp(-2.2 * dot(dd, dd)); near += t * w; wn += w; best = max(best, w); }
   near /= wn; s /= 9.0; vec4 dv = sqrt(max(q / 9.0 - s * s, 0.0)) * 1.35 + 0.0015;
-  vec3 d = look(gl_FragCoord.xy); d.yz *= u_grow; vec3 b = transpose(u_was) * d; vec2 at = b.xy / max(b.z, 1e-3) / u_wasMid.z + u_wasMid.xy; float ok = b.z > 0.05 && all(greaterThan(at, vec2(0.5))) && all(lessThan(at, u_size - 0.5)) ? 1.0 : 0.0;
+  vec3 d = look(gl_FragCoord.xy); d.yz *= u_grow; vec3 b = transpose(u_was) * d; vec2 at = b.xy / max(b.z, 1e-3) / u_wasMid.z + u_wasMid.xy; float ok = b.z > 0.05 && all(greaterThan(at, vec2(0.45))) && all(lessThan(at, u_size - 0.45)) ? 1.0 : 0.0;
   vec4 h = textureLod(u_old, at / u_size, 0.0); h.rgb = pack(h.rgb); h = clamp(h, s - dv, s + dv); float k = u_keep * ok; k = 1.0 - (1.0 - k) * mix(1.0, 0.35 + 0.95 * best, step(0.01, k)); vec4 r = mix(near, h, clamp(k, 0.0, 0.97)); o = vec4(open(r.rgb), r.a);
 }`;
   const DOWN = HEAD + `
@@ -195,7 +195,7 @@ void main(){
   if (open > 0.003) { vec3 p = az * end; float ga = max(gas(p, 1.5) - 0.12, 0.0), gb = max(gas(p.yzx, 3.2) - 0.10, 0.0); light = light * u_star + mix(mix(vec3(1.0, 0.66, 0.44), vec3(0.94, 0.97, 1.0), u_mono), vec3(0.26, 0.52, 1.0), u_ice) * (ga * ga * 0.55 + ga * 0.030 + gb * 0.022) * u_show.w; }
   if (u_grid > 0.0 && open > 0.003) { vec3 p = az * end; vec2 g = vec2(atan(p.y, p.x), asin(clamp(p.z, -1.0, 1.0))) / (PI / 12.0), e = vec2(length(vec2(dFdx(p.x) * -p.y + dFdx(p.y) * p.x, dFdy(p.x) * -p.y + dFdy(p.y) * p.x)) / max(1.0 - p.z * p.z, 0.02), length(vec2(dFdx(p.z), dFdy(p.z))) / sqrt(max(1.0 - p.z * p.z, 0.02))) / (PI / 12.0) + 1e-5, k = 1.0 - smoothstep(vec2(0.6), vec2(1.7), abs(fract(g - 0.5) - 0.5) / e / max(1.0, u_dpr * 0.6)); k *= 1.0 - smoothstep(0.10, 0.34, e); c += max(k.x * smoothstep(1.55, 1.35, abs(g.y) * PI / 12.0), k.y) * 0.16 * open * u_grid * vec3(0.80, 0.90, 1.0); }
   c += light * open * whole * u_show.z * u_blue; c += textureLod(u_bloom, q, 0.0).rgb * u_bl;
-  c *= u_energy; c = agx(c * 1.25); float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = max(l + (c - l) * mix(mix(1.32, 1.0, u_mono), 1.22, u_ice), 0.0); c = pow(c, vec3(mix(1.62, 1.78, u_mono))); c = max(c - 0.0035, 0.0) * 1.0035;
+  c *= u_energy * (1.0 + 0.5 * u_mono); c = agx(c * 1.25); float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = max(l + (c - l) * mix(mix(1.32, 1.0, u_mono), 1.22, u_ice), 0.0); c = pow(c, vec3(mix(1.62, 1.78, u_mono))); c = max(c - 0.0035, 0.0) * 1.0035;
   vec2 v = (gl_FragCoord.xy - 0.5 * u_size) / max(u_size.x, u_size.y); c *= 1.0 - 0.34 * smoothstep(0.32, 0.72, length(v)); float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy + u_grain * 61.7, vec2(0.06711056, 0.00583715)))) - 0.5;
   c += n * (0.0045 + 0.012 * l * (1.0 - l)); o = vec4(clamp(c, 0.0, 1.0) * u_alpha, 1.0);
 }`;
