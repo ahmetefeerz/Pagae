@@ -32,7 +32,7 @@
   }
   function opened() {
     const c = A.current, pdf = !!c && (c.type === 'pdf' || ['docx', 'xlsx', 'pptx'].includes(c.type)); for (const id of PDF) $(id).classList.toggle('ot-na', !pdf);
-    q.value = ''; filter(); const u = use(), top = Object.keys(u).filter((id) => $(id) && usable($(id))).sort((a, b) => u[b] - u[a]), ids = [...new Set([...top, 'o-nav', 'o-hls', 'o-draw', 'o-study', 'o-translate'])].filter((id) => $(id) && usable($(id))).slice(0, 4);
+    q.value = ''; filter(); const u = use(), top = Object.keys(u).filter((id) => $(id) && usable($(id))).sort((a, b) => u[b] - u[a]), ids = top.slice(0, 6); often.classList.toggle('hidden', !ids.length);   // only what this reader has really used: nothing pushes the list down before that
     often.innerHTML = ids.map((id) => `<button class="chip" data-id="${id}">${A.esc($(id).querySelector('b').textContent)}</button>`).join(''); tools.querySelector('.sheet-card').scrollTop = 0;
   }
   q.addEventListener('input', filter); often.addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (b) $(b.dataset.id).click(); });

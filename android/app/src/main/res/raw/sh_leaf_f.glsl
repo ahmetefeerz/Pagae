@@ -106,9 +106,9 @@ out vec4 f_color;
 uniform vec3 u_key;
 #define KEY_LIGHT u_key
 
-uniform vec2 u_lf[5];
+uniform vec2 u_lf[9];
 uniform float u_lf_k;           // strength, 0: no leaf is turning
-vec2 leaf_edge(float v) { float t = clamp(v, 0.0, 1.0) * 4.0; int i = int(min(t, 3.0)); return mix(u_lf[i], u_lf[i + 1], t - float(i)); }
+vec2 leaf_edge(float v) { float t = clamp(v, 0.0, 1.0) * 8.0; int i = int(min(t, 7.0)); return mix(u_lf[i], u_lf[i + 1], t - float(i)); }
 float leaf_light(vec2 uv) {
     if (u_lf_k <= 0.0) return 1.0;
     float g = u_spine < 0.5 ? 1.0 : -1.0, a = abs(uv.x - u_spine) * u_page_aspect; vec2 e = leaf_edge(uv.y);
@@ -122,12 +122,16 @@ uniform sampler2D u_back;
 uniform float u_has_back;
 uniform float u_on;               // 0 at rest .. 1 in the air
 uniform float u_specular;
+uniform vec3 u_grip;
+in float v_hollow;
 void main() {
     bool front = gl_FrontFacing; vec3 n = normalize(v_normal); if (!front) n = -n;
     vec2 uv = front ? v_uv : vec2(1.0 - v_uv.x, v_uv.y); float spine = front ? u_spine : 1.0 - u_spine; u_seed = front ? u_seeds.x : u_seeds.y; u_stack = front ? u_stacks.x : u_stacks.y;
     vec3 a = texture(u_texture, v_uv).rgb, b = u_has_back > 0.5 ? texture(u_back, vec2(1.0 - v_uv.x, v_uv.y)).rgb : vec3(0.985, 0.972, 0.945);
     vec3 page = front ? a : b, other = front ? b : a; float full = u_ambient + u_diffuse * KEY_LIGHT.z, nl = dot(n, KEY_LIGHT), rest = (u_ambient + u_diffuse * max(nl, 0.0)) / full;
     float sky = 0.5 + 0.5 * n.z, air = (u_ambient * (sky + (1.0 - sky) * 0.82) + u_diffuse * max(nl, 0.0)) / full;      // the open sky, and light thrown back by the pages below
+    float hollow = front ? v_hollow : -v_hollow; air *= 1.0 - u_on * clamp(hollow * 0.016, -0.03, 0.20);                    // a fold keeps the light of the room out of its hollow side
+    { vec2 d = (v_uv - u_grip.xy) * vec2(u_page_aspect, 1.0); air *= 1.0 - 0.16 * u_grip.z * u_on * exp(-dot(d, d) / 0.0011); }   // the finger that rests on it
     vec3 through = other * vec3(1.0, 0.93, 0.80) * (u_diffuse / full * 0.42 * max(-nl, 0.0));                            // the lamp behind the paper
     vec3 c = page * book_tone_s(uv, spine) * (mix(rest, air, u_on) + through * u_on);
     vec3 h = normalize(KEY_LIGHT + vec3(0.0, 0.0, 1.0)); c += u_on * u_specular * 0.35 * max(pow(max(dot(n, h), 0.0), 40.0) - pow(h.z, 40.0), 0.0);

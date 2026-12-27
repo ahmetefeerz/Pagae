@@ -138,8 +138,8 @@ class LibraryOps {
 /** the list as the screen shows it: filtered by the search words, then sorted */
 fun arrange(all: List<BookRow>, query: String, sort: LibrarySort, view: String = VIEW_ALL): List<BookRow> {
     val rows = all.filter { inView(it, view) }
-    val words = query.trim().lowercase().split(Regex("\\s+")).filter { it.isNotEmpty() }
-    val hit = if (words.isEmpty()) rows else rows.filter { r -> val t = r.title.lowercase(); words.all { t.contains(it) } }
+    val fold = { s: String -> com.ahmetefe.lumen.text.PageText.foldChar(s) }; val words = fold(query.trim()).split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val hit = if (words.isEmpty()) rows else rows.filter { r -> val t = fold(r.title); words.all { t.contains(it) } }
     return when (sort) {
         LibrarySort.RECENT -> hit.sortedByDescending { it.opened }
         LibrarySort.TITLE -> hit.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })

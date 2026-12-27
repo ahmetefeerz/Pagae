@@ -104,7 +104,7 @@ class OfficeStudioActivity : ComponentActivity() {
         val o = try { JSONObject(pendingData ?: "{}") } catch (_: Exception) { JSONObject() }
         mine = listener; file = File(o.optString("path")); id = o.optString("id"); val title = o.optString("title"); pendingTitle = title; kind = file.extension.lowercase()
         if (!file.isFile || kind !in setOf("docx", "xlsx", "pptx")) { finish(); return }
-        val dir = File(filesDir, "office-drafts").apply { mkdirs() }; draft = File(dir, id.replace(Regex("[^A-Za-z0-9._-]"), "_").ifEmpty { "book" } + "." + kind)
+        val dir = File(filesDir, "office-drafts").apply { mkdirs() }; draft = draftFile(this, id, kind)
         Thread {
             val d = draft!!; val useDraft = d.isFile && d.length() > 0
             val doc = try { open(if (useDraft) d else file) } catch (_: Exception) { if (useDraft) try { d.delete(); open(file) } catch (_: Exception) { null } else null } catch (_: OutOfMemoryError) { null }
@@ -133,10 +133,12 @@ class OfficeStudioActivity : ComponentActivity() {
     private fun save(write: (File) -> Unit, close: Boolean, done: (String?) -> Unit = { }, copy: Boolean = false, op: String? = null) {
         Thread {
             val err = try {
-                val out = File(FileIo(this).incomingDir, "st" + System.currentTimeMillis().toString(36) + "." + kind); synchronized(loaded.value ?: this) { write(out) }
+                if (!copy) dirty.set(false); val at = System.currentTimeMillis(); val out = File(FileIo(this).incomingDir, "st" + at.toString(36) + "." + kind); synchronized(loaded.value ?: this) { write(out) }
+                // the draft holds what was saved until the library says it has it (officeSaved): a full phone loses nothing
+                if (!copy) draft?.let { d -> val t = File(d.path + ".save"); out.copyTo(t, true); if (!t.renameTo(d)) t.delete() else d.setLastModified(at) }
                 val json = JSONObject().put("id", id).put("path", out.name).put("name", if (copy) copyName() else bookName()).apply { if (copy) put("copy", true); if (op != null) put("op", op) }.toString()
-                runOnUiThread { mine?.invoke(json) }; if (!copy) draft?.delete(); null
-            } catch (e: Throwable) { e.message ?: e.javaClass.simpleName }
+                runOnUiThread { mine?.invoke(json) }; null
+            } catch (e: Throwable) { if (!copy) dirty.set(true); e.message ?: e.javaClass.simpleName }
             runOnUiThread { done(err); if (err == null && close) { setResult(RESULT_OK); finish() } }
         }.start()
     }
@@ -157,6 +159,12 @@ class OfficeStudioActivity : ComponentActivity() {
     /** a screen that closes lets go of its own listener only: a new editor opened right after keeps its own */
     override fun onDestroy() { handler.removeCallbacks(ticker); if (isFinishing) { if (::file.isInitialized) file.delete(); if (listener === mine) listener = null }; super.onDestroy() }
     companion object {
+        private fun draftFile(ctx: android.content.Context, id: String, kind: String) = File(File(ctx.filesDir, "office-drafts"), id.replace(Regex("[^A-Za-z0-9._-]"), "_").ifEmpty { "book" } + "." + kind)
+        /** [name] is the file the editor handed over ("st<time>.docx"); a draft written after it holds newer work and stays */
+        fun dropDraft(ctx: android.content.Context, id: String, name: String) {
+            val m = Regex("st([0-9a-z]+)\\.(docx|xlsx|pptx)").matchEntire(name) ?: return; val at = m.groupValues[1].toLongOrNull(36) ?: return
+            val d = draftFile(ctx, id, m.groupValues[2]); if (d.isFile && d.lastModified() / 1000 <= at / 1000) d.delete()
+        }
         @Volatile var pendingLang: String? = null; @Volatile var pendingData: String? = null
         /** told, on the main thread, about every saved copy ({id, path, name}); the main screen sets it before the editor opens */
         @Volatile var listener: ((String) -> Unit)? = null
@@ -313,9 +321,14 @@ private fun WordStudio(doc: WordDoc, title: String, restored: Boolean, onChange:
     if (asking) Leave(onKeep = { asking = false }, onSaveClose = { asking = false; saving = true; onSave(true) { err -> saving = false; msg = ctx.getString(R.string.os_failed).replace("{0}", err ?: "") } }, onDiscard = { asking = false; onLeave() })
 }
 
+/** The field with [text] put in from outside; the caret stays where it was as far as the text allows. The field itself must live on
+ *  while its paragraph changes: built anew for every letter typed, it put the caret at the start, and "abc" was written as "cba". */
+internal fun keepCaret(f: TextFieldValue, text: String): TextFieldValue = f.copy(text = text, selection = TextRange(f.selection.start.coerceAtMost(text.length), f.selection.end.coerceAtMost(text.length)), composition = null)
+
 @Composable
 private fun ParaRow(p: WordDoc.Para, focused: Boolean, onFocus: () -> Unit, onSel: (TextRange) -> Unit, onText: (String) -> Unit) {
-    var tf by remember(p.index, p.text) { mutableStateOf(TextFieldValue(p.text)) }
+    var tf by remember(p.index) { mutableStateOf(TextFieldValue(p.text)) }
+    if (tf.text != p.text) tf = keepCaret(tf, p.text)   // undo, replace, Efai: the text came from elsewhere
     val big = when (p.style) { "title" -> 26.sp; "h1" -> 22.sp; "h2" -> 19.sp; "h3" -> 17.sp; else -> (p.runs.firstOrNull()?.size?.sp ?: 15.sp).let { if (it.value < 12f) 12.sp else if (it.value > 24f) 24.sp else it } }
     val first = p.runs.firstOrNull(); val weight = if (p.style != "normal" && p.style != "" || first?.b == true) FontWeight.Bold else FontWeight.Normal
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Panel).border(1.dp, if (focused) Accent else Line, RoundedCornerShape(10.dp)).padding(start = (10 + p.indent / 40).dp.coerceAtMost(120.dp), end = 10.dp, top = 8.dp, bottom = 8.dp)) {

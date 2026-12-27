@@ -27,24 +27,35 @@
       this.dprCap = q === 'low' ? 1.5 : 2.5; this.resize(); this.frame(); return eff;
     }
     async open(source, startPage = 0) {
-      this._reset(); this.src = source; this.count = source.count; this.aspect = source.aspect || 0.707;
+      this._reset(); this.src = source; this.aspect = source.aspect || 0.707;
+      // A book read from right to left (manga, Arabic, Hebrew) is the same book with its pages in the other order: it opens from the
+      // other side and its leaves go over to the right. Inside, everything counts places from the left; _pg() turns a place into a
+      // page number, and only page numbers go in and out of this class (3.1).
+      this.count = source.rtl ? source.count + (source.count % 2) : source.count; this.flip = source.rtl ? this.count - 1 : 0; startPage = this._pg(startPage);
       this.cur = Math.max(0, Math.min(startPage - (startPage % 2), Math.max(0, (this.count - 1) - ((this.count - 1) % 2))));
       this.focus = startPage % 2; this.focusPos = this.focusTarget = this.focus; this.resetZoom(true);
       this.resize(); this.ensureTextures(); this.requestFrame(); this._emit();
     }
     _reset() {
       for (const t of this.tex.values()) this.engine.free(t.tex);
-      this.tex.clear(); this.queue = []; this.pending.clear(); for (const h of this.held) h.canvas.width = h.canvas.height = 1; this.held = []; this.curl.cancel(); this.slot = null; this.epoch = (this.epoch || 0) + 1;
+      this.slot = null; this.tex.clear(); this.queue = []; this.pending.clear(); for (const h of this.held) h.canvas.width = h.canvas.height = 1; this.held = []; this.curl.cancel(); this.slot = null; this.epoch = (this.epoch || 0) + 1;
       if (this.src && this.src.close) this.src.close(); this.src = null;
     }
     resize() {
-      const r = this.canvas.getBoundingClientRect(); this.dpr = Math.min(window.devicePixelRatio || 1, this.dprCap || 2);
-      this.engine.resize(Math.round(r.width * this.dpr), Math.round(r.height * this.dpr)); this.requestFrame();
+      const r = this.canvas.getBoundingClientRect(), from = this.dpr; this.dpr = Math.min(window.devicePixelRatio || 1, this.dprCap || 2);
+      this.engine.resize(Math.round(r.width * this.dpr), Math.round(r.height * this.dpr)); this._rescaled(from); this.requestFrame();
       if (this.src) this.ensureTextures();
     }
 
     // ---- layout (device px) ----------------------------------------------------------------
     get mode() { return this.engine.vw > this.engine.vh * 1.05 ? 'spread' : 'focus'; }
+    /** the picture is drawn with more or fewer pixels from now on, maybe while a finger is down: its places are kept in drawn pixels, and the next touch must not meet the old camera */
+    _rescaled(from) {
+      const k = this.dpr / from; if (!(k > 0) || Math.abs(k - 1) < 1e-6) return;
+      const f = (o, ...names) => { if (o) for (const n of names) if (Array.isArray(o[n])) o[n] = o[n].map((v) => v * k); else if (typeof o[n] === 'number') o[n] *= k; };
+      for (const q of this.pts.values()) f(q, 'x', 'y'); f(this.pointer, 'x0', 'y0', 'x', 'y', 'lx', 'ly'); f(this.lastTap, 'x', 'y'); f(this.gest, 'd0', 'm0');
+      if (this.src) { this.engine.ref = this.layout().ref; this._applyCamera(); this.engine.projection(); }
+    }
     layout() {
       const W = this.engine.vw, H = this.engine.vh, a = this.aspect, padX = W * 0.035, padY = H * 0.075;
       const availW = W - 2 * padX, availH = H - 2 * padY;
@@ -52,9 +63,13 @@
       if (this.mode === 'spread') { ph = Math.min(availH, availW / (2 * a)); pw = ph * a; xL = W / 2 - pw; }
       else { pw = availW; ph = pw / a; if (ph > availH) { ph = availH; pw = ph * a; } xL = (W - pw) / 2 - this.focusPos * pw; }
       const y = H / 2 - ph / 2;
-      return { pw, ph, y, rects: [[xL, y, pw, ph], [xL + pw, y, pw, ph]], ref: [padX, padY, availW, availH] };
+      return { pw, ph, y, rects: [[xL, y, pw, ph, 1], [xL + pw, y, pw, ph, 0]], ref: [padX, padY, availW, availH] };
     }
-    pageAt(slot) { const i = this.cur + slot; return i >= 0 && i < this.count ? i : -1; }
+    /** place in the book <-> page number (its own inverse) */
+    _pg(j) { return this.flip ? this.flip - j : j; }
+    /** how many pages the book has; [count] may be one more, a blank leaf that keeps the pairs of a right-to-left book */
+    get pages() { return this.src ? this.src.count : 0; }
+    pageAt(slot) { const i = this.shown + slot; return i >= 0 && i < this.count ? i : -1; }
 
     // ---- textures --------------------------------------------------------------------------
     targetH(ph) { // zoomed in: render the visible page(s) sharper, up to the GPU's limit
@@ -64,36 +79,41 @@
     ensureTextures() {
       if (!this.src) return;
       const lay = this.layout(), th = this.targetH(lay.ph), c = this.cur;
-      const want = (this.zoomT > 1.15 ? this.visiblePages() : [c, c + 1, c + 2, c + 3, c - 2, c - 1]).filter((i) => i >= 0 && i < this.count);
+      const want = (this.zoomT > 1.15 ? this._seen() : [c, c + 1, c + 2, c + 3, c - 2, c - 1]).filter((i) => i >= 0 && i < this.count);
+      // pages passed over on the way (dragging the slider, a jump) are not drawn any more: they held up the page one stopped at (3.1)
+      if (this.queue.length) this.queue = this.queue.filter((q) => { if (this._near(q.i)) return true; this.pending.delete(q.key || (q.i + '@' + q.th)); return false; });
       for (const i of want) {
         const t = this.tex.get(i);
         if ((!t || t.h < th * 0.8) && !this.pending.has(i + '@' + th) && !this.held.some((h) => h.i === i)) { this.pending.add(i + '@' + th); this.queue.push({ i, th }); }
       }
       // a page on screen with no picture yet (a jump, or turning faster than pages are drawn): a quick small one first
-      if (th > PRE_TH) for (const i of this.visiblePages()) { const k = i + '@p'; if (!this.tex.get(i) && !this.pending.has(k) && !this.held.some((h) => h.i === i)) { this.pending.add(k); this.queue.push({ i, th: PRE_TH, key: k, pre: true }); } }
-      if (this.src.words) for (const i of this.visiblePages()) this.src.words(i);
-      for (const [i, t] of this.tex) if (i < c - 4 || i > c + 5) { this.engine.free(t.tex); this.tex.delete(i); if (this.src.release) this.src.release(i); }
+      if (th > PRE_TH) for (const i of this._seen()) { const k = i + '@p'; if (!this.tex.get(i) && !this.pending.has(k) && !this.held.some((h) => h.i === i)) { this.pending.add(k); this.queue.push({ i, th: PRE_TH, key: k, pre: true }); } }
+      if (this.src.words) for (const i of this._seen()) this.src.words(this._pg(i));
+      for (const [i, t] of this.tex) if (i < c - 4 || i > c + 5) { this.engine.free(t.tex); this.tex.delete(i); if (this.src.release) this.src.release(this._pg(i)); }
       this._pump();
     }
+    _near(i) { return i >= this.cur - 4 && i <= this.cur + 5; }
     _pump() {
       while (this.busy < 1 && this.queue.length) {
         const c = this.cur, job = this.queue.sort((a, b) => (b.pre ? 1 : 0) - (a.pre ? 1 : 0) || Math.abs(a.i - c - 0.5) - Math.abs(b.i - c - 0.5)).shift(), epoch = this.epoch;
         this.busy++;
-        this.src.render(job.i, job.th).then((canvas) => {
-          if (epoch !== this.epoch || (job.pre && this.tex.get(job.i))) { canvas.width = canvas.height = 1; return; }
+        const pg = this._pg(job.i), blank = pg >= this.src.count, photos = !blank && L.paper && L.paper.photos ? L.paper.photos(this.src, pg) : null, drawn = blank ? Promise.resolve(this._blankPage(job.th)) : this.src.render(pg, job.th);
+        (photos ? drawn.then((c) => photos.then((r) => { c.photos = r; return c; }, () => c)) : drawn).then((canvas) => {
+          if (epoch !== this.epoch || (job.pre && this.tex.get(job.i)) || !this._near(job.i)) { canvas.width = canvas.height = 1; return; }
           // a page turning now (or the cover swinging open) is not held up by a texture upload: a page not on screen, or one that
           // already has a picture, goes to the GPU when the movement has ended (1.8: uploads during the cover were the opening's hitch)
           const cv = this.cv, moving = this.curl.active || !!(cv && cv.t !== cv.target);
           if (moving && (!this._showsNow(job.i) || this.tex.get(job.i))) { this.held.push({ i: job.i, canvas }); this.requestFrame(); return; }
           this._place(job.i, canvas);
-        }).catch((e) => { console.warn('page render failed', job.i, e); this.ev.error && this.ev.error('Page ' + (job.i + 1) + ': ' + e.message); })
-          .finally(() => { this.pending.delete(job.key || (job.i + '@' + job.th)); this.busy--; if (this.again.delete(job.i)) this.refreshPage(job.i); this._pump(); });
+        }).catch((e) => { console.warn('page render failed', pg, e); this.ev.error && this.ev.error('Page ' + (pg + 1) + ': ' + e.message); })
+          .finally(() => { this.pending.delete(job.key || (job.i + '@' + job.th)); this.busy--; if (this.again.delete(job.i)) this._refresh(job.i); this._pump(); });
       }
     }
-    _showsNow(i) { const s = this.slot; return this.visiblePages().includes(i) || (s && (s.under === i || s.back === i)); }
+    _blankPage(h) { const c = document.createElement('canvas'); c.height = Math.max(1, Math.round(h)); c.width = Math.max(1, Math.round(h * this.aspect)); const g = c.getContext('2d', { alpha: false }); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); return c; }
+    _showsNow(i) { const s = this.slot; return this._seen().includes(i) || (s && (s.under === i || s.back === i)); }
     _place(i, canvas) {
-      if (this.decorate) { try { this.decorate(i, canvas); } catch (e) { console.warn('decorate failed', e); } }
-      if (L.paper) { try { L.paper.processBook(canvas); } catch (e) { console.warn('paper failed', e); } }
+      if (this.decorate) { try { this.decorate(this._pg(i), canvas); } catch (e) { console.warn('decorate failed', e); } }
+      if (L.paper) { try { L.paper.processBook(canvas, canvas.photos); } catch (e) { console.warn('paper failed', e); } }
       const old = this.tex.get(i); if (old) this.engine.free(old.tex);
       this.tex.set(i, { tex: this.engine.upload(canvas), h: canvas.height }); canvas.width = canvas.height = 1;
       if (this.pend.length && !this.again.has(i)) this.pend = this.pend.filter((q) => q.i !== i);
@@ -110,9 +130,10 @@
     _tick(now) {
       const dt = Math.min((now - this.last) / 1000, 0.1); this.last = now;
       const ev = this.curl.update(dt * (this.animMul || 1));
-      if (ev === 'completed' && this.slot) { const f = this.slot.forward; this.slot = null; this._applyTurn(f); }
+      if (this.slot && !this.slot.done && this.curl.state === L.CurlState.COMPLETING) this._commitTurn();   // from here on the leaf goes over
+      if (ev === 'completed' && this.slot) this._landed();
       else if (ev === 'snapped') { this.slot = null; if (this.mode === 'focus') this.focusTarget = this.focus; }
-      if (!this.curl.active) this.slot = null;
+      if (!this.curl.active) this._dropSlot();
       const pan = this.mode === 'focus' && this.curl.active ? this.curl.pan : null;   // on a phone the view walks over with the falling leaf
       if (pan === null) this.panFrom = null; else { if (this.panFrom == null) this.panFrom = this.focusPos; this.focusPos = this.panFrom + (this.focusTarget - this.panFrom) * pan; }
       const df = this.focusTarget - this.focusPos;
@@ -125,7 +146,7 @@
       }
       if (this.held.length && !this.curl.active && !(this.cv && this.cv.t !== this.cv.target)) { const h = this.held.shift(); if (h.i >= this.cur - 4 && h.i <= this.cur + 5) this._place(h.i, h.canvas); else h.canvas.width = h.canvas.height = 1; }   // one per frame
       const t0 = performance.now(); this.frame(); this._adapt(performance.now() - t0 + 0, dt);
-      const animating = zoomAnim || this.curl.active || Math.abs(this.focusTarget - this.focusPos) > 0.001 || this.busy > 0 || this.queue.length > 0 || this.held.length > 0;
+      const animating = zoomAnim || (this.curl.active && !this.curl.still) || Math.abs(this.focusTarget - this.focusPos) > 0.001 || this.busy > 0 || this.queue.length > 0 || (this.held.length > 0 && !this.curl.active);   // pictures that wait for the leaf to land need no frames
       if (animating) requestAnimationFrame((t) => this._tick(t)); else { this.running = false; this.frame(); }
       if (this.ev.drawn) this.ev.drawn(this, zoomAnim || !!this.gest || this.curl.active || df !== 0 || !!(this.pointer && this.pointer.pan) || !!(this.cv && this.cv.t !== this.cv.target));
     }
@@ -139,10 +160,12 @@
         this.engine.setQuality(next); this.curl.setQuality(this.engine.effective); this.ev.quality && this.ev.quality(next, true);
       }
     }
+    /** left page of the spread that is drawn: until a turning leaf has landed this is still the one it was lifted from */
+    get shown() { return this.slot && this.slot.done ? this.slot.from : this.cur; }
     /** how far the book is read, 0..1. While a sheet lands it already moves on, so the blocks change with the sheet and not after it */
-    readNow() { return (this.cur + (this.slot ? (this.slot.forward ? 2 : -2) * this.curl.settled : 0)) / Math.max(this.count - 1, 1); }
+    readNow() { return (this.shown + (this.flip ? 1 : 0) + (this.slot ? (this.slot.forward ? 2 : -2) * this.curl.settled : 0)) / Math.max(this.count - 1, 1); }
     frame() {
-      const e = this.engine; if (!e.vw) return; e.clear(); if (!this.src) return;
+      const e = this.engine; if (!e.vw || this.lost) return; e.clear(); if (!this.src) return;
       const lay = this.layout(); e.ref = lay.ref; this._applyCamera();
       const params = this.slot ? this.curl.params() : null;
       const read = this.readNow();
@@ -164,10 +187,20 @@
     // ---- navigation ------------------------------------------------------------------------
     get canNext() { return this.cur + 2 < this.count; }
     get canPrev() { return this.cur - 2 >= 0; }
-    _applyTurn(forward) {
-      this.cur += forward ? 2 : -2; this.focus = forward ? 0 : 1; this.focusTarget = this.focus;
-      this.ensureTextures(); this._emit(); this.ev.turned && this.ev.turned(forward); this.requestFrame();
+    /** The one place where a turning leaf changes the page, and the only one that makes a page sound: first the index moves, then
+     *  - if it really did - the sound starts, as long as the rest of the fall, so its landing is heard when the leaf lands. */
+    _commitTurn() {
+      const s = this.slot, to = this.cur + (s.forward ? 2 : -2); if (s.done || to < 0 || to >= this.count) return;
+      s.from = this.cur; s.done = true; this.cur = to; this.focus = s.forward ? 0 : 1; this.focusTarget = this.focus;
+      const dur = Math.max(this.curl.left / (this.animMul || 1), 0.16); this.ev.turnSound && this.ev.turnSound({ forward: s.forward, dur, speed: Math.max(0.3, Math.min(1.2, 0.4 / dur)), page: to });
     }
+    /** the leaf lies on its new side: load what is near and tell the app (kept out of the motion, it costs time) */
+    _landed() {
+      const s = this.slot; if (!s.done) this._commitTurn(); this.slot = null; if (!s.done) return;
+      this.ensureTextures(); this._emit(); this.ev.turned && this.ev.turned(s.forward); this.requestFrame();
+    }
+    /** something else takes over while a leaf is in the air: a turn that has already counted stays counted */
+    _dropSlot() { const s = this.slot; this.slot = null; if (s && s.done) { this.ensureTextures(); this._emit(); } }
     _beginSlot(edgeRight) {
       this.clearSel();
       this.clearMsel(); this.engine.restack = true;
@@ -179,8 +212,12 @@
       for (const i of [slot.under, slot.back]) if (i >= 0 && !this.tex.has(i)) { this.queue.push({ i, th: this.targetH(this.layout().ph) }); }
       this._pump(); return slot;
     }
-    /** next/prev as a user command (button, tap, swipe, key) */
-    go(forward) {
+    /** next / previous page, whichever way the book is read */
+    go(next) { return this._go(this.flip ? !next : next); }
+    /** more pages after these */
+    get more() { return this.flip ? this.canPrev : this.canNext; }
+    /** a leaf from the right (forward) or from the left, as a user command (button, tap, swipe, key) */
+    _go(forward) {
       if (!this.src || this.curl.busy) return false; this.clearSel(); this.clearMsel();
       if (this.zoom > 1.02 || this.zoomT > 1.02) this.resetZoom(true);
       if (this.mode === 'focus') {
@@ -196,25 +233,22 @@
       this.slot = slot; this.curl.cancel();
       const lay = this.layout(); this.curl.autoTurn(slot.edgeRight, lay.pw / lay.ph, forward, false);
       if (this.mode === 'focus') this.focusTarget = forward ? 0 : 1;
-      this._sound(forward, false); this.requestFrame(); return true;
+      this.requestFrame(); return true;
     }
     goTo(page) {
       this.clearSel();
       this.clearMsel();
-      page = Math.max(0, Math.min(page, this.count - 1)); this.engine.restack = true; this.curl.cancel(); this.slot = null; this.resetZoom(true);
+      this.slot = null; page = Math.max(0, Math.min(this._pg(page), this.count - 1)); this.engine.restack = true; this.curl.cancel(); this.slot = null; this.resetZoom(true);
       this.cur = page - (page % 2); this.focus = page % 2; this.focusPos = this.focusTarget = this.focus; this.ensureTextures(); this._emit(); this.requestFrame();
     }
-    _sound(forward, light) {
-      const dur = this.curl.duration || 0.4, sp = Math.max(0.3, Math.min(1.2, 0.4 / Math.max(dur, 0.12)));
-      this.ev.turnStart && this.ev.turnStart({ forward, dur, speed: sp, light });
-    }
     /** indices of the page(s) the reader is looking at: one in portrait focus, two (if present) in landscape */
-    visiblePages() {
+    visiblePages() { return this._seen().map((j) => this._pg(j)).filter((i) => i < this.pages).sort((a, b) => a - b); }
+    _seen() {
       if (this.mode === 'focus') return [this.cur + this.focus].filter((i) => i >= 0 && i < this.count);
       return [this.cur, this.cur + 1].filter((i) => i >= 0 && i < this.count);
     }
-    get pageNumber() { return this.mode === 'focus' ? this.cur + this.focus + 1 : this.cur + 1; }
-    _emit() { this.ev.change && this.ev.change({ page: this.cur + (this.mode === 'focus' ? this.focus : 0), count: this.count, cur: this.cur, mode: this.mode }); }
+    get pageNumber() { return (this.flip ? this.visiblePages()[0] || 0 : this.cur + (this.mode === 'focus' ? this.focus : 0)) + 1; }
+    _emit() { this.ev.change && this.ev.change({ page: this.pageNumber - 1, count: this.pages, cur: this.cur, mode: this.mode }); }
 
     // ---- zoom ------------------------------------------------------------------------------
     _applyCamera() { const c = this.engine.camera; c.zoom = this.zoom; c.tx = this.pan[0]; c.ty = this.pan[1]; }
@@ -246,7 +280,8 @@
     _zoomSettled(soft) { this.ev.zoomChange && this.ev.zoomChange(soft ? this.zoomT : this.zoom); if (!soft) this.ensureTextures(); }
     setReadonly(on) { this.readonly = !!on; if (on) this.resetZoom(false); }
     /** re-render one page (e.g. after a highlight changed) */
-    refreshPage(i) {
+    refreshPage(i) { this._refresh(this._pg(i)); }
+    _refresh(i) {
       if (!this.src || i < 0 || i >= this.count) return; const t = this.tex.get(i); if (!t) return;
       const key = i + '@' + t.h + 'r'; if (this.pending.has(key)) { this.again.add(i); return; } this.pending.add(key); this.queue.push({ i, th: t.h, key }); this._pump();
     }
@@ -264,14 +299,34 @@
     }
     /** the page under a device-pixel point: { i, rect, x, y } with x, y as fractions of the page */
     _pageHit(px, py, margin) {
-      if (!this.src) return null; const lay = this.layout(), [wx, wy] = this.engine.camera.unproject(px, py), m = margin || 0;
+      if (!this.src) return null; const lay = this.layout(), m = margin || 0;
       for (let slot = 0; slot < 2; slot++) {
-        if (this.mode === 'focus' && slot !== this.focus) continue; const i = this.pageAt(slot); if (i < 0) continue; const r = lay.rects[slot];
-        if (wx >= r[0] - r[2] * m && wx <= r[0] + r[2] * (1 + m) && wy >= r[1] - r[3] * m && wy <= r[1] + r[3] * (1 + m)) return { i, rect: r, x: (wx - r[0]) / r[2], y: (wy - r[1]) / r[3] };
+        if (this.mode === 'focus' && slot !== this.focus) continue; const i = this.pageAt(slot); if (i < 0) continue; const r = lay.rects[slot], [x, y] = this._onPaper(px, py, r);
+        if (x >= -m && x <= 1 + m && y >= -m && y <= 1 + m) return { i, rect: r, x, y };
       }
       return null;
     }
-    _frac(px, py, rect) { const [wx, wy] = this.engine.camera.unproject(px, py); return [Math.min(1, Math.max(0, (wx - rect[0]) / rect[2])), Math.min(1, Math.max(0, (wy - rect[1]) / rect[3]))]; }
+    /** An open page is not flat: it rises from the binding and falls to its edges. These two go between the screen and the paper as it
+     *  is drawn (3.1); taken as flat, a selection lay a line too low and the pen wrote beside the finger. */
+    _rise(rect, u, v) { const c = (t) => Math.min(1, Math.max(0, t)); return this.engine.restHeight(c(u), c(v), rect[2], rect[3], rect[4]); }   // rect[4]: the u of its bound edge
+    _onPaper(px, py, rect) {
+      const cam = this.engine.camera; let u = 0, v = 0, z = 0;
+      for (let k = 0; k < 6; k++) { const [x, y] = cam.unproject(px, py, z); u = (x - rect[0]) / rect[2]; v = (y - rect[1]) / rect[3]; z = this._rise(rect, u, v); }
+      return [u, v];
+    }
+    /** a marked piece of a line, bent with the paper */
+    _strip(g, r, x, y, w, h) {
+      const n = Math.max(1, Math.ceil(w * 24)); g.beginPath();
+      for (let k = 0; k <= n; k++) { const [a, b] = this._onGlass(r, x + w * k / n, y); if (k) g.lineTo(a, b); else g.moveTo(a, b); }
+      for (let k = n; k >= 0; k--) g.lineTo(...this._onGlass(r, x + w * k / n, y + h)); g.closePath(); g.fill();
+    }
+    /** the mark as it lies on the paper, in fractions of the flat page the overlay draws on: ink point by point, a shape by its two ends */
+    _bent(mk, r, ox, oy, s, asp) {
+      const at = (p) => { const [x, y] = this._onGlass(r, p[0], p[1]); return [(x - ox) / (1000 * s), (y - oy) / (1000 * s * asp)]; };
+      return mk.type === 'ink' ? Object.assign({}, mk, { pts: mk.pts.map(at) }) : mk.a && mk.b ? Object.assign({}, mk, { a: at(mk.a), b: at(mk.b) }) : mk;
+    }
+    _onGlass(rect, u, v) { return this.engine.camera.project(rect[0] + u * rect[2], rect[1] + v * rect[3], this._rise(rect, u, v)); }
+    _frac(px, py, rect) { const [u, v] = this._onPaper(px, py, rect); return [Math.min(1, Math.max(0, u)), Math.min(1, Math.max(0, v))]; }
     _w(t) { const w = this.toolOpts.width; return (t === 'pencil' ? w * 0.6 : w) / 700; }
     _op(t) { const o = this.toolOpts.op; return t === 'hi' ? Math.min(o, 0.5) : (t === 'pencil' ? o * 0.85 : o); }
     _drawStart(e, p, px, py) {
@@ -287,7 +342,7 @@
       this.dr.mk = { type: ink ? 'ink' : 'shape', tool: t, shape: t, w: this._w(t), op: this._op(t), color: o.color, dash: o.dash, pts: [pt], a: pt, b: pt, id: 'tmp' };
       this.live = { i: h.i, mk: this.dr.mk }; this.requestFrame();
     }
-    _erase(pt) { const d = this.dr; for (const a of this.annots.hit(d.i, pt[0], pt[1], d.asp, 0.022)) this.annots.remove(a.id); }
+    _erase(pt) { const d = this.dr; for (const a of this.annots.hit(this._pg(d.i), pt[0], pt[1], d.asp, 0.022)) this.annots.remove(a.id); }
     _drawMove(px, py) {
       const d = this.dr; if (!d) return; if (d.t === 'sel') return this._selDrag(px, py);
       this._fxMove(px, py); const pt = this._frac(px, py, d.rect), t = d.t;
@@ -301,13 +356,13 @@
       const d = this.dr; if (d && d.t === 'sel') { this.dr = null; return this._selRelease(d); }
       this.dr = null; if (!d) return; const t = d.t, o = this.toolOpts, mk = d.mk; this.live = null; this.fx.down = false; this.fx.act = performance.now();
       if (t === 'eraser') { this.annots.end(); this.requestFrame(); return; }
-      if (t === 'note') { if (!d.moved) this.ev.noteAt && this.ev.noteAt(d.i, d.start[0], d.start[1]); this.requestFrame(); return; }
+      if (t === 'note') { if (!d.moved) this.ev.noteAt && this.ev.noteAt(this._pg(d.i), d.start[0], d.start[1]); this.requestFrame(); return; }
       const tpl = L.TPL && L.TPL.isTpl(t); if (tpl && !d.moved) { const bx = L.TPL.defaultBox(t, d.start, d.asp); mk.a = bx[0]; mk.b = bx[1]; }
       const r4 = (v) => Math.round(v * 10000) / 10000; let added = false, snap = mk.type === 'ink' && o.auto && t !== 'hi' && L.TPL ? L.TPL.recognize(d.pts, d.asp) : null;
       this.pend.push({ i: d.i, mk }); setTimeout(() => { this.pend = this.pend.filter((q) => q.mk !== mk); this.requestFrame(); }, 2500);
-      if (snap) { this.annots.add({ page: d.i, type: 'shape', shape: snap.shape, color: o.color, w: mk.w, op: mk.op, a: snap.a, b: snap.b, dash: false, text: '' }); added = true; }
-      else if (mk.type === 'ink') { this.annots.add({ page: d.i, type: 'ink', tool: t, color: o.color, w: mk.w, op: mk.op, pts: d.pts.map(([x, y]) => [r4(x), r4(y)]), dash: false, text: '' }); added = true; }
-      else if (tpl || Math.hypot(mk.b[0] - mk.a[0], (mk.b[1] - mk.a[1]) * d.asp) > 0.015) { this.annots.add({ page: d.i, type: 'shape', shape: t, color: o.color, w: mk.w, op: mk.op, a: mk.a, b: mk.b, dash: !!o.dash, text: '' }); added = true; }
+      if (snap) { this.annots.add({ page: this._pg(d.i), type: 'shape', shape: snap.shape, color: o.color, w: mk.w, op: mk.op, a: snap.a, b: snap.b, dash: false, text: '' }); added = true; }
+      else if (mk.type === 'ink') { this.annots.add({ page: this._pg(d.i), type: 'ink', tool: t, color: o.color, w: mk.w, op: mk.op, pts: d.pts.map(([x, y]) => [r4(x), r4(y)]), dash: false, text: '' }); added = true; }
+      else if (tpl || Math.hypot(mk.b[0] - mk.a[0], (mk.b[1] - mk.a[1]) * d.asp) > 0.015) { this.annots.add({ page: this._pg(d.i), type: 'shape', shape: t, color: o.color, w: mk.w, op: mk.op, a: mk.a, b: mk.b, dash: !!o.dash, text: '' }); added = true; }
       if (!added) this.pend = this.pend.filter((q) => q.mk !== mk); this.requestFrame();
     }
     _drawOverlay() {
@@ -320,7 +375,7 @@
       const lay = this.layout(), cam = e.camera, A = L.Annots;
       if (hasSel) {
         const sl = this.sel, slot = sl.i - this.cur, r = lay.rects[slot]; g.fillStyle = 'rgba(80,140,255,.38)';
-        if (r) for (const [x, y, w, h] of sl.rects()) { const [x0, y0] = cam.project(r[0] + x * r[2], r[1] + y * r[3]), [x1, y1] = cam.project(r[0] + (x + w) * r[2], r[1] + (y + h) * r[3]); g.fillRect(x0, y0, x1 - x0, y1 - y0); }
+        if (r) for (const [x, y, w, h] of sl.rects()) { this._strip(g, r, x, y, w, h); }
       }
       if (ms) { const bx = this._selBoxPx(ms); if (bx) { const d = this.dpr; g.save(); g.setLineDash([7 * d, 5 * d]); g.strokeStyle = '#7f8cff'; g.lineWidth = 2 * d; g.strokeRect(bx.x0, bx.y0, bx.x1 - bx.x0, bx.y1 - bx.y0); g.setLineDash([]);
         const cx = (bx.x0 + bx.x1) / 2, cy = (bx.y0 + bx.y1) / 2; for (const [hx, hy] of [[bx.x0, bx.y0], [cx, bx.y0], [bx.x1, bx.y0], [bx.x1, cy], [bx.x1, bx.y1], [cx, bx.y1], [bx.x0, bx.y1], [bx.x0, cy]]) { g.fillStyle = '#fff'; g.strokeStyle = '#7f8cff'; g.lineWidth = 2.5 * d; g.beginPath(); g.arc(hx, hy, 8 * d, 0, 7); g.fill(); g.stroke(); }
@@ -330,7 +385,7 @@
         const [ox, oy] = cam.project(r[0], r[1]), [ex] = cam.project(r[0] + r[2], r[1]), s = (ex - ox) / 1000, st = A.strokeOf(mk);
         g.save(); g.setTransform(s, 0, 0, s, ox, oy); g.globalAlpha = st.op; g.globalCompositeOperation = st.hi ? 'multiply' : 'source-over';
         g.strokeStyle = L.HL_COLORS[mk.color] || '#000'; g.lineWidth = st.w; g.lineCap = st.cap; g.lineJoin = 'round'; g.setLineDash(mk.dash ? [st.w * 3, st.w * 2.4] : []);
-        const pth = new Path2D(A.dOf(mk, asp)); g.stroke(pth);
+        const pth = new Path2D(A.dOf(this._bent(mk, r, ox, oy, s, asp), asp)); g.stroke(pth);
         if (window.Lumen.PenFx && window.Lumen.PenFx.on && mk.tool === 'pen' && mk.type === 'ink') { g.globalAlpha = 0.24; g.strokeStyle = '#fff'; g.lineWidth = st.w * 0.3; g.translate(-st.w * 0.14, -st.w * 0.14); g.stroke(pth); }
         g.restore();
       }
@@ -358,17 +413,17 @@
       g.restore(); f.rip = f.rip.filter((r) => window.Lumen.PenFx.ripple(g, r, color, d)); return true;
     }
     // move / resize a mark (tool 'sel')
-    _selBoxPx(m) { const lay = this.layout(), r = lay.rects[m.i - this.cur]; if (!r) return null; const cam = this.engine.camera, b = m.bb, [x0, y0] = cam.project(r[0] + b[0] * r[2], r[1] + b[1] * r[3]), [x1, y1] = cam.project(r[0] + b[2] * r[2], r[1] + b[3] * r[3]); return { x0, y0, x1, y1 }; }
+    _selBoxPx(m) { const lay = this.layout(), r = lay.rects[m.i - this.cur]; if (!r) return null; const b = m.bb, [x0, y0] = this._onGlass(r, b[0], b[1]), [x1, y1] = this._onGlass(r, b[2], b[3]); return { x0, y0, x1, y1 }; }
     _selStart(e, p, px, py) {
       const S = L.Sel; let m = this.msel; p.pan = false;
       try { this.canvas.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
       if (m && m.i - this.cur >= 0 && m.i - this.cur <= 1) {
         const bx = this._selBoxPx(m), h = bx && S.hitPx(bx, px, py, 30 * this.dpr);
         if (h === 'del') { const id = m.id; this.msel = null; this.annots.remove(id); this.requestFrame(); p.dead = true; return; }
-        if (h) { this.dr = { id: e.pointerId, t: 'sel', mode: h, start: this._frac(px, py, m.rect), a0: JSON.parse(JSON.stringify(this.annots.items.find((x) => x.id === m.id))), bb0: m.bb.slice() }; const a = this.annots.items.find((x) => x.id === m.id); a._hide = true; this.refreshPage(m.i); return; }
+        if (h) { this.dr = { id: e.pointerId, t: 'sel', mode: h, start: this._frac(px, py, m.rect), a0: JSON.parse(JSON.stringify(this.annots.items.find((x) => x.id === m.id))), bb0: m.bb.slice() }; const a = this.annots.items.find((x) => x.id === m.id); a._hide = true; this._refresh(m.i); return; }
       }
       this.msel = null; const h = this._pageHit(px, py, 0); if (!h) { p.dead = true; this.requestFrame(); return; }
-      const asp = h.rect[3] / h.rect[2], hit = this.annots.hit(h.i, h.x, h.y, asp, 0.03).find((a) => S.movable(a));
+      const asp = h.rect[3] / h.rect[2], hit = this.annots.hit(this._pg(h.i), h.x, h.y, asp, 0.03).find((a) => S.movable(a));
       if (hit) this.msel = { id: hit.id, i: h.i, rect: h.rect, asp, bb: S.box(hit, asp) };
       p.dead = true; this.requestFrame();
     }
@@ -380,7 +435,7 @@
       const m = this.msel; if (!m) return; const a = this.annots.items.find((x) => x.id === m.id); if (!a) { this.msel = null; return; }
       delete a._hide; const moved = d.patch && Math.abs(m.bb[0] - d.bb0[0]) + Math.abs(m.bb[1] - d.bb0[1]) + Math.abs(m.bb[2] - d.bb0[2]) + Math.abs(m.bb[3] - d.bb0[3]) > 0.002;
       if (moved) { this.pend.push({ i: m.i, mk: Object.assign({}, a, d.patch) }); const mk = this.pend[this.pend.length - 1].mk; setTimeout(() => { this.pend = this.pend.filter((q) => q.mk !== mk); this.requestFrame(); }, 2500); this.annots.update(m.id, d.patch); }
-      else this.refreshPage(m.i);
+      else this._refresh(m.i);
       m.bb = L.Sel.box(this.annots.items.find((x) => x.id === m.id) || a, m.asp); this.requestFrame();
     }
     // text selection (long press, then drag)
@@ -388,7 +443,7 @@
     async _longPress(p) {
       p.lp = 0; if (this.pointer !== p || p.moved > 9 || this.tool && this.tool !== 'hand') return;
       const h = this._pageHit(p.x, p.y, 0); if (!h) return;
-      const words = await this.src.words(h.i); if (this.pointer !== p || p.moved > 9) return;
+      const words = await this.src.words(this._pg(h.i)); if (this.pointer !== p || p.moved > 9) return;
       if (!words.length) { this.ev.hint && this.ev.hint('This page has no selectable text. It may be a scan - try OCR in the options.'); return; }
       const asp = h.rect[3] / h.rect[2], k = this._nearest(words, h.x, h.y, asp);
       if (k < 0 || k.d > 0.06) return;
@@ -413,15 +468,23 @@
     }
     _selEnd() {
       const sl = this.sel; if (!sl) return; const text = sl.text(), rects = sl.rects(); if (!text) { this.clearSel(); return; }
-      this.ev.select && this.ev.select({ pages: [{ page: sl.i, rects }], text, anchor: null });
+      this.ev.select && this.ev.select({ pages: [{ page: this._pg(sl.i), rects }], text, anchor: null });
     }
-    rerender() { for (const i of [...this.tex.keys()]) this.refreshPage(i); }
+    rerender() { for (const i of [...this.tex.keys()]) this._refresh(i); }
     clearSel() { if (this.sel) { this.sel = null; this.requestFrame(); } }
     clearMsel() { if (this.msel && !this.dr) { this.msel = null; this.requestFrame(); } }
 
     // ---- touch input -----------------------------------------------------------------------
+    /** The phone may take the drawing surface away (memory, a driver restart). Everything on it is gone, so it is built again and the
+     *  book opens where it was; without this the 3D book stayed black until the app was closed (3.1). */
+    _regained() {
+      const old = this.engine, src = this.src, page = this.pageNumber - 1, e = new L.Engine(this.canvas); this.lost = false;
+      for (const k of ['theme', 'edgeTone', 'grainMul', 'onTheme', 'lite']) e[k] = old[k];
+      this.engine = e; this.tex.clear(); this.cvArt = null; this.curl.cancel(); this.slot = null; this.setQuality(this.requested || 'normal'); this.ev.regained && this.ev.regained();
+      if (src) { this.src = null; this.open(src, page); }   // null: _reset() would close the document
+    }
     _bind() {
-      const c = this.canvas;
+      const c = this.canvas; c.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; }); c.addEventListener('webglcontextrestored', () => this._regained());
       c.addEventListener('pointerdown', (e) => this._down(e));
       c.addEventListener('pointermove', (e) => this._move(e));
       c.addEventListener('pointerup', (e) => this._up(e));
@@ -432,14 +495,24 @@
       }, { passive: false });
       window.addEventListener('resize', () => { this.resize(); this._emit(); });
       window.addEventListener('keydown', (e) => {
-        if (!this.src) return;
-        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { this.go(true); e.preventDefault(); }
-        if (e.key === 'ArrowLeft' || e.key === 'PageUp') { this.go(false); e.preventDefault(); }
+        if (!this.src || e.defaultPrevented || (e.target && e.target.closest && e.target.closest('input,textarea,select,[contenteditable=true]')) || document.querySelector('.sheet:not(.hidden)')) return;   // typing, or something open above the book
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { this._go(e.key === 'ArrowRight'); e.preventDefault(); }
+        if (e.key === 'PageDown' || e.key === ' ' || e.key === 'PageUp') { this.go(e.key !== 'PageUp'); e.preventDefault(); }
       });
     }
     _pt(e) { const r = this.canvas.getBoundingClientRect(); return [(e.clientX - r.left) * this.dpr, (e.clientY - r.top) * this.dpr]; }
     _ndc(px, py) { return [2 * px / this.engine.vw - 1, 1 - 2 * py / this.engine.vh]; }
-    _pageSpace(px, py, rect) { const [x, y] = this.engine.camera.unproject(px, py); return [(x - rect[0]) / rect[3], (y - rect[1]) / rect[3]]; }
+    /** a point of the glass on the page, in page heights, and how far the line of sight moves there per page height above the book */
+    _pageSpace(px, py, rect) { const c = this.engine.camera, [x, y] = c.unproject(px, py), [x1, y1] = c.unproject(px, py, rect[3]); return [(x - rect[0]) / rect[3], (y - rect[1]) / rect[3], (x1 - x) / rect[3], (y1 - y) / rect[3]]; }
+    /** the page a turning leaf lies on, now: the drawing size may have changed since the finger went down (fewer pixels while the book moves) */
+    _turnRect(p) { return this.slot ? this.layout().rects[this.slot.slotNo] : p.rect; }
+    /** the finger takes the leaf on that side of the book where it lies on it */
+    _grab(p, edgeRight, px, py) {
+      const slot = this._beginSlot(edgeRight); if (!slot) return false;
+      const lay = this.layout(), rect = lay.rects[slot.slotNo], at = this._pageSpace(px, py, rect);
+      this.slot = slot; p.curl = true; p.rect = rect; this.curl.cancel();
+      this.curl.beginDrag(slot.edgeRight, at[1], lay.pw / lay.ph, slot.forward, at[0]); this.requestFrame(); return true;
+    }
     _zoomBy(f, px, py) {
       const z = Math.min(Math.max(this.zoom * f, 1), 5), [nx, ny] = this._ndc(px, py), k = z / this.zoom;
       this.zoom = this.zoomT = z; this.pan = this._clampPan([nx - (nx - this.pan[0]) * k, ny - (ny - this.pan[1]) * k], z); this.panT = this.pan.slice();
@@ -486,10 +559,14 @@
         else if (canL && wx <= rl[0] + zone && wx >= rl[0] - lay.pw * 0.2) edgeRight = false;
       }
       if (edgeRight === null) return;
-      const slot = this._beginSlot(edgeRight); if (!slot) return;
-      const rect = lay.rects[slot.slotNo], [, y] = this._pageSpace(px, py, rect);
-      this.slot = slot; p.curl = true; p.rect = rect; this.curl.cancel();
-      this.curl.beginDrag(slot.edgeRight, y, lay.pw / lay.ph, slot.forward, false); this.requestFrame();
+      this._grab(p, edgeRight, px, py);
+    }
+    /** a pull that starts anywhere else on a page takes the leaf at that very point, as soon as it is clearly sideways and towards the spine */
+    _grabInside(p, px, py) {
+      const dx = px - p.x0, dy = py - p.y0; if (p.nograb || p.pan || p.selecting || (this.tool && this.tool !== 'hand') || this.curl.busy || this.zoom > 1.02 || p.moved < 9) return;
+      if (Math.abs(dx) < Math.abs(dy) * 0.45) { if (p.moved > 26) p.nograb = true; return; }
+      const lay = this.layout(), [x, y] = this.engine.camera.unproject(p.x0, p.y0), right = dx < 0, r = lay.rects[right ? 1 : 0]; if (this.mode === 'focus' && this.focus !== (right ? 1 : 0)) return;
+      if (x < r[0] || x > r[0] + r[2] || y < r[1] || y > r[1] + r[3]) return; if (!this._grab(p, right, p.x0, p.y0)) p.nograb = true;
     }
     _move(e) {
       if (!this.pointer && e.pointerType === 'pen' && this.tool && PEN_TOOLS.has(this.tool)) { const q = this._pt(e); this._fxHover(q[0], q[1]); }
@@ -504,14 +581,14 @@
       const p = this.pointer; if (!p || p.id !== e.pointerId) return;
       p.moved = Math.max(p.moved, Math.hypot(px - p.x0, py - p.y0) / this.dpr);
       if (p.moved > 9 && p.lp) this._lpClear(p);
-      if (this.dr && this.dr.id === e.pointerId) { for (const ce of (e.getCoalescedEvents ? e.getCoalescedEvents() : [e])) { const q = this._pt(ce); this._drawMove(q[0], q[1]); } return; }
+      if (this.dr && this.dr.id === e.pointerId) { const all = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const ce of (all.length ? all : [e])) { const q = this._pt(ce); this._drawMove(q[0], q[1]); } return; }
       if (p.selecting) { this._selMove(px, py); return; }
       if (p.pan) {
         this.pan = this._clampPan([this.pan[0] + 2 * (px - p.lx) / this.engine.vw, this.pan[1] - 2 * (py - p.ly) / this.engine.vh], this.zoom); this.panT = this.pan.slice();
         p.lx = px; p.ly = py; this.requestFrame(); return;
       }
-      p.x = px; p.y = py;
-      if (p.curl) { this.curl.dragTo(this._pageSpace(px, py, p.rect)); this.requestFrame(); }
+      p.x = px; p.y = py; if (!p.curl) this._grabInside(p, px, py);
+      if (p.curl) { this.curl.dragTo(this._pageSpace(px, py, this._turnRect(p))); this.requestFrame(); }
     }
     _endPointer(id) {
       this.pts.delete(id);
@@ -536,12 +613,11 @@
       if (p.pan) { if (tap) this._tap(px, py, true); return; }
       if (p.curl) {
         if (tap) { this.curl.cancel(); this.slot = null; this._tap(px, py, false); return; }
-        this.curl.dragTo(this._pageSpace(px, py, p.rect)); const d = this.curl.finishDrag();
+        this.curl.dragTo(this._pageSpace(px, py, this._turnRect(p))); const d = this.curl.finishDrag();
         if (d === 'complete' && this.mode === 'focus') this.focusTarget = this.slot.forward ? 0 : 1;
-        this._sound(this.slot.forward, d === 'snap');
         this.requestFrame(); return;
       }
-      if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.2) this.go(dx < 0);
+      if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.2) this._go(dx < 0);
       else if (tap) this._tap(px, py, false);
     }
     _cancel(e) {
@@ -549,10 +625,10 @@
       if (!p || p.id !== e.pointerId) return; this.pointer = null; this._lpClear(p);
       if (this.dr) { if (this.dr.t === 'eraser') this.annots.end(); this.dr = null; this.live = null; this.requestFrame(); }
       if (p.selecting) this._selEnd();
-      if (p.curl) { this.curl.finishDrag(); this.requestFrame(); }
+      if (p.curl) { this.curl.finishDrag(true); this.requestFrame(); }
     }
     _tap(px, py, zoomed) {
-      if (this.ev.liveTap && !this.readonly) { const h = this._pageHit(px, py, 0); if (h && this.ev.liveTap(h.i, h.x, h.y)) { this.lastTap = null; return; } }
+      if (this.ev.liveTap && !this.readonly) { const h = this._pageHit(px, py, 0); if (h && this.ev.liveTap(this._pg(h.i), h.x, h.y)) { this.lastTap = null; return; } }
       const f = px / this.engine.vw, now = performance.now(), L0 = this.lastTap;
       const center = zoomed || (f >= 0.28 && f <= 0.72);
       if (center && !this.readonly && L0 && now - L0.t < 320 && Math.hypot(px - L0.x, py - L0.y) / this.dpr < 40) { // double tap: zoom in / back out
@@ -562,7 +638,7 @@
         return;
       }
       this.lastTap = center ? { t: now, x: px, y: py } : null;
-      if (!zoomed && f < 0.28) this.go(false); else if (!zoomed && f > 0.72) this.go(true); else this.ev.toggleChrome && this.ev.toggleChrome();
+      if (!zoomed && f < 0.28) this._go(false); else if (!zoomed && f > 0.72) this._go(true); else this.ev.toggleChrome && this.ev.toggleChrome();
     }
   }
   L.Reader = Reader;

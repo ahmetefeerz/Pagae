@@ -43,8 +43,9 @@
   const po = A.hooks.opened; A.hooks.opened = (...a) => { if (po) po(...a); merge(); if (cfg.set) apply(); };
   const pc = A.hooks.closed; A.hooks.closed = (...a) => { if (pc) pc(...a); sheet.classList.add('hidden'); };
   const ob = window.__lumenBack; window.__lumenBack = () => { if (!sheet.classList.contains('hidden')) { sheet.classList.add('hidden'); return true; } return ob ? ob() : false; };
-  L.paper = { processBook(canvas) {
-    if (!cfg.set) return; if (cfg.paper !== 'classic' || cfg.ink) L.pageTone(canvas, cfg.paper === 'classic' ? 'paper' : cfg.paper, null, cfg.ink);
+  /** [photos]: from photos(), where the page's pictures are; dark paper dims them and never turns them into negatives (3.1) */
+  L.paper = { photos: (src, i) => (cfg.set && isDark(cfg.paper) && L.pagePhotos ? L.pagePhotos(src, i) : null), processBook(canvas, photos) {
+    if (!cfg.set) return; if (cfg.paper !== 'classic' || cfg.ink) L.pageTone(canvas, cfg.paper === 'classic' ? 'paper' : cfg.paper, photos ? L.pxRects(photos, canvas.width, canvas.height) : null, cfg.ink);
     if (cfg.bright < 100) { const g = canvas.getContext('2d'), v = Math.round(255 * cfg.bright / 100); g.save(); g.globalCompositeOperation = 'multiply'; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(0, 0, canvas.width, canvas.height); g.restore(); }
   }, get config() { return Object.assign({}, cfg); }, PAPERS, isDark, set: (patch) => change(patch), bright(v) { cfg.bright = v; cfg.set = true; save(); const vw = A.viewer; if (vw) vw.root.style.setProperty('--paper-b', String(v / 100)); clearTimeout(bt); bt = setTimeout(apply, 250); }, refresh() { merge(); apply(); } };
 })();

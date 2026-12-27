@@ -41,11 +41,26 @@
     if (A.mode === 'viewer' && viewer().rot) return A.toast('Rotate the pages back to the original orientation to draw.', 3200);
     st.on = true; hide('hl-bar'); A.setChrome(false); show('draw-bar'); fab(); $('dr-pages').classList.toggle('hidden', A.mode !== 'book'); buildColors(); push(); paintBar(); pageLbl();
   }
-  function fab() { const b = $('book-pen'); if (!b) return; const show = !!(A.current && A.mode === 'book' && !st.on); b.classList.toggle('hidden', !show); const q = $('ask-fab'); if (q) q.classList.toggle('hidden', !(A.current && !st.on)); }
+  function fab() { const b = $('book-pen'); if (!b) return; const show = !!(A.current && A.mode === 'book' && !st.on); b.classList.toggle('hidden', !show); const q = $('ask-fab'); if (q) q.classList.toggle('hidden', !(A.current && !st.on)); rest(); }
+  /** 3.1: where the round buttons wait when nobody has moved them: on the table under the page, not on its corners. While the bars are out they stand above the bars. */
+  function rest() {
+    let up = 118; const r = A.reader, h = $('bottom').classList.contains('off') ? 10 : $('bottom').offsetHeight + 6;
+    if (A.mode === 'book' && r && r.src && r.mode === 'focus') { const l = r.layout(); up = Math.max(h, Math.min(118, Math.round(innerHeight - (l.y + l.ph) / r.dpr - 70))); }
+    document.documentElement.style.setProperty('--fab-up', up + 'px');
+  }
+  /** 3.1: the outer edge of a page is where a leaf is taken, and Android reads a pull from there as "back". The bottom corners are kept for
+   *  the book (the system allows 200 dp at each side); back still works from the rest of the edge. */
+  let guard = '';
+  function edge() {
+    const N = window.LumenNative; if (!N || !N.edgeGuard) return; let a = 0, b = 0; const r = A.reader;
+    if (A.current && A.mode === 'book' && r && r.src && r.layout) { const l = r.layout(); b = Math.round((l.y + l.ph) / r.dpr) + 8; a = b - 200; }
+    const k = a + ':' + b; if (k === guard) return; guard = k; try { N.edgeGuard(a, b); } catch (e) { /* not in the app */ }
+  }
+  addEventListener('resize', () => setTimeout(() => { edge(); rest(); }, 200)); A.restFabs = rest;
   A.fab = fab; { const b = document.getElementById('book-pen'); if (b) b.onclick = openDraw; }
-  function pageLbl() { fab(); const r = A.reader; if (A.mode === 'book' && r && r.src) $('dr-pg').textContent = r.pageNumber + ' / ' + r.count; }
+  function pageLbl() { fab(); edge(); const r = A.reader; if (A.mode === 'book' && r && r.src) $('dr-pg').textContent = r.pageNumber + ' / ' + (r.pages || r.count); }
   A.hooks.pageChanged = pageLbl;
-  chain('opened', () => setTimeout(fab, 60)); chain('closed', () => setTimeout(fab, 0));
+  chain('opened', () => setTimeout(fab, 60)); chain('closed', () => setTimeout(() => { fab(); edge(); }, 0));
   function closeDraw() { st.on = false; setTimeout(fab, 0); if (viewer()) viewer().setTool(null); if (A.reader) A.reader.setTool(null); hide('draw-bar'); if (A.mode) A.setChrome(true); }
   for (const b of document.querySelectorAll('.js-draw')) b.onclick = openDraw;
   $('draw-bar').addEventListener('click', (e) => {
@@ -69,7 +84,7 @@
   // ---- sticky notes ------------------------------------------------------------------------------
   let noteCtx = null;
   function noteColors(sel) { $('nt-colors').innerHTML = L.TEXT_COLORS.concat(['pink']).map((c) => `<button class="dot${c === sel ? ' on' : ''}" data-c="${c}" style="--c:${L.HL_COLORS[c]}" aria-label="${colorName(c)}"></button>`).join(''); }
-  function openNote(ctx) { noteCtx = ctx; $('nt-title').textContent = ctx.a ? 'Note · page ' + (ctx.a.page + 1) : 'New note · page ' + (ctx.page + 1); $('nt-text').value = ctx.a ? ctx.a.text || '' : ''; noteColors(ctx.color); $('nt-del').classList.toggle('hidden', !ctx.a); show('note-sheet'); setTimeout(() => $('nt-text').focus(), 150); }
+  function openNote(ctx) { noteCtx = ctx; $('nt-title').textContent = (ctx.a ? L.i18n.t('Note · page {0}', 'Not · sayfa {0}') : L.i18n.t('New note · page {0}', 'Yeni not · sayfa {0}')).replace('{0}', (ctx.a ? ctx.a.page : ctx.page) + 1); $('nt-text').value = ctx.a ? ctx.a.text || '' : ''; noteColors(ctx.color); $('nt-del').classList.toggle('hidden', !ctx.a); show('note-sheet'); setTimeout(() => $('nt-text').focus(), 150); }
   A.hooks.noteAt = (page, x, y) => openNote({ page, x, y, color: 'yellow' });
   A.hooks.noteOpen = (a) => openNote({ a, color: a.color });
   $('nt-colors').addEventListener('click', (e) => { const d = e.target.closest('.dot'); if (!d || !noteCtx) return; noteCtx.color = d.dataset.c; noteColors(noteCtx.color); });

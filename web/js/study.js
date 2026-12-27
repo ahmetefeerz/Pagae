@@ -135,7 +135,7 @@
     if (d.kind === 'qbank' && d.bank) h += `<p class="sd-lead">${T(`Found ${d.bank.total} ready-made questions` + (d.bank.hasKey ? `, ${d.bank.resolved} with answers from the key.` : ', but no answer key.'), `${d.bank.total} hazır soru bulundu` + (d.bank.hasKey ? `, ${d.bank.resolved} tanesi cevap anahtarından eşleşti.` : ', ama cevap anahtarı yok.'))} ${T('No AI was used for this.', 'Bunun için yapay zekâ kullanılmadı.')}</p>`;
     h += `<div class="sd-stats"><div><b>${c.q}</b><span>${T('Questions', 'Soru')}</span></div><div><b>${c.c}</b><span>${T('Cards', 'Kart')}</span></div><div><b>${c.due}</b><span>${T('Due now', 'Tekrar')}</span></div><div><b>${c.total ? pct(c.mastered / c.total) : '0%'}</b><span>${T('Mastered', 'Öğrenildi')}</span></div></div>`;
     if (S.topic) h += `<div class="sd-filter"><span>${T('Topic', 'Konu')}: <b>${esc(S.topic === '-' ? T('General', 'Genel') : S.topic)}</b></span><button data-a="topic" data-v="">${T('All topics', 'Tüm konular')}</button></div>`;
-    h += `<button class="btn primary" data-a="test" ${c.q ? '' : 'disabled'}>${T('Take a test', 'Test çöz')}${c.q ? ' · ' + Math.min(10, c.q) + ' ' + T('questions', 'soru') : ''}</button>`;
+    h += `<button class="btn ${c.q ? 'primary' : 'ghost'}" data-a="test" ${c.q ? '' : 'disabled'}>${T('Take a test', 'Test çöz')}${c.q ? ' · ' + Math.min(10, c.q) + ' ' + T('questions', 'soru') : ''}</button>`;
     h += `<div class="sd-row"><button class="btn ghost" data-a="exam" ${c.q >= 3 ? '' : 'disabled'}>${T('Start exam', 'Sınav başlat')}</button><button class="btn ghost" data-a="study" ${c.total ? '' : 'disabled'}>${T('Review all', 'Tümünü tekrar et')}${c.due ? ' · ' + c.due : ''}</button></div>`;
     h += `<div class="sd-row"><button class="btn ghost" data-a="cards" ${c.c ? '' : 'disabled'}>${T('Flashcards', 'Kartlar')}${c.c ? ' · ' + c.c : ''}</button>${c.s ? `<button class="btn ghost" data-a="short">${T('Short answers', 'Kısa cevap')} · ${c.s}</button>` : ''}</div>`;
     h += `<div class="sd-row"><button class="btn ghost" data-a="add">${T('Add my own cards', 'Kendi kartımı ekle')}</button><button class="btn ghost" data-a="stats">${T('Progress', 'İlerleme')}</button></div>`;
@@ -150,7 +150,7 @@
     const secDone = Object.keys(d.secDone).length, nai = d.items.filter((x) => x.src === 'ai').length;
     let h = `<h3>${d.kind === 'qbank' ? T('Add AI questions', 'Yapay zekâ ile soru ekle') : T('Questions from the text', 'Metinden sorular')}</h3>`;
     if (!cloudOk()) return h + `<p class="note">${T('Efai is in on-device mode. Choose Groq Cloud in Settings to write questions with AI.', 'Efai cihaz içi modda. Yapay zekâ ile soru yazmak için Ayarlar’dan Groq Cloud’u seç.')}</p>`;
-    h += `<div class="seg two" id="sd-model"><button data-a="model" data-v="openai/gpt-oss-20b" class="${cfg.model.endsWith('/gpt-oss-20b') ? 'on' : ''}">${T('Fast', 'Hızlı')} · 20B</button><button data-a="model" data-v="openai/gpt-oss-120b" class="${cfg.model.endsWith('120b') ? 'on' : ''}">${T('Best quality', 'En kaliteli')} · 120B</button></div>`;
+    h += `<div class="seg two" id="sd-model"><button data-a="model" data-v="openai/gpt-oss-20b" class="${cfg.model.endsWith('/gpt-oss-20b') ? 'on' : ''}">${T('Fast', 'Hızlı')}</button><button data-a="model" data-v="openai/gpt-oss-120b" class="${cfg.model.endsWith('120b') ? 'on' : ''}">${T('Best quality', 'En kaliteli')}</button></div>`;
     const ty = cfg.types || ['mcq', 'cards'], TY = [['mcq', T('Multiple choice', 'Çoktan seçmeli')], ['tf', T('True / false', 'Doğru / yanlış')], ['sa', T('Short answer', 'Kısa cevap')], ['cards', T('Flashcards', 'Kartlar')]];
     h += `<p class="sd-lab">${T('Question types', 'Soru türleri')}</p><div class="sd-types">${TY.map(([id, l]) => `<button data-a="type" data-v="${id}" class="${ty.includes(id) ? 'on' : ''}" aria-pressed="${ty.includes(id)}">${l}</button>`).join('')}</div>`;
     h += `<p class="sd-lab">${T('Difficulty', 'Zorluk')}</p><div class="seg" id="sd-diff">${[[1, T('Easy', 'Kolay')], [2, T('Medium', 'Orta')], [3, T('Hard', 'Zor')]].map(([v, l]) => `<button data-a="diff" data-v="${v}" class="${(cfg.diff || 2) === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
@@ -235,7 +235,7 @@
     if (mine.length) h += `<h3>${T('Your cards', 'Kartların')} (${mine.length})</h3>` + mine.slice().reverse().map((it) => `<div class="sd-wrong"><p><b>${mx(it.q)}</b></p><p>${mx(it.e)}</p><button class="link-btn" data-a="delcard" data-v="${it.id}">${T('Delete', 'Sil')}</button></div>`).join('');
     return h + `<button class="btn ghost" data-a="home">${T('Back', 'Geri')}</button>`;
   }
-  const curPage = () => (A.mode === 'viewer' && A.viewer ? A.viewer.cur : A.reader ? A.reader.cur || 0 : 0);
+  const curPage = () => (A.mode === 'viewer' && A.viewer ? A.viewer.cur : A.reader ? A.reader.visiblePages()[0] || 0 : 0);
   const newDeck = () => ({ v: 1, kind: 'text', lang: '', subject: '', title: S.rec.title, created: Date.now(), seq: 1, items: [], secDone: {}, bank: null, limit: 12, hist: [] });
   /** cards from elsewhere (Efai panel) join this book's deck */
   function addCards(list, src = 'efai') {

@@ -30,10 +30,16 @@
     try { for (;;) { const { done, value } = await rd.read(); if (done) break; const t = dec.decode(value, { stream: true }); text += t; o.onText(t); } } catch (e) { if (e.name === 'AbortError') throw e; throw offline(); }
     return { status: r.status, text };
   }
+  /** a short request that a silent server cannot keep waiting: after 40 s (more for a large upload) it counts as not reached (3.1) */
+  function within(o, q) {
+    const ctl = new AbortController(), stop = () => ctl.abort(); let late = false; if (o.signal) { if (o.signal.aborted) stop(); else o.signal.addEventListener('abort', stop); }
+    const t = setTimeout(() => { late = true; stop(); }, L.net.patience + String(q.body || '').length / 10); return L.net.request(Object.assign(q, { signal: ctl.signal })).catch((e) => { throw late ? offline() : e; }).finally(() => { clearTimeout(t); if (o.signal) o.signal.removeEventListener('abort', stop); });
+  }
   L.net = {
+    patience: 40000,
     base: BASE,
     request(o) { if (o.signal && o.signal.aborted) return Promise.reject(abortError()); const n = native(); return n ? viaNative(n, o) : viaFetch(o); },
     /** JSON in, JSON out: { status, data } */
-    async json(o) { const r = await L.net.request(Object.assign({}, o, { headers: Object.assign({ 'content-type': 'application/json' }, o.headers), body: o.data === undefined ? o.body : JSON.stringify(o.data) })); let data = null; try { data = JSON.parse(r.text); } catch (e) { /* not JSON */ } return { status: r.status, data }; },
+    async json(o) { const r = await within(o, Object.assign({}, o, { headers: Object.assign({ 'content-type': 'application/json' }, o.headers), body: o.data === undefined ? o.body : JSON.stringify(o.data) })); let data = null; try { data = JSON.parse(r.text); } catch (e) { /* not JSON */ } return { status: r.status, data }; },
   };
 })();

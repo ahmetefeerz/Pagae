@@ -33,11 +33,12 @@ object OfficePages {
     /** bumped whenever the layout changes, so pages laid out by an older version are made again */
     const val VERSION = 2
 
-    fun render(file: File, kind: String, out: File, cancelled: () -> Boolean = { false }) {
+    /** [fit]: small tables are drawn as large as their page allows. Only for files without marks: marks are kept by their place on the page. */
+    fun render(file: File, kind: String, out: File, fit: Boolean = false, cancelled: () -> Boolean = { false }) {
         OfficeZip(file).use { z ->
             when (kind) {
                 "docx" -> docx(z, OfficeDocx.read(z), out, cancelled)
-                "xlsx" -> xlsx(OfficeXlsx.read(z), out, cancelled)
+                "xlsx" -> xlsx(OfficeXlsx.read(z), out, fit, cancelled)
                 "pptx" -> OfficeDraw.pptxPdf(z, OfficePptx.read(z), out, cancelled)
                 else -> throw IllegalArgumentException("not an Office file")
             }
@@ -185,7 +186,7 @@ object OfficePages {
     }
 
     // ---- Excel -----------------------------------------------------------------------------------------------------------
-    fun xlsx(x: OfficeXlsx, out: File, cancelled: () -> Boolean) {
+    fun xlsx(x: OfficeXlsx, out: File, fit: Boolean, cancelled: () -> Boolean) {
         val PW = 842; val PH = 595; val M = 30f; val rowH = 15f; val headH = 16f; val numW = 34f; val pad = 4f
         val tp = paint(8.5f); val bold = paint(8.5f, true); val head = paint(8f, true, Color.rgb(96, 102, 116)); val title = paint(11f, true, HEAD)
         val grid = Paint().apply { color = Color.rgb(226, 229, 235); strokeWidth = 0.5f }; val band = Paint().apply { color = Color.rgb(242, 244, 248) }; val zebra = Paint().apply { color = Color.rgb(250, 251, 252) }
@@ -200,11 +201,15 @@ object OfficePages {
                 val firstBold = last >= 1 && (0 until cols).count { s.cell(0, it).isNotEmpty() } >= 2 && (0 until cols).all { s.cell(0, it).let { v -> v.isEmpty() || !num.matches(v) } }
                 val colPages = ArrayList<IntRange>(); var c0 = 0
                 while (c0 < cols) { var w = numW; var c1 = c0; while (c1 < cols && (w + widths[c1] <= PW - 2 * M || c1 == c0)) { w += widths[c1]; c1++ }; colPages.add(c0 until c1); c0 = c1 }
-                val top = M + 22f; val perPage = ((PH - top - M - headH - 10f) / rowH).toInt().coerceAtLeast(1)
+                val top = M + 22f; val room = PH - top - M - 10f
+                // a table that is narrower than the page is drawn larger, up to its width (and, when it has few rows, its height): 8.5 pt on a phone is not readable
+                val k = if (!fit || colPages.size > 1) 1f else { val kw = (PW - 2 * M) / (numW + widths.sum()); val kh = room / (headH + rowH * (max(last, 0) + 1)); (if (kh >= 1f) minOf(kw, kh) else kw).coerceIn(1f, 2.4f) }
+                val perPage = ((room / k - headH) / rowH).toInt().coerceAtLeast(1)
                 val rowsAll = (0..max(last, 0)).toList()
                 for (chunk in rowsAll.chunked(perPage)) for ((cp, range) in colPages.withIndex()) { if (cancelled()) throw InterruptedException()
                     val page = pdf.startPage(PdfDocument.PageInfo.Builder(PW, PH, ++n).create()); val c = page.canvas
                     c.drawText(s.name + if (colPages.size > 1) "  ·  ${OfficeXlsx.colName(range.first)}–${OfficeXlsx.colName(range.last)}" else "", M, M + 11f, title)
+                    c.save(); c.translate(M, top); c.scale(k, k); c.translate(-M, -top)
                     var xx = M + numW; val gw = numW + range.sumOf { widths[it].toDouble() }.toFloat()
                     c.drawRect(M, top, M + gw, top + headH, band)
                     for (k in range) { val label = OfficeXlsx.colName(k); c.drawText(label, xx + (widths[k] - head.measureText(label)) / 2f, top + headH - 5f, head); xx += widths[k] }
@@ -222,7 +227,7 @@ object OfficePages {
                         yy += rowH; c.drawLine(M, yy, M + gw, yy, grid)
                     }
                     xx = M + numW; for (k in range) { c.drawLine(xx, top, xx, yy, grid); xx += widths[k] }; c.drawLine(xx, top, xx, yy, grid)
-                    c.drawText(n.toString(), PW - M, PH - M / 2f, foot)
+                    c.restore(); c.drawText(n.toString(), PW - M, PH - M / 2f, foot)
                     pdf.finishPage(page)
                 }
             }

@@ -433,7 +433,7 @@
     }
     const tocPages = () => toc.map((t) => { let page = -1; if (t.path) { const ci = chapters.findIndex((c) => c.path === t.path); if (t.frag && set.anchors.has(t.path + '#' + t.frag)) page = set.anchors.get(t.path + '#' + t.frag); else if (ci >= 0) page = set.chStart[ci]; } return { title: t.title, page, depth: t.depth }; });
     const src = {
-      type: 'epub', title: pkg.title, author: pkg.author, lang: pkg.lang, fixed: pkg.fixed || comic, rtl: pkg.rtl, comic, broken, recovered: zip.recovered || pkg.rebuilt,
+      type: 'epub', title: pkg.title, author: pkg.author, lang: pkg.lang, fixed: pkg.fixed || comic, rtl: pkg.rtl, comic, broken, recovered: zip.recovered || pkg.rebuilt, cut: zip.recovered,
       get count() { return set.pages.length; }, aspect,
       get toc() { return tocPages(); },
       /** a picture page as it is in the file: { size: [w, h], bitmap(maxW) } or null for a page of text (used by the comic reader) */
@@ -463,6 +463,8 @@
       file: (path) => blobOf(zip.find(path) || path),
       async text(i) { const p = set.pages[i]; return p ? p.text.join('').replace(/[ \t]+\n/g, '\n').trim() : ''; },
       async words(i) { const p = set.pages[i]; return p ? p.words : []; },
+      /** where pictures lie on page i, as fractions [x0, y0, x1, y1] */
+      photos(i) { const p = set.pages[i]; return p ? p.ops.filter((o) => o.k === 'img').map((o) => [o.x / PW, o.y / PH, (o.x + o.w) / PW, (o.y + o.h) / PH]) : null; },
       async coverPhoto(maxW) { if (!pkg.cover) return null; return bitmap(pkg.cover, maxW || 720); },
       /** where page i starts in the text (keeps the place when the look changes) */
       offsetOf(i) { const p = set.pages[Math.max(0, Math.min(set.pages.length - 1, i))]; return p ? p.off : 0; },

@@ -63,7 +63,7 @@ class BookActivity : Activity(), BookEvents, SensorEventListener {
         if (look.tiltOn) tiltSensor = (getSystemService(Context.SENSOR_SERVICE) as? SensorManager)?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         val root = FrameLayout(this); root.setBackgroundColor(Color.rgb(11, 12, 16)); root.addView(v, FrameLayout.LayoutParams(-1, -1))
         // text selection (platform text on Android 15+, PdfBox before): long press a word, drag to extend; the bar marks it or copies it
-        val sl = SelectionLayer(this, doc, onMark = { m -> made.add(m); val an = BookSelect.annot(m); v.queueEvent { v.renderer.addAnnot(m.page, an) }; offerUndo(m, an) },
+        val sl = SelectionLayer(this, doc, onMark = { m -> made.add(m); keep(); val an = BookSelect.annot(m); v.queueEvent { v.renderer.addAnnot(m.page, an) }; offerUndo(m, an) },
             onCopy = { t -> (getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(android.content.ClipData.newPlainText("Pagae", t)); android.widget.Toast.makeText(this, R.string.sel_copied, android.widget.Toast.LENGTH_SHORT).show() })
         layer = sl; v.selection = sl; root.addView(sl, FrameLayout.LayoutParams(-1, -1))
         v.onLongPress = { x, y ->
@@ -115,13 +115,20 @@ class BookActivity : Activity(), BookEvents, SensorEventListener {
             @Suppress("DEPRECATION") run { top.setPadding(dp(8) + ins.systemWindowInsetLeft, dp(8) + ins.systemWindowInsetTop, dp(8) + ins.systemWindowInsetRight, dp(8)); bottom.setPadding(dp(12) + ins.systemWindowInsetLeft, dp(10), dp(12) + ins.systemWindowInsetRight, dp(10) + ins.systemWindowInsetBottom) }
             ins }
     }
+    // ---- kept on disk while the book is open: Android may end the app at any moment, and the reader only hears from this screen
+    // when it closes. One small file per book; the web app takes it (MainActivity.nativeBookPending) and then lets it go.
+    private var keepId = ""; private val keeper = java.util.concurrent.Executors.newSingleThreadExecutor()
+    private fun keep() {
+        val v = view ?: return; if (keepId.isEmpty()) return; val json = org.json.JSONObject().put("page", v.renderer.page).put("ops", BookSelect.ops(ArrayList(made))).toString(); val f = keptFile(this, keepId)
+        if (!keeper.isShutdown) keeper.execute { try { f.parentFile?.mkdirs(); val t = java.io.File(f.path + ".part"); t.writeText(json); if (!t.renameTo(f)) t.delete() } catch (_: Exception) { } }
+    }
     // ---- marks made here: shown at once, handed back to the reader when the book closes -----------------------------------
     private var toldOld = false; private var layer: SelectionLayer? = null; private val made = ArrayList<BookSelect.Made>(); private var undoPill: TextView? = null
     private val hideUndo = Runnable { undoPill?.visibility = View.GONE }
     private fun offerUndo(m: BookSelect.Made, an: Annot) {
         val p = undoPill ?: return; p.removeCallbacks(hideUndo)
         p.text = getString(if (m.kind == "hl") R.string.sel_done else R.string.sel_done_line) + "  ·  " + getString(R.string.sel_undo); p.visibility = View.VISIBLE; p.announceForAccessibility(p.text)
-        p.setOnClickListener { if (made.remove(m)) view?.let { v -> v.queueEvent { v.renderer.removeAnnot(m.page, an) } }; p.visibility = View.GONE }
+        p.setOnClickListener { if (made.remove(m)) view?.let { v -> keep(); v.queueEvent { v.renderer.removeAnnot(m.page, an) } }; p.visibility = View.GONE }
         p.postDelayed(hideUndo, 5000)
     }
     // Android 13+ uses the OnBackInvokedCallback registered in onCreate; this path serves Android 7-12 only
@@ -184,7 +191,7 @@ class BookActivity : Activity(), BookEvents, SensorEventListener {
     }
 
     // ---- from the book (main thread) --------------------------------------------------------------------------------------
-    override fun pageChanged(page: Int) { if (!seeking) { seek.progress = page; showPage(page) }; view?.announceForAccessibility(label.contentDescription) }
+    override fun pageChanged(page: Int) { keep(); if (!seeking) { seek.progress = page; showPage(page) }; view?.announceForAccessibility(label.contentDescription) }
     override fun toggleChrome() { chrome = !chrome; val vis = if (chrome) View.VISIBLE else View.GONE; top.visibility = vis; bottom.visibility = vis }
     override fun zoomChanged(zoom: Double) { val z = zoom > 1.02; zoomOut.visibility = if (z) View.VISIBLE else View.GONE; if (z) zoomOut.text = String.format(Locale.US, "%.1f×", zoom) }
 
@@ -206,9 +213,11 @@ class BookActivity : Activity(), BookEvents, SensorEventListener {
     }
     override fun onKeyUp(code: Int, ev: KeyEvent?): Boolean = if (code == KeyEvent.KEYCODE_VOLUME_DOWN || code == KeyEvent.KEYCODE_VOLUME_UP) true else super.onKeyUp(code, ev)
     override fun finish() { view?.let { setResult(RESULT_OK, Intent().putExtra(EXTRA_PAGE, it.renderer.page).putExtra(EXTRA_ANNOTS, if (made.isEmpty()) null else BookSelect.ops(made).toString())) }; lastMade = made.size; super.finish() }
-    override fun onDestroy() { layer?.release(); readGen++; tts?.shutdown(); tts = null; searchGen++; searcher.shutdownNow(); view?.renderer?.release(); super.onDestroy() }
+    override fun onDestroy() { layer?.release(); readGen++; tts?.shutdown(); tts = null; keeper.shutdown(); searchGen++; searcher.shutdownNow(); view?.renderer?.release(); super.onDestroy() }
 
-    companion object { const val EXTRA_ANNOTS = "annots"; @Volatile var lastMade = 0; const val EXTRA_DOC = "doc"; const val EXTRA_PAGE = "page"; const val EXTRA_QUALITY = "quality"; const val EXTRA_LOOK = "look"; @Volatile var pendingLang: String? = null
+    companion object {
+        fun keptFile(ctx: Context, id: String) = java.io.File(java.io.File(ctx.filesDir, "book-open"), id.replace(Regex("[^A-Za-z0-9_-]"), "_").take(80) + ".json")
+        const val EXTRA_ANNOTS = "annots"; @Volatile var lastMade = 0; const val EXTRA_DOC = "doc"; const val EXTRA_PAGE = "page"; const val EXTRA_QUALITY = "quality"; const val EXTRA_LOOK = "look"; @Volatile var pendingLang: String? = null
         /** the reader's highlights and drawings for the book about to open (too large for an intent when a book is heavily marked) */
         @Volatile var pendingMarks: String? = null
         /** the room picture of the reader's theme (a custom theme with an image) and how much it is dimmed */

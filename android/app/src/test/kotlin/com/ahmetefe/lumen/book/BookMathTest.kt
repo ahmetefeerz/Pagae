@@ -55,13 +55,13 @@ class BookMathTest {
     @Test fun page_turns_match_step_by_step() {
         val turns = golden.getJSONArray("curl"); var steps = 0
         for (n in 0 until turns.length()) {
-            val g = turns.getJSONObject(n); val c = LeafController(table); val what = g.getString("sc"); val arr = g.getJSONArray("steps")
+            val g = turns.getJSONObject(n); val c = LeafController(table).also { it.clock = { 0L } }; val what = g.getString("sc"); val arr = g.getJSONArray("steps")
             for (k in 0 until arr.length()) {
                 val s = arr.getJSONObject(k); val op = s.getJSONArray("op"); var ev: Any? = null
                 when (op.getString(0)) {
                     "auto" -> c.autoTurn(op.getInt(1) == 1, op.getDouble(2), op.getInt(3) == 1)
-                    "begin" -> c.beginDrag(op.getInt(1) == 1, op.getDouble(2), op.getDouble(3), op.getInt(4) == 1)
-                    "drag" -> c.dragTo(doubleArrayOf(op.getDouble(1), op.getDouble(2)), op.getDouble(3))
+                    "begin" -> c.beginDrag(op.getInt(1) == 1, op.getDouble(2), op.getDouble(3), op.getInt(4) == 1, op.getDouble(5).takeIf { it >= 0 })
+                    "drag" -> c.dragTo(if (op.length() > 4) doubleArrayOf(op.getDouble(1), op.getDouble(2), op.getDouble(4), op.getDouble(5)) else doubleArrayOf(op.getDouble(1), op.getDouble(2)), op.getDouble(3))
                     "update" -> ev = c.update(op.getDouble(1))
                     "finish" -> ev = c.finishDrag()
                 }
@@ -75,8 +75,9 @@ class BookMathTest {
                 val p = c.params()
                 if (s.isNull("p")) assertNull("$at params", p) else {
                     val e = s.getJSONArray("p").doubles(); p!!
-                    val s2 = sum(p.shape); val a = doubleArrayOf(p.phase, p.was, p.becomes, p.dir, p.aspect, p.inAir, c.settled, c.pan ?: -1.0) + DoubleArray(p.edge.size) { p.edge[it].toDouble() } + doubleArrayOf(s2[1], s2[2])
-                    assertEquals("$at param count", e.size, a.size); for (i in e.indices) near(e[i], a[i], "$at param $i", if (i == e.size - 1) 1e-3 else 2e-5)
+                    val s2 = sum(p.shape); val a = doubleArrayOf(p.phase, p.was, p.becomes, p.dir, p.aspect, p.inAir, c.settled, c.pan ?: -1.0) + DoubleArray(p.edge.size) { p.edge[it].toDouble() } + p.grip + doubleArrayOf(s2[1], s2[2])
+                    assertEquals("$at param count", e.size, a.size); val live = what.startsWith("hold")   // the solver works in single precision on both sides
+                    for (i in e.indices) near(e[i], a[i], "$at param $i", if (i == e.size - 1) (if (live) 2e-2 else 1e-3) else if (live) 1e-3 else 2e-5)
                 }
                 steps++
             }

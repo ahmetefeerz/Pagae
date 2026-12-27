@@ -4,13 +4,13 @@
 (() => {
   'use strict';
   const L = window.Lumen, A = L.app, W = L.efaiWeb, $ = (id) => document.getElementById(id), T = (en, tr) => L.i18n.t(en, tr), esc = A.esc;
-  const I = { menu: 'M4 7h16M4 12h16M4 17h10', plus: 'M12 5v14M5 12h14', dots: '', send: 'M12 19V5M5 12l7-7 7 7', stop: 'M7 7h10v10H7z', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', share: 'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6', again: 'M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6', say: 'M5 9v6h4l5 4V5L9 9zM17 9a4 4 0 0 1 0 6', flag: 'M5 21V4h11l-2 4 2 4H5', edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', pin: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7', x: 'M6 6l12 12M18 6L6 18', search: 'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM20 20l-4-4', down: 'M12 5v14M6 13l6 6 6-6', book: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11', file: 'M7 3h7l4 4v14H7zM14 3v4h4', files: 'M8 3h10v14H8zM5 7v14h10', mic: 'M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4', folder: 'M4 6h6l2 2h8v11H4z' };
+  const I = { gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.500l1.700 1.700M16.800 16.800l1.700 1.700M5.500 18.500l1.700-1.700M16.800 7.200l1.700-1.700', user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21c1-5 15-5 16 0', menu: 'M4 7h16M4 12h16M4 17h10', plus: 'M12 5v14M5 12h14', dots: '', send: 'M12 19V5M5 12l7-7 7 7', stop: 'M7 7h10v10H7z', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', share: 'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6', again: 'M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6', say: 'M5 9v6h4l5 4V5L9 9zM17 9a4 4 0 0 1 0 6', flag: 'M5 21V4h11l-2 4 2 4H5', edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', pin: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7', x: 'M6 6l12 12M18 6L6 18', search: 'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM20 20l-4-4', down: 'M12 5v14M6 13l6 6 6-6', book: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11', file: 'M7 3h7l4 4v14H7zM14 3v4h4', files: 'M8 3h10v14H8zM5 7v14h10', mic: 'M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4', folder: 'M4 6h6l2 2h8v11H4z' };
   const svg = (k) => (k === 'dots' ? '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor" stroke="none"><circle cx="5.500" cy="12" r="1.700"/><circle cx="12" cy="12" r="1.700"/><circle cx="18.500" cy="12" r="1.700"/></g></svg>' : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[k]}"/></svg>`);
   const MODES = () => [['auto', T('Automatic', 'Otomatik'), T('Fast or Thinking, chosen by the question.', 'Soruya göre Hızlı ya da Düşünerek seçilir.')], ['fast', T('Fast', 'Hızlı'), T('The quickest answers, for everyday questions.', 'Günlük sorular için en hızlı yanıt.')], ['think', T('Thinking', 'Düşünerek'), T('The larger model: analysis, code, several steps.', 'Daha büyük model; analiz, kod ve çok adımlı sorular için.')], ['creative', T('Creative', 'Yaratıcı'), T('Ideas, stories, brainstorming; a freer style.', 'Fikir, hikâye ve beyin fırtınası; daha serbest üslup.')]];
   const FOLLOW = () => [['explain', T('Explain', 'Açıkla'), T('Can you explain that in more detail?', 'Bunu daha ayrıntılı açıklar mısın?')], ['shorter', T('Shorter', 'Daha kısa'), T('Say that much more briefly.', 'Bunu çok daha kısa anlat.')], ['example', T('Give an example', 'Örnek ver'), T('Can you give a realistic example of that?', 'Buna gerçekçi bir örnek verir misin?')]];
   const STARTERS = () => [T('How do black holes form? Tell me briefly.', 'Kara delikler nasıl oluşur? Kısaca anlat.'), T('Make a 25-minute study plan to help me focus today.', 'Bugün odaklanmak için 25 dakikalık bir çalışma planı yap.'), T('How can I remember more of what I read?', 'Okuduklarımı daha iyi nasıl hatırlarım?')];
   const CONN = () => ({ checking: T('Checking…', 'Kontrol ediliyor…'), connected: T('Connected', 'Bağlı'), limited: T('Limited', 'Kısıtlı'), not_configured: T('Not available', 'Kullanılamıyor'), unreachable: T('No connection', 'Bağlantı yok') });
-  const st = { conv: null, mode: A.store.get('efTabMode', 'auto'), conn: 'checking', busy: null, doc: null, live: '', err: null, on: false, checkedAt: 0, speaking: '' };
+  const st = { conv: null, mode: A.store.get('efTabMode', 'auto'), conn: 'checking', busy: null, doc: null, live: '', edit: -1, err: null, on: false, checkedAt: 0, speaking: '' };
   let el = null, bh = null, bhTimer = 0, bhFailed = false;
   const calm = () => (L.a11y && L.a11y.reduceMotion) || document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -25,7 +25,7 @@
 <div class="ef-scrim hidden" data-x="close"></div><aside class="ef-side" id="ef-side" aria-label="${esc(T('Conversations', 'Sohbetler'))}" inert></aside><div class="ef-menu hidden" id="ef-menu" role="menu"></div><input type="file" id="ef-file" class="hidden" accept=".pdf,.epub,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.html,application/pdf,application/epub+zip,text/*">`;
     $('library').appendChild(el); if (window.LumenNative && window.LumenNative.voiceAsk) el.querySelector('.ef-mic').classList.remove('hidden');
     el.addEventListener('click', onClick); $('ef-form').addEventListener('submit', (e) => { e.preventDefault(); if (st.busy) stop(); else send($('ef-in').value); });
-    const ta = $('ef-in'); ta.addEventListener('input', grow); ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!st.busy) send(ta.value); } });
+    const ta = $('ef-in'); ta.addEventListener('input', () => { grow(); feel('type'); }); ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!st.busy) send(ta.value); } });
     ta.addEventListener('focus', () => { kb.base = Math.max(kb.base, innerHeight); }); addEventListener('resize', onResize); $('ef-log').addEventListener('scroll', jump, { passive: true });
     $('ef-file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) attachFile(f); });
   }
@@ -38,18 +38,30 @@
   function sky() {
     if (!st.on || bhFailed || document.body.classList.contains('ef-kb') && bh) return; const c = $('ef-bh'), w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
     try {
-      const mem = navigator.deviceMemory || 4; sky.q = sky.q || (mem >= 6 ? 1.75 : mem >= 4 ? 1.35 : 1); const d = Math.min(window.devicePixelRatio || 1, sky.q);
-      if (!bh || bh.lost) { if (bh) { const n = document.createElement('canvas'); n.id = 'ef-bh'; c.replaceWith(n); } bh = new L.BlackHole($('ef-bh'), { cx: 0.5, cy: 0.25, r: 0.15, incl: 9, roll: -9 }); bh.onrestore = run; }
-      const cv = bh.canvas, W0 = Math.round(w * d), H0 = Math.round(h * d); if (Math.abs(cv.width - W0) > 2 || Math.abs(cv.height - H0) > 2) { cv.width = W0; cv.height = H0; bh.view.cy = w > h ? 0.34 : 0.25; bh.view.r = w > h ? 0.13 : 0.15; bh.resize(); } bh.draw(); el.classList.add('has-bh'); run();
+      const mem = navigator.deviceMemory || 4; sky.q = sky.q || (mem >= 6 ? 1.75 : mem >= 4 ? 1.35 : 1); sky.level = sky.level || (mem >= 6 ? 'premium' : mem >= 3 ? 'middle' : 'light'); const d = Math.min(window.devicePixelRatio || 1, sky.q);
+      if (!bh || bh.lost) {
+        if (bh) { const n = document.createElement('canvas'); n.id = 'ef-bh'; c.replaceWith(n); }
+        const b = bh = new L.BlackHole($('ef-bh'), { cx: 0.5, cy: 0.25, r: 0.15 }, sky.level); b.onrestore = run; b.onslow = slow; b.ready.then((ok) => { if (b !== bh) return; if (ok) { el.classList.add('has-bh'); run(); } else if (!b.gone) { bhFailed = true; b.destroy(); } });
+      }
+      const cv = bh.canvas, W0 = Math.round(w * d), H0 = Math.round(h * d); if (Math.abs(cv.width - W0) > 2 || Math.abs(cv.height - H0) > 2) { cv.width = W0; cv.height = H0; bh.view.cy = w > h ? 0.34 : 0.25; bh.view.r = w > h ? 0.13 : 0.15; bh.resize(); } bh.draw(); run();
     } catch (e) { bhFailed = true; console.info('Efai: still background (' + e.message + ')'); }
   }
-  /** it turns only while there is something to see: the welcome screen, or a question on its way */
+  /** It turns only while there is something to see: the welcome screen, a question on its way (faster, brighter: the hole takes it
+   *  in), the answer as it is written (calmer, with a small flash for each new part) and a moment after the answer is complete. */
   function run() {
-    if (!bh || bh.lost) return; const talk = !!(st.conv && st.conv.messages.length), go = st.on && !document.hidden && !calm() && !A.current && !document.body.classList.contains('ef-kb') && (!talk || (st.busy && !st.live));
-    bh.want = st.busy && !st.live ? 1.9 : 1; bh.fps = 30; if (go) { if (!bh.running) { bh.start(); watch(); } } else if (bh.running) { bh.stop(); bh.energy = 1; bh.draw(); }
+    if (!bh || bh.lost) return; const talk = !!(st.conv && st.conv.messages.length), wait = st.busy && !st.live, write = st.busy && st.live && sky.level !== 'light', after = performance.now() < sky.until;
+    const go = st.on && !document.hidden && !calm() && !A.current && !document.body.classList.contains('ef-kb') && (!talk || wait || write || after);
+    bh.want = wait ? 1.25 : 1; bh.wantAct = wait ? 1 : write ? 0.45 : sky.typing ? 0.35 : 0; bh.fps = write || sky.level === 'light' ? 20 : 30; if (go) { if (!bh.running) bh.start(); } else if (bh.running) { bh.stop(); bh.energy = 1; bh.act = bh.pulse = 0; bh.draw(); }
   }
-  /** a phone that cannot keep the pace gets fewer pixels, once or twice */
-  function watch() { if (watch.on) return; watch.on = true; let n = 0, t0 = 0; const f = (t) => { if (!bh || !bh.running) { watch.on = false; return; } if (!t0) t0 = t; if (++n < 70) return requestAnimationFrame(f); watch.on = false; if ((t - t0) / 69 > 26 && sky.q > 0.7) { sky.q = Math.max(0.7, sky.q * 0.7); sky(); } }; requestAnimationFrame(f); }
+  /** typing, a new part of the answer, the end of it: what the hole answers to */
+  function feel(what) {
+    if (!bh || bh.lost || !st.on) return;
+    if (what === 'type') { const was = sky.typing; clearTimeout(sky.tt); sky.typing = true; sky.tt = setTimeout(() => { sky.typing = false; run(); }, 1400); if (!was) run(); }
+    else if (what === 'part') { const t = performance.now(); if (t - (sky.part || 0) > 420) { sky.part = t; bh.flash(0.45); } }
+    else if (what === 'done') { bh.flash(1); sky.until = performance.now() + 1800; clearTimeout(sky.dt); sky.dt = setTimeout(run, 1850); run(); }
+  }
+  /** a phone that cannot keep the pace gets fewer pixels, then less matter, and at last a still picture */
+  function slow() { if (sky.q > 0.7) { sky.q = Math.max(0.7, sky.q * 0.7); sky(); } else if (sky.level !== 'light') { sky.level = 'light'; bh.q = Object.assign({}, bh.q, { points: 0, breath: 0 }); bh.canvas.style.transform = ''; run(); } else { bhFailed = true; bh.stop(); } }
   document.addEventListener('visibilitychange', () => { if (st.on) run(); });
 
   // ---- showing -------------------------------------------------------------------------------------------------------
@@ -66,9 +78,12 @@
     if (m.role === 'user') return `<article class="ef-msg me" aria-label="${esc(T('You', 'Sen'))}">${m.files ? `<p class="ef-chip">${svg('book')}<span>${esc(m.files)}</span></p>` : ''}<div class="ef-t">${esc(m.content)}</div><div class="ef-acts">${act('copy', 'copy', T('Copy', 'Kopyala'), i)}${st.busy ? '' : act('edit', 'edit', T('Edit and send again', 'Düzenle ve yeniden gönder'), i)}</div></article>`;
     return `<article class="ef-msg ai" aria-label="EFAI"><p class="ef-who">EFAI${m.mode ? '<span>' + esc(m.mode) + '</span>' : ''}</p>${md(m.content)}${m.cut ? `<p class="ef-note">${esc(T('Stopped here.', 'Burada durduruldu.'))}</p>` : ''}<div class="ef-acts">${act('copy', 'copy', T('Copy', 'Kopyala'), i)}${act('share', 'share', T('Share', 'Paylaş'), i)}${L.tts ? act(st.speaking === String(i) ? 'stop' : 'say', 'say', T('Read aloud', 'Sesli oku'), i) : ''}${last && !st.busy ? act('again', 'again', T('Answer again', 'Yeniden üret'), i) : ''}${act('flag', 'flag', T('Report', 'Bildir'), i)}</div></article>`;
   }
+  /** the first screen shows as many suggestions as there is room for, so that the two book doors under them are on the screen (3.1) */
+  function fit() { const box = $('ef-log'), ul = box.querySelector('ul'); if (!box.clientHeight || !ul) return; for (const li of ul.children) li.hidden = false; for (let k = ul.children.length - 1; k > 0 && box.scrollHeight > box.clientHeight + 2; k--) ul.children[k].hidden = true; }
+  addEventListener('resize', () => { if (el && st.on && el.querySelector('.ef-hello')) fit(); });
   function render() {
     if (!el) return; bar(); const c = st.conv, talk = !!(c && c.messages.length); el.classList.toggle('talk', talk); let h = '';
-    if (!talk) h = `<div class="ef-hello"><h1>${esc(T('Drop a question into the black hole.', 'Kara deliğe bir soru bırak.'))}</h1><p>${esc(T('Write, or add a book; the answer flows in as it is written.', 'Yaz ya da bir kitap ekle; yanıt akarak gelir.'))}</p><ul>${STARTERS().map((s) => `<li><button data-x="start">${esc(s)}</button></li>`).join('')}</ul></div>`;
+    if (!talk) h = `<div class="ef-hello"><h1>${esc(T('Drop a question into the black hole.', 'Kara deliğe bir soru bırak.'))}</h1><p>${esc(T('Write, or add a book; the answer flows in as it is written.', 'Yaz ya da bir kitap ekle; yanıt akarak gelir.'))}</p><ul>${STARTERS().map((s) => `<li><button data-x="start">${esc(s)}</button></li>`).join('')}</ul><div class="ef-doors"><button data-x="add">${svg('book')}${esc(T('Ask a book', 'Kitaba sor'))}</button><button data-x="multi">${svg('files')}${esc(T('Compare several books', 'Birden çok kitabı karşılaştır'))}</button></div></div>`;
     else {
       h = c.messages.map((m, i) => message(m, i, i === c.messages.length - 1)).join('');
       if (st.busy) h += `<article class="ef-msg ai live" id="ef-live" aria-busy="true"><p class="ef-who">EFAI</p><div class="ef-think"><i></i><i></i><i></i><span>${esc(st.note || T('Thinking…', 'Düşünüyor…'))}</span></div></article>`;
@@ -76,9 +91,9 @@
       else if (c.messages[c.messages.length - 1].role !== 'user') h += `<div class="ef-follow">${FOLLOW().map(([k, l]) => `<button data-x="follow" data-k="${k}">${esc(l)}</button>`).join('')}</div>`;
       else h += `<div class="ef-follow"><button data-x="retry">${esc(T('Try again', 'Tekrar dene'))}</button></div>`;
     }
-    $('ef-log').innerHTML = h; att(); const s = $('ef-send'); s.innerHTML = svg(st.busy ? 'stop' : 'send'); s.setAttribute('aria-label', st.busy ? T('Stop', 'Durdur') : T('Send', 'Gönder')); s.classList.toggle('stop', !!st.busy); grow(); if (talk) toEnd(); run();
+    $('ef-log').innerHTML = h; if (!talk) fit(); att(); const s = $('ef-send'); s.innerHTML = svg(st.busy ? 'stop' : 'send'); s.setAttribute('aria-label', st.busy ? T('Stop', 'Durdur') : T('Send', 'Gönder')); s.classList.toggle('stop', !!st.busy); grow(); if (talk) toEnd(); run();
   }
-  function att() { const b = $('ef-att'), d = st.doc; b.classList.toggle('hidden', !d); if (d) b.innerHTML = `${svg(d.book ? 'book' : 'file')}<span><b>${esc(d.name)}</b><em>${esc(d.loading ? d.loading : T('Only the passages your question needs are sent.', 'Yalnızca sorunun gerektirdiği bölümler gönderilir.'))}</em></span><button type="button" class="ef-ic" data-x="undoc" aria-label="${esc(T('Remove', 'Kaldır'))}">${svg('x')}</button>`; }
+  function att() { const b = $('ef-att'), d = st.doc; if (st.edit >= 0) { b.classList.remove('hidden'); b.innerHTML = `${svg('edit')}<span><b>${esc(T('Editing your message', 'Mesajını düzenliyorsun'))}</b><em>${esc(T('Sending it replaces the messages after it.', 'Gönderince sonrasındaki mesajların yerini alır.'))}</em></span><button type="button" class="ef-ic" data-x="unedit" aria-label="${esc(T('Cancel', 'Vazgeç'))}">${svg('x')}</button>`; return; } b.classList.toggle('hidden', !d); if (d) b.innerHTML = `${svg(d.book ? 'book' : 'file')}<span><b>${esc(d.name)}</b><em>${esc(d.loading ? d.loading : T('Only the passages your question needs are sent.', 'Yalnızca sorunun gerektirdiği bölümler gönderilir.'))}</em></span><button type="button" class="ef-ic" data-x="undoc" aria-label="${esc(T('Remove', 'Kaldır'))}">${svg('x')}</button>`; }
   let atEnd = true; const toEnd = () => { const l = $('ef-log'); l.scrollTop = l.scrollHeight; atEnd = true; jump(); };
   function jump() { const l = $('ef-log'), far = l.scrollHeight - l.scrollTop - l.clientHeight; atEnd = far < 60; el.querySelector('.ef-jump').classList.toggle('hidden', far < 240 || !el.classList.contains('talk')); }
   let liveAt = 0, liveT = 0;
@@ -88,7 +103,7 @@
   const persist = () => { const c = st.conv; if (!c) return; c.updated = Date.now(); if (!W.convs.put(c)) A.toast(T('Could not save: storage is full.', 'Kaydedilemedi: depolama dolu.')); };
   async function send(text, o = {}) {
     text = String(text || '').trim(); if (!text || st.busy) return; if (st.doc && st.doc.loading) { A.toast(T('The book is still being read…', 'Kitap hâlâ okunuyor…')); return; }
-    const c = st.conv || (st.conv = W.convs.fresh()); $('ef-in').value = ''; $('ef-in').blur();
+    const c = st.conv || (st.conv = W.convs.fresh()); if (st.edit >= 0) { c.messages = c.messages.slice(0, st.edit); st.edit = -1; } $('ef-in').value = ''; $('ef-in').blur();
     const m = { role: 'user', content: text, at: Date.now() }; if (st.doc && (!c.doc || c.doc.key !== st.doc.key)) m.files = st.doc.name; if (o.task) m.task = o.task; c.messages.push(m); if (!c.title) c.title = W.convs.title(text);
     if (st.doc) { c.doc = { key: st.doc.key, name: st.doc.name, book: st.doc.book || null }; if (st.doc.pages && !st.doc.book) L.kv.big.put('efdoc.' + c.id, { p: st.doc.pages }); }
     persist(); await answer();
@@ -102,14 +117,14 @@
       if (ac.signal.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
       const msgs = c.messages.map((m) => ({ role: m.role, content: m.content })); if (mode === 'creative') msgs[msgs.length - 1].content = '[' + 'Creative mode: original, vivid and bold ideas; offer a few different options when that helps.' + ']\n\n' + q.content;
       const lang = A.efaiCfg().lang, tier = W.tierFor(mode, q.content);
-      const r = await W.chat({ messages: msgs, tier, task: q.task || 'chat', language: lang === 'ui' ? L.i18n.code() : lang, attachment: doc && doc.text ? doc : null, signal: ac.signal, onText: (t) => { const first = !st.live; st.live = t; if (first) run(); if (st.conv === c) live(); } });
+      const r = await W.chat({ messages: msgs, tier, task: q.task || 'chat', language: lang === 'ui' ? L.i18n.code() : lang, attachment: doc && doc.text ? doc : null, signal: ac.signal, onText: (t) => { const first = !st.live; st.live = t; if (first) run(); feel('part'); if (st.conv === c) live(); } });
       c.messages.push({ role: 'assistant', content: r.text, at: Date.now(), mode: doc || tier === 'fast' ? T('Fast', 'Hızlı') : T('Thinking', 'Düşünerek') }); st.conn = 'connected'; st.checkedAt = Date.now();
       if (!st.on || A.current) A.toast(T('Efai has answered. You will find it in the Efai tab.', 'Efai yanıtladı. Yanıtı Efai sekmesinde bulabilirsin.'), 3600);
     } catch (e) {
       const part = e.partial || st.live;
       if (part) c.messages.push({ role: 'assistant', content: part, at: Date.now(), cut: true });
       if (e.name !== 'AbortError') { st.err = part ? null : e; if (e.offline) st.conn = 'unreachable'; if (part) A.toast(e.message); }
-    } finally { if (mine()) { st.busy = null; st.live = ''; st.note = ''; } save(c); render(); }
+    } finally { const m = mine(), wrote = m && !!st.live; if (m) { st.busy = null; st.live = ''; st.note = ''; } save(c); render(); if (wrote) feel('done'); }
   }
   /** the conversation that was answered may no longer be the one on screen */
   function save(c) { if (c === st.conv) return persist(); if (W.convs.get(c.id)) { c.updated = Date.now(); W.convs.put(c); } }
@@ -164,8 +179,8 @@
     closeMenus(); s.innerHTML = `<div class="ef-side-top"><button class="ef-new" data-x="new">${svg('plus')}${esc(T('New conversation', 'Yeni sohbet'))}</button><button class="ef-ic" data-x="close" aria-label="${esc(T('Close', 'Kapat'))}">${svg('x')}</button></div><label class="ef-find">${svg('search')}<input type="search" id="ef-q" placeholder="${esc(T('Search conversations', 'Sohbetlerde ara'))}" aria-label="${esc(T('Search conversations', 'Sohbetlerde ara'))}"></label><div class="ef-lists">${body}</div>`;
     s.inert = false; s.classList.add('open'); el.querySelector('.ef-scrim').classList.remove('hidden'); let t = 0; $('ef-q').oninput = (e) => { clearTimeout(t); t = setTimeout(() => side(e.target.value), 140); };
   }
-  function open(id) { const c = W.convs.get(id); if (!c) return; if (st.busy) stop(); st.busy = null; st.live = ''; st.conv = c; st.err = null; st.doc = c.doc ? { key: c.doc.key, name: c.doc.name, book: c.doc.book } : null; closeMenus(); render(); if (c.doc) docOf(c); }
-  function fresh() { if (st.busy) stop(); st.busy = null; st.live = ''; st.conv = null; st.err = null; st.doc = null; closeMenus(); render(); }
+  function open(id) { const c = W.convs.get(id); if (!c) return; if (st.busy) stop(); st.busy = null; st.live = ''; st.conv = c; st.edit = -1; st.err = null; st.doc = c.doc ? { key: c.doc.key, name: c.doc.name, book: c.doc.book } : null; closeMenus(); render(); if (c.doc) docOf(c); }
+  function fresh() { if (st.busy) stop(); st.busy = null; st.live = ''; st.conv = null; st.edit = -1; st.err = null; st.doc = null; closeMenus(); render(); }
   /** a conversation from inside a book goes on here, with the book at hand */
   async function fromBook(id) {
     const b = (await bookChats()).find((x) => x.id === id); if (!b) return false; const old = W.convs.all().find((c) => c.from === id && c.n === b.n); if (old) { open(old.id); return true; }
@@ -180,20 +195,26 @@
     if (has) it.push(['rename', T('Rename', 'Yeniden adlandır'), '', 'edit'], ['pin', c.pinned ? T('Unpin', 'Sabitlemeyi kaldır') : T('Pin', 'Sabitle'), '', 'pin'], ['share', T('Share the conversation', 'Sohbeti paylaş'), '', 'share'], ['del', T('Delete', 'Sil'), '', 'trash']);
     if (!id && W.convs.all().length) it.push(['clear', T('Delete all conversations', 'Tüm sohbetleri sil'), '', 'trash']);
     if (!id && L.social && L.account.open.on) it.push(['sync', T('Efai conversations on all my devices', 'Efai sohbetleri tüm cihazlarımda'), L.chatSync.on() ? T('On', 'Açık') : T('Off', 'Kapalı'), 'again']);
-    const k = await menu(it, id ? c.title : ''); if (!k) return; if (k === 'sync') { L.hub.setTab('social'); L.social.go(L.account.me ? 'settings' : 'auth', {}); return; }
+    if (!id) it.push([null], ['find', T('Search the library', 'Kitaplıkta ara'), '', 'search'], ['set', T('Settings', 'Ayarlar'), '', 'gear'], ['prof', T('Profile', 'Profil'), '', 'user']);
+    const k = await menu(it, id ? c.title : ''); if (!k) return; if (k === 'find') { L.hub.setTab('library'); setTimeout(() => $('lib-q') && $('lib-q').focus(), 60); return; } if (k === 'set') { $('btn-settings').click(); return; } if (k === 'prof') { L.hub.setTab('profile'); return; } if (k === 'sync') { L.hub.setTab('social'); L.social.go(L.account.me ? 'settings' : 'auth', {}); return; }
     if (k === 'new') fresh(); else if (k === 'share') share(c.title, asText(c)); else if (k === 'rename') { const n = await L.promptSheet(T('Name of the conversation', 'Sohbetin adı'), c.title, T('Save', 'Kaydet')); if (n && n.trim()) { c.title = n.trim().slice(0, 80); W.convs.put(c); if (st.conv && st.conv.id === c.id) st.conv.title = c.title; bar(); } }
     else if (k === 'pin') { c.pinned = !c.pinned; W.convs.put(c); if (st.conv && st.conv.id === c.id) st.conv.pinned = c.pinned; }
     else if (k === 'del') { if (await L.confirmSheet(T('Delete this conversation?', 'Bu sohbet silinsin mi?'), T('Delete', 'Sil'))) { W.convs.remove(c.id); if (st.conv && st.conv.id === c.id) fresh(); } }
     else if (k === 'clear') { if (await L.confirmSheet(L.chatSync && L.chatSync.on() ? T('Delete all conversations on all your devices?', 'Tüm cihazlarındaki bütün sohbetler silinsin mi?') : T('Delete all conversations on this phone?', 'Bu telefondaki tüm sohbetler silinsin mi?'), T('Delete', 'Sil'))) { W.convs.clear(); fresh(); } }
   }
   const TXT = ['pdf', 'epub', 'docx', 'pptx', 'xlsx'];
+  /** several books at once; with fewer than two that can be read it says what is missing instead of hiding the way in */
+  async function several() {
+    const n = (await A.db.all()).filter((b) => !b.deleted && TXT.includes(b.type) && b.type !== 'epub' && !b.locked && !b.comic).length; if (n < 2) { A.toast(T('Add at least two PDF or Office files to your library first.', 'Önce kitaplığına en az iki PDF ya da Office dosyası ekle.'), 4200); return; }
+    if (await L.multidoc.pick(null)) L.hub.askAcross(L.multidoc.chosen);
+  }
   async function addMenu() {
     const all = (await A.db.all()).filter((b) => !b.deleted && TXT.includes(b.type) && !b.locked && !b.comic).sort((a, b) => (b.opened || 0) - (a.opened || 0)), office = all.filter((b) => b.type !== 'epub'), ws = L.library ? L.library.colls() : [];
-    const it = [['file', T('A file on this phone', 'Telefondaki bir dosya'), 'PDF, EPUB, Word, Excel, PowerPoint, TXT', 'file']]; if (office.length > 1) it.push(['multi', T('Compare several books', 'Birden çok kitabı karşılaştır'), T('Answers with book and page references', 'Kitap ve sayfa göstererek yanıtlar'), 'files']);
+    const it = [['file', T('A file on this phone', 'Telefondaki bir dosya'), 'PDF, EPUB, Word, Excel, PowerPoint, TXT', 'file']]; it.push(['multi', T('Compare several books', 'Birden çok kitabı karşılaştır'), T('Answers with book and page references', 'Kitap ve sayfa göstererek yanıtlar'), 'files']);
     for (const c of ws) if (office.some((b) => (b.colls || []).includes(c))) it.push(['ws:' + c, T('Ask a workspace', 'Bir çalışma alanına sor') + ': ' + c, '', 'folder']);
     if (all.length) it.push([null]); for (const b of all.slice(0, 30)) it.push(['b:' + b.id, b.title, (b.count || '?') + ' ' + T('pages', 'sayfa'), 'book']);
     const k = await menu(it, T('Add a book or a file', 'Kitap ya da dosya ekle')); if (!k) return;
-    if (k === 'file') $('ef-file').click(); else if (k === 'multi') { if (await L.multidoc.pick(null)) L.hub.askAcross(L.multidoc.chosen); } else if (k.startsWith('ws:')) L.hub.askWorkspace(k.slice(3)); else attachBook(k.slice(2));
+    if (k === 'file') $('ef-file').click(); else if (k === 'multi') several(); else if (k.startsWith('ws:')) L.hub.askWorkspace(k.slice(3)); else attachBook(k.slice(2));
   }
   L._voice = (text) => { if (!el || !text) return; const ta = $('ef-in'); ta.value = (ta.value ? ta.value.trimEnd() + ' ' : '') + text; grow(); ta.focus(); };
   async function onClick(e) {
@@ -202,12 +223,13 @@
     if (x === 'side') side(); else if (x === 'close') { closeMenus(); if (menuDo) { const f = menuDo; menuDo = null; f(-1); } } else if (x === 'pick') { const f = menuDo; menuDo = null; if (f) f(+b.dataset.n); }
     else if (x === 'new') fresh(); else if (x === 'open') open(b.dataset.id); else if (x === 'bookchat') fromBook(b.dataset.id); else if (x === 'cmenu') convMenu(b.dataset.id); else if (x === 'more') convMenu();
     else if (x === 'mode') { const k = await menu(MODES().map(([id, l, s]) => [id, l, s, '', id === st.mode]), T('Answer mode', 'Yanıt modu')); if (k) { st.mode = k; A.store.set('efTabMode', k); bar(); } }
-    else if (x === 'add') addMenu(); else if (x === 'undoc') { st.doc = null; if (c) { delete c.doc; if (c.messages.length) persist(); } att(); }
+    else if (x === 'add') addMenu(); else if (x === 'multi') several(); else if (x === 'undoc') { st.doc = null; if (c) { delete c.doc; if (c.messages.length) persist(); } att(); }
     else if (x === 'mic') { try { window.LumenNative.voiceAsk(L.i18n.code()); } catch (er) { /* none */ } }
     else if (x === 'start') send(b.textContent); else if (x === 'follow') { const f = FOLLOW().find((y) => y[0] === b.dataset.k); if (f) send(f[2], { task: f[0] }); } else if (x === 'down') toEnd();
     else if (x === 'retry') answer(); else if (x === 'again') { if (c && c.messages.length && c.messages[c.messages.length - 1].role !== 'user') { c.messages.pop(); persist(); answer(); } }
     else if (x === 'copy') copy(m.role === 'user' ? m.content : L.efaimd.plain(m.content)); else if (x === 'share') share('EFAI', L.efaimd.plain(m.content)); else if (x === 'flag') { if (L.report && L.report.open) L.report.open(L.efaimd.plain(m.content)); }
-    else if (x === 'edit') { const i = +b.dataset.i, ta = $('ef-in'); ta.value = m.content; c.messages = c.messages.slice(0, i); if (c.messages.length) persist(); else { W.convs.remove(c.id); st.conv = null; } render(); ta.focus(); }
+    else if (x === 'edit') { const i = +b.dataset.i, ta = $('ef-in'); ta.value = m.content; st.edit = i; att(); grow(); ta.focus(); }
+    else if (x === 'unedit') { st.edit = -1; $('ef-in').value = ''; att(); grow(); }
     else if (x === 'say') { const i = b.dataset.i; if (st.speaking === i) { st.speaking = ''; L.tts.stop(); render(); } else { st.speaking = i; const keep = atEnd; render(); if (!keep) $('ef-log').querySelectorAll('.ef-msg')[+i].scrollIntoView({ block: 'nearest' }); try { await L.tts.speak(L.efaimd.plain(m.content), {}); } catch (er) { /* voice missing */ } if (st.speaking === i) { st.speaking = ''; render(); } } }
   }
   const ob = window.__lumenBack; window.__lumenBack = () => { if (st.on && !A.current && document.querySelector('.sheet:not(.hidden)') === null) { if (menuDo) { const f = menuDo; menuDo = null; f(-1); return true; } if (closeMenus()) return true; if (st.conv && st.conv.messages.length) { fresh(); return true; } } return ob ? ob() : false; };

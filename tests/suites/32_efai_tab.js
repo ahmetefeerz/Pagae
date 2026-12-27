@@ -47,7 +47,8 @@ test('Efai tab: stop, answer again and edit change the conversation as expected'
   assert(await p.evaluate(() => Lumen.efaiTab.state.conv.messages.length === 1 && !document.querySelector('.ef-err')), 'stopped quietly'); sv.wait = 0;
   await p.click('[data-x=retry]'); await idle(p); await p.click('[data-x=again]'); await idle(p);
   assert(await p.evaluate(() => Lumen.efaiTab.state.conv.messages.map((m) => m.role).join()) === 'user,assistant', 'replaced, not added');
-  await p.click('[data-x=edit]'); assert(await p.inputValue('#ef-in') === 'Uzun soru' && await p.evaluate(() => !Lumen.efaiTab.state.conv), 'back in the box'); await ctx.close();
+  await p.click('[data-x=edit]'); assert(await p.inputValue('#ef-in') === 'Uzun soru' && await p.evaluate(() => Lumen.efaiTab.state.conv.messages.length === 2), 'back in the box, and nothing is lost before it is sent'); await p.click('#ef-send'); await idle(p);
+  assert(await p.evaluate(() => Lumen.efaiTab.state.conv.messages.map((m) => m.role).join()) === 'user,assistant', 'sending replaces the old answer'); await ctx.close();
 });
 
 test('Efai tab: conversations can be searched, pinned, renamed and deleted', async ({ boot }) => {
@@ -88,9 +89,21 @@ test('Efai tab: requests go through the Android side when it is there, piece by 
   assert(r.x.status === 200 && r.x.text === '{"a":1}' && r.bits.length === 2 && r.off && r.ab === 'AbortError' && r.calls[1][0] === 'cancel', JSON.stringify(r)); await ctx.close();
 });
 
+test('Efai: the black hole comes from the Blender scene the site uses, whole and unchanged', async () => {
+  const fs = require('fs'), path = require('path'), sha = (f) => require('crypto').createHash('sha256').update(fs.readFileSync(f)).digest('hex'), D = path.join(__dirname, '..', '..', 'web', 'assets', 'efai'), s = JSON.parse(fs.readFileSync(path.join(D, 'source.json'), 'utf8'));
+  for (const [f, x] of Object.entries(s.files)) assert(sha(path.join(D, f)) === x.sha256, f + ' is the exported file'); assert(Object.keys(s.files).length === 3 && Object.values(s.files).reduce((a, x) => a + x.bytes, 0) < 200000, 'small');
+  const site = path.join(__dirname, '..', '..', '..', 'efeerzurum-site'); if (fs.existsSync(path.join(site, 'blender', 'gargantua.blend'))) { assert(sha(path.join(site, 'blender', 'gargantua.blend')) === s.source_sha256, 'the scene changed: run tools/efai/export.py'); assert(sha(path.join(site, 'public', 'space', 'plasma.webp')) === s.files['plasma.webp'].sha256, 'the same plasma as the site'); }
+});
+
+test('Efai tab: the hole answers to waiting, to a written answer and to its end; a slow phone gets a lighter one', async ({ boot }) => {
+  const sv = service(); const { ctx, p, errors } = await start(boot, sv); await enter(p); await p.waitForFunction(() => Lumen.efaiTab.hole && Lumen.efaiTab.hole.running); const h = (k) => p.evaluate((n) => Lumen.efaiTab.hole[n], k);
+  assert(await h('wantAct') === 0, 'calm at rest'); sv.wait = 1200; await say(p, 'Merhaba'); await p.waitForFunction(() => Lumen.efaiTab.hole.act > 0.3, null, { timeout: 4000 }); await idle(p); await p.waitForFunction(() => Lumen.efaiTab.hole.pulse > 0.2, null, { timeout: 3000 }); await p.waitForFunction(() => !Lumen.efaiTab.hole.running && Lumen.efaiTab.hole.act === 0, null, { timeout: 4000 });
+  await p.evaluate(() => Lumen.efaiTab.fresh()); await p.evaluate(() => { for (let i = 0; i < 8 && Lumen.efaiTab.hole.q.points; i++) Lumen.efaiTab.hole.onslow(40); }); assert(await p.evaluate(() => Lumen.efaiTab.hole.q.points === 0 && Lumen.efaiTab.hole.running), 'no matter, still turning'); await p.evaluate(() => Lumen.efaiTab.hole.onslow(40)); assert(!await h('running'), 'then a still picture'); assert(!errors.length, errors.join()); await ctx.close();
+});
+
 test('Efai tab: the black hole turns on the welcome screen only, and stands still with reduced motion', async ({ boot }) => {
   const sv = service(); const { ctx, p } = await start(boot, sv); await enter(p); await p.waitForFunction(() => Lumen.efaiTab.hole && Lumen.efaiTab.hole.running);
-  await say(p, 'Merhaba'); await idle(p); assert(!await p.evaluate(() => Lumen.efaiTab.hole.running), 'rests while an answer is read'); await p.evaluate(() => Lumen.efaiTab.fresh()); assert(await p.evaluate(() => Lumen.efaiTab.hole.running), 'turns again');
+  await say(p, 'Merhaba'); await idle(p); await p.waitForFunction(() => !Lumen.efaiTab.hole.running, null, { timeout: 4000 }); await p.evaluate(() => Lumen.efaiTab.fresh()); assert(await p.evaluate(() => Lumen.efaiTab.hole.running), 'turns again');
   await p.evaluate(() => Lumen.hub.setTab('library')); assert(!await p.evaluate(() => Lumen.efaiTab.hole.running), 'stops on another tab'); await p.emulateMedia({ reducedMotion: 'reduce' }); await enter(p); await p.waitForTimeout(200);
   assert(await p.evaluate(() => !Lumen.efaiTab.hole.running && document.getElementById('ef').classList.contains('has-bh')), 'a still picture'); await ctx.close();
 });

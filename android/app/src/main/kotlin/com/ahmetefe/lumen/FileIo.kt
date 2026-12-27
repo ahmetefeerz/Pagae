@@ -62,14 +62,18 @@ class FileIo(private val ctx: Context) {
      * behind in Downloads. "wt" truncates on providers whose plain "w" keeps old bytes.
      */
     fun saveTo(src: File, dst: Uri): Boolean {
-        val want = src.length()
+        val want = src.length(); val had = sizeOf(dst)
         val ok = want > 0 && try {
             val out = try { ctx.contentResolver.openOutputStream(dst, "wt") } catch (_: Exception) { null } ?: ctx.contentResolver.openOutputStream(dst) ?: throw java.io.IOException("no stream")
             java.io.FileInputStream(src).use { i -> out.use { o -> copy(i, o) } } == want
         } catch (_: Exception) { false }
-        if (!ok) try { android.provider.DocumentsContract.deleteDocument(ctx.contentResolver, dst) } catch (_: Exception) { }
+        if (!ok && had <= 0) try { android.provider.DocumentsContract.deleteDocument(ctx.contentResolver, dst) } catch (_: Exception) { }
         return ok
     }
+    /** bytes in a chosen document, or 0 when unknown */
+    private fun sizeOf(u: Uri): Long = try { ctx.contentResolver.openFileDescriptor(u, "r")?.use { it.statSize } ?: 0 } catch (_: Exception) { 0 }
+    /** the empty document "Save as" made goes when nothing could be written; one the user already had stays */
+    fun dropIfEmpty(dst: Uri) { if (sizeOf(dst) == 0L) try { android.provider.DocumentsContract.deleteDocument(ctx.contentResolver, dst) } catch (_: Exception) { } }
 
     /**
      * Saves a copy straight into the phone's Downloads folder (Download/Pagae), without a dialog: Android 10 and newer, through

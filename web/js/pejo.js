@@ -286,7 +286,7 @@ ${rs ? `<p class="pj-dim">${esc(T('If {0} is registered, a code is on its way.',
   // its places outside the tab appear once the community is open
   const $ = (id) => document.getElementById(id);
   function doors() {
-    const o = Ac.open.on; for (const b of document.querySelectorAll('.bnav [data-t=social]')) { b.classList.toggle('hidden', !o); b.querySelector('span').textContent = L.SOCIAL; } for (const b of document.querySelectorAll('.bnav [data-t=profile]')) b.classList.toggle('hidden', o);
+    const o = Ac.open.on; for (const b of document.querySelectorAll('.bnav [data-t=social]')) { b.classList.toggle('hidden', !o); b.querySelector('span').textContent = L.SOCIAL; } document.querySelector('.bnav').classList.toggle('seven', o);   // the profile keeps its place; seven tabs sit a little closer
     $('qc-post').classList.toggle('hidden', !o); $('qc-post').textContent = T('Share on {0}', '{0}’da paylaş').replace('{0}', L.SOCIAL); const q = document.querySelector('[data-q=post]'); q.classList.toggle('hidden', !o); q.querySelector('span').textContent = L.SOCIAL;
     $('pf-account').classList.toggle('hidden', !o); $('pf-account').querySelector('span').textContent = Ac.me ? lr(Ac.me.h) : T('{0}: sign in or create an account', '{0}: giriş yap ya da hesap oluştur').replace('{0}', L.SOCIAL); badge();
   }

@@ -97,7 +97,8 @@ class Tone(val bg: IntArray, val fg: IntArray, val inv: Boolean) {
 
 /**
  * Picks the drawing resolution: a ceiling from the graphics preset, then steps down while the phone keeps missing frames
- * (judged against its own screen rate), exactly like the web reader's adaptive resolution. Pure Kotlin.
+ * (judged against its own screen rate). A phone that has kept the pace for a while (it was hot, or busy) gets one step back; if
+ * that step turns out too much again, the next try waits four times as long. Pure Kotlin.
  */
 class RenderScale(quality: String, private val fullW: Int, private val fullH: Int, startStep: Int = 0) {
     private val megapixels = when (quality) { "low" -> 2.6; "normal" -> 4.6; "ultra" -> 9.5; else -> 7.0 }
@@ -106,6 +107,7 @@ class RenderScale(quality: String, private val fullW: Int, private val fullH: In
     val scale get() = base * STEPS[step]
     val width get() = max(64, (fullW * scale).toInt()); val height get() = max(64, (fullH * scale).toInt())
     private var n = 0; private var late = 0; private var calm = 0
+    private var patience = PATIENCE; private var tried = false
 
     /** one frame interval while something moved; [budgetMs] is the screen's frame time. Returns true when the resolution should change now. */
     fun frame(ms: Double, budgetMs: Double): Boolean {
@@ -113,10 +115,11 @@ class RenderScale(quality: String, private val fullW: Int, private val fullH: In
         n++; if (ms > budgetMs * 1.35) late++
         if (n < WINDOW) return false
         val bad = late > WINDOW * 0.20; n = 0; late = 0
-        if (bad) { calm = 0; if (step < STEPS.size - 1) { step++; return true } } else calm++
+        if (bad) { if (tried && calm < 4) patience = min(patience * 4, 4096); tried = false; calm = 0; if (step < STEPS.size - 1) { step++; return true } }
+        else if (++calm >= patience && step > 0) { calm = 0; tried = true; step--; return true }
         return false
     }
-    companion object { val STEPS = doubleArrayOf(1.0, 0.9, 0.82, 0.74, 0.66, 0.6); const val WINDOW = 60 }
+    companion object { val STEPS = doubleArrayOf(1.0, 0.9, 0.82, 0.74, 0.66, 0.6); const val WINDOW = 60; const val PATIENCE = 16 }
 }
 
 /** Zoom and pan of the book view, in the reader's terms: [zoom] 1..5, [pan] in screen units of -1..1. Pure Kotlin. */

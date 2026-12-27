@@ -181,7 +181,7 @@ object LightBook {
                     a.resources.openRawResourceFd(com.ahmetefe.lumen.R.raw.reward).use { fd -> mp.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) }
                     mp.setSurface(android.view.Surface(st)); mp.setVolume(0f, 0f)
                     mp.setOnPreparedListener { p -> fit(tv, p.videoWidth, p.videoHeight); p.start(); host.animate().alpha(1f).setDuration(160)
-                        for ((i, at) in floatArrayOf(scene.coverSound, scene.pageSound, scene.chimeSound).withIndex()) main.postDelayed({ if (!leaving) snd?.play(i) }, (at * 1000).toLong())
+                        for ((i, at) in floatArrayOf(scene.coverSound, scene.pageSound, scene.chimeSound).withIndex()) main.postDelayed({ if (!leaving && a.window.decorView.windowVisibility == android.view.View.VISIBLE) snd?.play(i) }, (at * 1000).toLong())
                         texts.scaleX = 0.86f; texts.scaleY = 0.86f
                         texts.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay((scene.textAt * 1000).toLong()).setDuration(360).setInterpolator(android.view.animation.DecelerateInterpolator(1.6f))
                         main.postDelayed({ host.performHapticFeedback(if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.KEYBOARD_TAP) }, (scene.chimeSound * 1000).toLong()) }

@@ -149,7 +149,7 @@ void main() {
     return out;
   }
   /** photo: an album's cover photo (ImageBitmap/canvas) - set into the front board in a gold frame instead of the logo */
-  async function artwork(title, id, aspect, photo) {
+  async function artwork(title, id, aspect, photo, label) {
     const H = 1280, W = Math.max(480, Math.round(H * aspect)), img = await logo(), pal = LEATHERS[hash(String(id || title)) % LEATHERS.length];
     const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
     const grainC = mk(); { // leather grain: soft noise at two scales + pores
@@ -176,7 +176,7 @@ void main() {
         try { f.direction = RTL.test(title) ? 'rtl' : 'ltr'; } catch (e) { /* older WebView */ }
         let y = H * 0.71 - (fit.lines.length - 1) * fit.lineH / 2; for (const ln of fit.lines) { f.fillText(ln, cx, y); y += fit.lineH; }
         try { f.direction = 'ltr'; } catch (e) { /* ignore */ }
-        f.fillRect(cx - W * 0.05, H * 0.86, W * 0.1, H * 0.0022); f.font = `italic ${Math.round(H * 0.022)}px ${serif}`; f.fillText(T('Photo album', 'Fotoğraf albümü'), cx, H * 0.9);
+        if (label) { f.fillRect(cx - W * 0.05, H * 0.86, W * 0.1, H * 0.0022); f.font = `italic ${Math.round(H * 0.022)}px ${serif}`; f.fillText(label, cx, H * 0.9); }
       } else if (!back) {
         if (img) f.drawImage(img, lay.logo.x, lay.logo.y, lay.logo.w, lay.logo.h);
         f.font = `600 ${Math.round(H * 0.03)}px ${serif}`; try { f.letterSpacing = Math.round(H * 0.014) + 'px'; } catch (e) { /* older WebView */ } f.fillText('PAGAE', cx + H * 0.007, H * 0.32);
@@ -323,7 +323,7 @@ void main() {
   };
 
   // ---------------------------------------------------------------- reader additions
-  const oOpen = RP.open, oFrame = RP.frame, oLayout = RP.layout, oGo = RP.go, oDown = RP._down, oUp = RP._up, oReset = RP._reset;
+  const oOpen = RP.open, oFrame = RP.frame, oLayout = RP.layout, oGo = RP._go, oDown = RP._down, oUp = RP._up, oReset = RP._reset;
   const RIBBON = [0.66, 0.12, 0.16];   // crimson silk: reads well on every leather
   const reflOk = () => !(L.gfx && L.gfx.feature && !L.gfx.feature('reflection'));
   const closed = (r) => !!(r.cv && r.cv.t < 0.999);
@@ -334,9 +334,9 @@ void main() {
     try { await oOpen.call(this, source, startPage); } catch (e) { this.canvas.style.opacity = ''; throw e; } this.cv = null;
     tiltListen(true);
     if (!cfg.on) return; const rec = L.app && L.app.current, ep = this.epoch;
-    let art = null; try { let ph = null; if (source && source.coverPhoto) ph = await source.coverPhoto(720).catch(() => null); if (ep !== this.epoch) return; if (rec && rec.coverMode === 'design' && L.studio) art = await L.studio.art3d(rec, this.aspect * 1.03).catch(() => null); if (ep !== this.epoch) return; if (!art) art = await artwork(rec ? rec.title : '', rec ? rec.id : '', this.aspect * 1.03, ph); if (ph && ph.close) ph.close(); } catch (e) { console.warn('cover art', e); } if (ep !== this.epoch) return; if (!art) { this.canvas.style.opacity = ''; return; }
+    let art = null; try { let ph = null; if (source && source.coverPhoto) ph = await source.coverPhoto(720).catch(() => null); if (ep !== this.epoch) return; if (rec && rec.coverMode === 'design' && L.studio) art = await L.studio.art3d(rec, this.aspect * 1.03).catch(() => null); if (ep !== this.epoch) return; if (!art) art = await artwork(rec ? rec.title : '', rec ? rec.id : '', this.aspect * 1.03, ph, source.type === 'album' ? T('Photo album', 'Fotoğraf albümü') : source.comic ? T('Comic', 'Çizgi roman') : ''); if (ph && ph.close) ph.close(); } catch (e) { console.warn('cover art', e); } if (ep !== this.epoch) return; if (!art) { this.canvas.style.opacity = ''; return; }
     this.cvArt = art;
-    if (startPage === 0 && !reduced()) { this.cv = { side: 'front', t: 0, target: 0, sweep: -1.2 }; this._cvPose(); this._cvRun(); setTimeout(() => { if (ep === this.epoch && this.cv && this.cv.t === 0) this.openCover(true); }, 1500); }
+    if (startPage === 0 && !reduced()) { this.cv = { side: this._cvSide('front'), t: 0, target: 0, sweep: -1.2 }; this._cvPose(); this._cvRun(); setTimeout(() => { if (ep === this.epoch && this.cv && this.cv.t === 0) this.openCover(true); }, 1500); }
     this.frame(); this.canvas.style.opacity = ''; this.requestFrame();
   };
   RP._cvPose = function () { if (this.mode === 'focus' && this.cv && this.cv.t < 1) { const f = this.cv.side === 'front' ? 1 : 0; const k = ease(this.cv.t); this.focusPos = this.focusTarget = f + (this.focus - f) * k; } };
@@ -353,30 +353,32 @@ void main() {
   };
   /** fade the canvas out, change state, fade back in (used when the cover cannot swing because pages lie on both sides) */
   RP._cvFade = function (fn) { const c = this.canvas; c.style.transition = 'opacity .2s'; c.style.opacity = '0'; setTimeout(() => { fn(); this.frame(); c.style.opacity = '1'; setTimeout(() => { c.style.transition = ''; c.style.opacity = ''; }, 240); }, 210); };
+  /** 'front' / 'back' cover <-> the side of the open book it lies on; a book read from right to left has its front cover at the other side */
+  RP._cvSide = function (s) { return this.flip ? (s === 'front' ? 'back' : 'front') : s; };
   RP.closeCover = function (side) {
     if (!this.src || !this.cvArt || this.curl.busy) return false; if (this.cv && this.cv.target === 0) return true;
-    side = side || 'front'; this.clearSel && this.clearSel(); if (this.zoom > 1.02) this.resetZoom(true);
+    side = this._cvSide(side || 'front'); this.clearSel && this.clearSel(); if (this.zoom > 1.02) this.resetZoom(true);
     const swing = !reduced() && (side === 'front' ? this.cur === 0 : !this.canNext);
     if (swing) { this.cv = { side, t: 1, target: 0, sweep: -1.2 }; this.cv.t = 0.999; this._cvRun(); }
     else this._cvFade(() => { this.cv = { side, t: 0, target: 0, sweep: -1.2 }; this._cvPose(); this._cvRun(); });
-    this.ev.turnStart && this.ev.turnStart({ forward: side === 'back', dur: 0.8, speed: 0.55, light: false }); this.ev.cover && this.ev.cover(true, side); return true;
+    this.ev.cover && this.ev.cover(true, this._cvSide(side)); return true;
   };
   /** [auto]: the cover swinging open by itself right after a book is opened makes no sound; a reader's own swipe or tap does */
   RP.openCover = function (auto) {
     const cv = this.cv; if (!cv || cv.target === 1) return false;
     const swing = !reduced() && (cv.side === 'front' ? this.cur === 0 : !this.canNext);
     if (swing) { cv.target = 1; this._cvRun(); } else this._cvFade(() => { this.cv = null; this.focusPos = this.focusTarget = this.focus; this._emit(); });
-    if (!auto) this.ev.turnStart && this.ev.turnStart({ forward: cv.side === 'front', dur: 0.8, speed: 0.55, light: false }); this.ev.cover && this.ev.cover(false, cv.side); return true;
+    this.ev.cover && this.ev.cover(false, this._cvSide(cv.side)); return true;
   };
   RP.layout = function () {
     const lay = oLayout.call(this), cv = this.cv;
-    if (cv && cv.t < 1 && this.mode === 'spread') { const sh = (1 - ease(cv.t)) * lay.pw / 2 * (cv.side === 'front' ? -1 : 1); lay.rects = lay.rects.map((r) => [r[0] + sh, r[1], r[2], r[3]]); }
+    if (cv && cv.t < 1 && this.mode === 'spread') { const sh = (1 - ease(cv.t)) * lay.pw / 2 * (cv.side === 'front' ? -1 : 1); lay.rects = lay.rects.map((r) => [r[0] + sh, r[1], r[2], r[3], r[4]]); }
     else if (cv && cv.t < 1) {
       // the closed book is the page plus its boards, block edge and the lift towards the camera: on a narrow screen a page that
       // fills the width would push that past the edge, so the closed book sits a little smaller and grows to full size as it opens
       const W = this.engine.vw, H = this.engine.vh, s = CLOSED_FIT + (1 - CLOSED_FIT) * ease(cv.t), pw = lay.pw * s, ph = lay.ph * s;
       const xL = (W - pw) / 2 - this.focusPos * pw, y = H / 2 - ph / 2;
-      Object.assign(lay, { pw, ph, y, rects: [[xL, y, pw, ph], [xL + pw, y, pw, ph]] });
+      Object.assign(lay, { pw, ph, y, rects: [[xL, y, pw, ph, 1], [xL + pw, y, pw, ph, 0]] });
     }
     return lay;
   };
@@ -402,14 +404,14 @@ void main() {
       tBlock, tCov, mBlock: mix(h * 0.014, h * 0.03 + 0.5 * tBlock), mCov: mix(h * 0.014, h * 0.03 + 0.5 * tCov), mTop: mix(h * 0.01, h * 0.012), mBot: mix(h * 0.014, h * 0.020 + 0.26 * tMax),
       zb: -h * 0.012 - 0.9 * tMax, off: h * (0.014 + 0.012 * (1 - Math.abs(2 * read - 1))),
       leather: lc.map((v, i) => v * 0.9 + (cl[i] - v * 0.9) * k), inner: lc.map((v, i) => v * 1.25 + (cl[i] - v * 1.25) * k),
-      art: this.cvArt, sweep: cv.sweep, blockPage: page(bs, k), coverPage: page(1 - bs, k) });
+      art: this.flip ? Object.assign({}, this.cvArt, { front: this.cvArt.back, back: this.cvArt.front }) : this.cvArt, sweep: cv.sweep, blockPage: page(bs, k), coverPage: page(1 - bs, k) });
     e.drawTrim(lay.rects[1][0], y, h, RIBBON, Math.min(1, Math.max(0, (k - 0.55) * 2.6)));
     if (cfg.reflect && reflOk()) { const land = Math.min(1, Math.max(0, (k - 0.75) * 4)); e.drawReflection(lay.rects, [0, 1].map((s2) => texOf(this.pageAt(s2))), lay.ph * 0.05 + 0.6 * tMax, [0, 1].map((s2) => (s2 === bs ? 1 : land * land))); }
   };
-  RP.go = function (forward) {
+  RP._go = function (forward) {
     if (closed(this)) { const cv = this.cv; if (cv.target === 0 && cv.t <= 0.001 && ((cv.side === 'front') === !!forward)) this.openCover(); return true; }
     const ok = oGo.call(this, forward);
-    if (!ok && cfg.on && this.cvArt && this.src && !this.curl.busy) { if (!forward && !this.canPrev) return this.closeCover('front'); if (forward && !this.canNext) return this.closeCover('back'); }
+    if (!ok && cfg.on && this.cvArt && this.src && !this.curl.busy) { if (!forward && !this.canPrev) return this.closeCover(this._cvSide('front')); if (forward && !this.canNext) return this.closeCover(this._cvSide('back')); }
     return ok;
   };
   RP._down = function (e) { if (closed(this)) { this._cvDown = e.pointerId; return; } return oDown.call(this, e); };

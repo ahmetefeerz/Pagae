@@ -49,7 +49,10 @@ class BookView(ctx: Context, pageCount: Int, pageAspect: Double, source: PageSou
     // ---- what the renderer reports (GL thread) -> the screen (main thread) ----------------------------------------------
     override fun pageChanged(page: Int) { post { listener.pageChanged(page) } }
     override fun toggleChrome() { post { listener.toggleChrome() } }
-    override fun turnSound(forward: Boolean, dur: Double, speed: Double, light: Boolean) { PageSound.play(look.sound, look.soundStyle, look.soundVolume, dur, forward, light, speed) }
+    override fun turnSound(forward: Boolean, dur: Double, speed: Double) { if (onScreen) PageSound.play(look.sound, look.soundStyle, look.soundVolume, dur, forward, false, speed) }
+    @Volatile private var onScreen = true
+    override fun onPause() { onScreen = false; PageSound.stop(); super.onPause() }
+    override fun onResume() { super.onResume(); onScreen = true; if (look.sound && look.soundVolume > 0) PageSound.warm() }
     override fun zoomChanged(zoom: Double) { post { listener.zoomChanged(zoom) } }
     override fun resize(width: Int, height: Int, step: Int) { post { prefs.edit().putInt(fitKey, step).apply(); apply(width, height, step); listener.resize(width, height, step) } }
 

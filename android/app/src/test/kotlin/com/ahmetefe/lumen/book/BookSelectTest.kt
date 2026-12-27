@@ -40,4 +40,15 @@ class BookSelectTest {
         val off = map.toScreen(6, -0.3, 0.5)!!; assertNull("left of the book: no page", map.hit(off[0], off[1]))
         assertNull(map.toScreen(9, 0.5, 0.5))
     }
+
+    @Test fun a_page_that_rises_from_the_binding_is_found_where_it_is_seen() {
+        val cam = BookCamera(); cam.update(1080.0, 1600.0, doubleArrayOf(40.0, 100.0, 1000.0, 1400.0))
+        val l = doubleArrayOf(40.0, 100.0, 500.0, 700.0, 1.0); val r = doubleArrayOf(540.0, 100.0, 500.0, 700.0, 0.0)
+        val flat = PageMap(cam, listOf(6 to l, 7 to r)); val map = PageMap(cam, listOf(6 to l, 7 to r), 0.062)
+        for ((pg, u, v) in listOf(Triple(6, 0.25, 0.4), Triple(7, 0.8, 0.5), Triple(7, 0.3, 0.12), Triple(6, 0.7, 0.9))) {
+            val s = map.toScreen(pg, u, v)!!; val h = map.hit(s[0], s[1])!!
+            assertEquals(pg, h.first); assertEquals(u, h.second, 0.002); assertEquals(v, h.third, 0.002)
+        }
+        val up = flat.toScreen(7, 0.3, 0.5)!![1] - map.toScreen(7, 0.3, 0.5)!![1]; assertTrue("the crest is seen higher than a flat page ($up px)", up > 3)
+    }
 }

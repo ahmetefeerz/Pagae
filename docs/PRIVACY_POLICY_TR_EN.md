@@ -18,7 +18,7 @@ Son güncelleme / Last updated: 2026-12-24
 
 **Çocuklar.** Pagae çocuklara yönelik değildir. Hesap açmak için en az 13 yaşında olmak gerekir.
 
-**İletişim:** [İLETİŞİM E-POSTASI BURAYA]
+**İletişim:** Google Play'deki mağaza sayfasında "Uygulama desteği" bölümündeki adres ya da uygulamadaki "Sorun bildir"
 
 ## English
 **Your books stay on your device.** PDFs, notes, highlights, OCR text and study cards are stored only in the app's local storage. Reading needs no account, and there are no analytics or tracking SDKs.
@@ -37,4 +37,4 @@ Son güncelleme / Last updated: 2026-12-24
 
 **Children.** Pagae is not directed to children. You must be at least 13 to open an account.
 
-**Contact:** [CONTACT EMAIL HERE]
+**Contact:** the address under "App support" on the Google Play listing, or "Report a problem" in the app

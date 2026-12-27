@@ -101,8 +101,14 @@
   L.nativeBookBack = (page, ops) => {
     let n = 0; try { if (ops) n = applyBookMarks(typeof ops === 'string' ? JSON.parse(ops) : ops); } catch (e) { n = 0; }
     try { if (A.current && page >= 0 && A.jumpTo) A.jumpTo(page, false); } catch (e) { /* ignore */ }
+    try { if (A.current && has('nativeBookPending')) N().nativeBookPending(String(A.current.id), true); } catch (e) { /* taken again next time: the same marks are added once */ }
     return n;
   };
+  /** the app was ended while this book was open in the native book: the page and the marks it had left are taken over */
+  function takePending(rec) {
+    if (!rec || !has('nativeBookPending')) return; let o = null; try { o = JSON.parse(N().nativeBookPending(String(rec.id), false) || 'null'); } catch (e) { o = null; }
+    if (o && Number.isInteger(o.page) && o.page >= 0) L.nativeBookBack(Math.min(o.page, Math.max(0, (rec.count || 1) - 1)), Array.isArray(o.ops) ? o.ops : null);
+  }
   // ---- open PDFs in the native book by default -----------------------------------------------------
   const AUTO = 'pagae.nbookAuto';
   const autoOn = () => { try { return localStorage.getItem(AUTO) === '1'; } catch (e) { return false; } };
@@ -349,7 +355,7 @@
   /** the tools closed: a temporary copy of the book is let go */
   L.nativeToolsBack = () => { const t = temps; temps = []; for (const d of t) { try { P().close(d); } catch (e) { /* gone */ } } };
   /** a new book made by the native tools: added to the library ([open] opens it) */
-  window.__lumenAdd = async (path, name, open) => { try { if (L.kv) await L.kv.ready; const blob = await (await fetch(path)).blob(); await A.importBlob(blob, name || 'book', { open: !!open }); } catch (e) { A.toast(L.i18n.t('Could not open the shared file.', 'Paylaşılan dosya açılamadı.')); } };
+  window.__lumenAdd = async (path, name, open) => { try { if (L.kv) await L.kv.ready; const blob = await (await fetch(path)).blob(); await A.importBlob(blob, name || 'book', { open: !!open, copy: true }); /* made by Pagae's own tools: always a book of its own */ } catch (e) { A.toast(L.i18n.t('Could not open the shared file.', 'Paylaşılan dosya açılamadı.')); } };
 
   // ---- native PDF viewer --------------------------------------------------------------------------
   async function openViewer() {
@@ -461,7 +467,7 @@
   /** the Office book [rec] (its file [blob]) as Pagae pages: a PDF made on the phone once and kept in its cache; null when this phone cannot */
   function officePages(rec, blob) {
     if (!has('officePagesStart') || !has('officePagesUrl') || !has('officeBegin') || !rec || !blob) return Promise.resolve(null);
-    const key = ('b' + String(rec.id)).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 56) + '-' + blob.size + '-' + (rec.rev || 0);
+    const key = ('b' + String(rec.id)).replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 56) + '-' + blob.size + '-' + (rec.rev || 0) + (rec.type === 'xlsx' && rec.fit ? '-fit' : '');
     if (pageJobs.has(key)) return pageJobs.get(key);
     const job = (async () => {
       let url = ''; try { url = N().officePagesUrl(key) || ''; } catch (e) { url = ''; }
@@ -500,6 +506,7 @@
         const blob = await (await fetch('/incoming/' + o.path)).blob();
         if (o.copy) { const nid = await A.importBlob(blob, String(o.name || o.path).replace(/[\\/]/g, '_'), { open: false }); if (!nid) return 0; if (A.toast) A.toast(t('A copy was saved in your library.')); return 1; }
         const ok = await A.replaceBlob(o.id, blob); if (!ok) { if (A.toast) A.toast(t('Could not save the file.')); return 0; }
+        try { if (has('officeSaved')) N().officeSaved(o.id, o.path); } catch (e) { /* the draft stays: harmless */ }
         if (!op && A.toast) A.toast(t('Saved in your library.'));
       } else if (!op) return 0;
       if (op) { const rec = await A.db.get(o.id); if (!rec) return 0; await A.openBook(rec, { mode: op }); }
@@ -572,7 +579,7 @@
     const ab = $('s-nbook-auto'); if (ab && has('nativeBook')) { ab.classList.remove('hidden'); setAuto(autoOn()); ab.onclick = () => setAuto(!autoOn()); }
     if (l && has('nativeLibrary') && has('libBegin')) { l.classList.remove('hidden'); l.onclick = () => { openLibrary(); }; }
   }
-  if (A.hooks && !A.hooks.__nbook) { const po = A.hooks.opened; A.hooks.opened = (...a) => { if (po) po(...a); const nv = $('o-nview'); if (nv) nv.classList.toggle('hidden', !(has('nativeViewer') && a[0] && a[0].type === 'pdf')); try { autoOpen(...a); } catch (e) { /* the web book stays */ } }; A.hooks.__nbook = true; }
+  if (A.hooks && !A.hooks.__nbook) { const po = A.hooks.opened; A.hooks.opened = (...a) => { if (po) po(...a); takePending(a[1]); const nv = $('o-nview'); if (nv) nv.classList.toggle('hidden', !(has('nativeViewer') && a[0] && a[0].type === 'pdf')); try { autoOpen(...a); } catch (e) { /* the web book stays */ } }; A.hooks.__nbook = true; }
   L.nativeShell = { officePages, officeEdit, canEditOffice: () => has('officeEdit') && has('officeBegin'), officeStudio, canStudio: () => has('officeStudio') && has('officeBegin'), openCompare, openMap, cleanMapEdits, copyDoc, applyViewerOps, openViewer, openOffice, openReading, applyReading, openScan, ocrNative, toolsDoc, toolMarks, openTools, roomPicture, deskPicture, applyBookMarks, autoOpen, setAuto, efaiPages, efaiData, applyEfai, openEfai, notesData, applyNotes, openNotes, decks, applyStudy, openStudy, chosenPreset, settings, applySettings, openSettings, applyOps, openBook, look, marks, openLibrary, snapshot, sync, wire };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire); else wire();
 })();

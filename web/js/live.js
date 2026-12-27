@@ -39,12 +39,20 @@
     size() { /* the frames have their own size */ }
     close() { this.pause(); this.gone = true; if (this.dec) { try { this.dec.close(); } catch (e) { /* closed */ } } if (this.url) URL.revokeObjectURL(this.url); this.el.width = this.el.height = 1; }
   }
-  /** the black hole of the Efai tab, seen from another place; [view] as "r=0.2 incl=8 warm=1" */
+  /** Efai's black hole in its light form, seen from another place; [view] as "r=0.2 incl=8 warm=1". A phone that cannot keep the
+   *  pace gets half of it, then the still picture of the page: turning pages comes first. */
   class Hole {
     constructor(view) { this.el = document.createElement('canvas'); this.view = {}; for (const p of String(view || '').split(/\s+/)) { const [k, v] = p.split('='); if (k && isFinite(+v)) this.view[k] = +v; } this.shown = 0; }
     size(w, h) { const k = Math.min(Math.min(devicePixelRatio || 1, 2), (weak() ? 420 : 760) / w); this.w = Math.round(w * k); this.h = Math.round(h * k); if (this.bh && this.el.width !== this.w) { this.el.width = this.w; this.el.height = this.h; this.bh.resize(); this.bh.draw(); } }
-    async play() { if (this.gone) return; if (!this.bh) { this.el.width = this.w; this.el.height = this.h; this.bh = new L.BlackHole(this.el, this.view); this.bh.fps = weak() ? 20 : 30; this.bh.resize(true); const d = this.bh.draw.bind(this.bh); this.bh.draw = () => { d(); if (this.out) this.out(this.el); }; this.bh.draw(); } this.shown++; this.bh.start(); }
-    pause() { if (this.bh) this.bh.stop(); }
+    async play() {
+      if (this.gone || this.tired) return;
+      if (!this.bh) {
+        this.el.width = this.w; this.el.height = this.h; const b = this.bh = new L.BlackHole(this.el, this.view, 'light'), d = b.draw.bind(b); b.fps = weak() ? 15 : 24; b.draw = () => { d(); if (this.out && b.maps) this.out(this.el); };
+        b.onslow = () => { if (b.fps > 12) b.fps = 12; else { this.tired = true; b.stop(); } };
+      }
+      this.want = true; if (!(await this.bh.ready)) { this.tired = true; throw new Error('no baked files'); } if (this.gone || !this.want) return; this.shown++; this.bh.start();
+    }
+    pause() { this.want = false; if (this.bh) this.bh.stop(); }
     close() { this.gone = true; if (this.bh) this.bh.destroy(); }
   }
 
@@ -100,7 +108,7 @@
     const lay = r.layout(), cam = r.engine.camera, d = r.dpr, pages = [0, 1].filter((s) => r.mode !== 'focus' || s === r.focus).map((s) => r.pageAt(s)).filter((i) => i >= 0), W = r.engine.vw / d, H = r.engine.vh / d, P = patcher(r), read = r.readNow(); let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9; list = [];
     layer.classList.toggle('bent', !!P);
     show(pages, () => layer, (o) => {
-      const b = lay.rects[o.page - r.cur]; if (!b) return false; const [x, y, w, h] = o.it.r, at = (u, v) => cam.project(b[0] + u * b[2], b[1] + v * b[3]).map((z) => z / d), q = [at(x, y), at(x + w, y), at(x + w, y + h), at(x, y + h)];
+      const b = lay.rects[o.page - (r.shown === undefined ? r.cur : r.shown)]; if (!b) return false; const [x, y, w, h] = o.it.r, at = (u, v) => cam.project(b[0] + u * b[2], b[1] + v * b[3]).map((z) => z / d), q = [at(x, y), at(x + w, y), at(x + w, y + h), at(x, y + h)];
       const cw = Math.max(2, Math.round(q[1][0] - q[0][0])), ch = Math.max(2, Math.round(q[3][1] - q[0][1])), xs = q.map((p) => p[0]), ys = q.map((p) => p[1]);
       const st = o.el.style; st.width = cw + 'px'; st.height = ch + 'px'; st.transform = matrix(cw, ch, q); if (o.player) o.player.size(cw, ch); const seen = Math.max(...xs) > 0 && Math.min(...xs) < W && Math.max(...ys) > 0 && Math.min(...ys) < H, slot = o.page - r.cur;
       if (P && o.player && seen && !list.some((l) => l.key === o)) {

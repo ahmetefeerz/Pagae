@@ -24,6 +24,8 @@
       if (pw === null || pw === undefined) { cancelled = true; try { task.destroy(); } catch (e) { /* ignore */ } return; } update(pw);
     };
     let doc; try { doc = await task.promise; if (locked && tried) pwCache.set(blob, tried); } catch (e) { if (cancelled) { const err = new Error('This PDF is password protected.'); err.cancelled = true; throw err; } throw e; }
+    /** makes sure the book's own fonts of this page are loaded: drawing the page does it, but the native engine may have drawn it instead */
+    const pageFonts = async (page, tc) => { const have = new Set([...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/["']/g, ''))); if (tc.items.some((it) => it.str && it.fontName && !have.has(it.fontName))) await page.getOperatorList().catch(() => {}); };
     const wordCache = new Map(), first = await doc.getPage(1), v = first.getViewport({ scale: 1 });
     // native page pictures (Kotlin PdfEngine): attached in the background; until it is ready, and whenever it cannot draw a page, pdf.js draws
     const nat = { h: null, closed: false }; if (L.nativePdf && L.nativePdf.enabled() && !locked) new Promise((r) => setTimeout(r, 900)).then(() => (nat.closed ? null : L.nativePdf.attach(blob))).then((h) => { if (h && h.pages === doc.numPages && !nat.closed) nat.h = h; else if (h) L.nativePdf.close(h); });
@@ -47,7 +49,7 @@
       /** word boxes of page i in page fractions: [{t, x, y, w, h, ln}] in reading order (used to select text in the 3D book) */
       async words(i) {
         if (!wordCache.has(i)) wordCache.set(i, (async () => {
-          const page = await doc.getPage(i + 1), vp = page.getViewport({ scale: 1 }), tc = await page.getTextContent(), out = []; let ln = -1, lastY = null, lastH = 1;
+          const page = await doc.getPage(i + 1), vp = page.getViewport({ scale: 1 }), tc = await page.getTextContent(), out = [], g = document.createElement('canvas').getContext('2d'); await pageFonts(page, tc); let ln = -1, lastY = null, lastH = 1;
           for (const it of tc.items) {
             if (!it.str || !it.str.trim()) continue; const m = it.transform, v = vp.transform;
             const a = v[0] * m[0] + v[2] * m[1], b = v[1] * m[0] + v[3] * m[1], c = v[0] * m[2] + v[2] * m[3], d = v[1] * m[2] + v[3] * m[3];
@@ -55,9 +57,12 @@
             if (Math.abs(b) > Math.abs(a) * 0.2) continue; // rotated text is skipped
             const h = Math.hypot(c, d), wTot = (it.width || it.str.length * h * 0.5) * (vp.scale || 1), n = it.str.length;
             if (lastY === null || Math.abs(f - lastY) > Math.max(lastH, h) * 0.5) ln++; lastY = f; lastH = h;
-            const re = /\S+/g; let mt;
+            // where a word begins inside its line: by the widths of the letters before it (3.1). Counting letters put the edge of a
+            // highlight inside a word whenever narrow and wide letters were mixed. pdf.js registers the book's own font under it.fontName.
+            const fam = (tc.styles && tc.styles[it.fontName] && tc.styles[it.fontName].fontFamily) || 'serif'; g.font = `100px "${it.fontName}", ${fam}`; const full = g.measureText(it.str).width;
+            const at = (k) => (full > 0 ? g.measureText(it.str.slice(0, k)).width / full : k / n), re = /\S+/g; let mt;
             while ((mt = re.exec(it.str))) {
-              const x0 = e + wTot * (mt.index / n), x1 = e + wTot * ((mt.index + mt[0].length) / n);
+              const x0 = e + wTot * at(mt.index), x1 = e + wTot * at(mt.index + mt[0].length);
               out.push({ t: mt[0], x: x0 / vp.width, y: (f - h * 0.84) / vp.height, w: (x1 - x0) / vp.width, h: (h * 1.06) / vp.height, ln });
             }
           }
@@ -86,7 +91,7 @@
     let rtl = false; try { rtl = /<Manga>\s*YesAndRightToLeft/i.test(await zip.text('ComicInfo.xml')); } catch (e) { /* no comic info */ }
     const broken = [];
     return {
-      type: 'cbz', comic: true, count: names.length, aspect, rtl, broken, recovered: zip.recovered,
+      type: 'cbz', comic: true, count: names.length, aspect, rtl, broken, recovered: zip.recovered, cut: zip.recovered,
       async plate(i) { const s = await size(i); return s ? { size: s, blob: () => zip.blob(names[i]), bitmap: (maxW) => decode(names[i], s[0] > maxW ? maxW : 0) } : null; },
       async render(i, targetH) {
         const s = await size(i), c = document.createElement('canvas'); c.height = Math.max(1, Math.round(targetH)); c.width = Math.max(1, Math.round(c.height * aspect));
@@ -108,7 +113,7 @@
     if (isPdf || sig.startsWith('%PDF')) return openPdf(blob);
     if (head[0] === 0x50 && head[1] === 0x4b) { const zip = await L.zipfs.open(blob); if (L.epub) { const ep = await L.epub.detect(blob, zip); if (ep) return ep; } if (L.nb) { const nb = await L.nb.detect(blob); if (nb) return nb; } if (L.album) { const a = await L.album.detect(blob); if (a) return a; } if (L.officeFormats && zip.has('[Content_Types].xml')) { const o = await L.officeFormats.detect(blob, name); if (o) return o; } return openCbz(blob, zip); }
     if (sig.startsWith('Rar!') || sig.startsWith('7z\xbc\xaf')) throw new Error(T('RAR and 7z comics (CBR, CB7) cannot be opened. Convert the file to CBZ or EPUB and add it again.', 'RAR ve 7z çizgi romanlar (CBR, CB7) açılamıyor. Dosyayı CBZ ya da EPUB yapıp yeniden ekle.'));
-    if (head[0] === 0xd0 && head[1] === 0xcf && head[2] === 0x11 && head[3] === 0xe0) throw new Error('This is an old Office file (.doc, .xls or .ppt). Save it as .docx, .xlsx or .pptx, or as PDF, and open it again.');
-    const e = new Error('Unsupported file. Use PDF, EPUB, CBZ, DOCX, XLSX or PPTX.'); e.unsupported = true; throw e;
+    if (head[0] === 0xd0 && head[1] === 0xcf && head[2] === 0x11 && head[3] === 0xe0) throw new Error(T('This is an old Office file (.doc, .xls or .ppt). Save it as .docx, .xlsx or .pptx, or as PDF, and open it again.', 'Bu eski bir Office dosyası (.doc, .xls ya da .ppt). .docx, .xlsx, .pptx ya da PDF olarak kaydedip yeniden aç.'));
+    const e = new Error(T('Unsupported file. Use PDF, EPUB, CBZ, DOCX, XLSX or PPTX.', 'Bu dosya türü desteklenmiyor. PDF, EPUB, CBZ, DOCX, XLSX ya da PPTX kullan.')); e.unsupported = true; throw e;
   };
 })();

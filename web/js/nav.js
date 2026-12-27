@@ -18,7 +18,9 @@
   const goPage = jump;
   const curPage = () => (A.mode === 'viewer' ? A.viewer.current : (A.reader && A.reader.visiblePages()[0]) || 0);
 
+  const po0 = A.hooks.opened, pc0 = A.hooks.closed;   // those set before this file (the editor's pen in the reading bars) stay
   A.hooks.opened = (s, r, m) => {
+    if (po0) po0(s, r, m);
     src = s; rec = r; mode = m; epoch++; matches = []; cur = -1; lastQuery = ''; outline = null; labels = null; hide('find-bar');
     // 1.8: an EPUB is searched like a PDF, through the same page-text interface (its searchDoc)
     const pdf = s.type === 'pdf', sdoc = pdf ? s.pdf.doc : s.searchDoc, can = !!sdoc; search = can ? new L.PdfSearch(sdoc) : null; hasText = true;
@@ -27,7 +29,7 @@
     if (pdf) L.loadLabels(s.pdf.doc).then((l) => { if (src === s) labels = l; });
     if (m === 'viewer') { const rot = A.store.get('rot.' + r.id, 0); if (rot) A.viewer.setRotation(rot); }
   };
-  A.hooks.closed = () => { epoch++; if (search) search.cancel(); if (A.viewer) A.viewer.setSearch(null, null); src = rec = search = null; hide('find-bar'); matches = []; cur = -1; };
+  A.hooks.closed = (...a) => { if (pc0) pc0(...a); epoch++; if (search) search.cancel(); if (A.viewer) A.viewer.setSearch(null, null); src = rec = search = null; hide('find-bar'); matches = []; cur = -1; };
 
   // ---- search ----------------------------------------------------------------------------------
   const hist = () => A.store.get('srHist', []);
@@ -53,9 +55,9 @@
     if (res === null || my !== epoch) return; matches = res;
     const pages = new Set(res.map((m) => m.page)).size;
     if (!res.length) { $('sr-status').textContent = hasText ? `No results for “${q}”.` : 'No text to search in this PDF.'; hide('find-bar'); return; }
-    $('sr-status').textContent = `${res.length >= 600 ? '600+' : res.length} result${res.length === 1 ? '' : 's'} on ${pages} page${pages === 1 ? '' : 's'}`;
+    $('sr-status').textContent = L.i18n.t('Results: {0} · pages: {1}', '{0} sonuç · {1} sayfada').replace('{0}', res.length >= 600 ? '600+' : res.length).replace('{1}', pages);
     const h = [q, ...hist().filter((x) => x !== q)].slice(0, 8); A.store.set('srHist', h);
-    $('sr-list').innerHTML = res.slice(0, 250).map((m, i) => `<button class="sr-item" data-i="${i}"><small>Page ${esc(label(m.page))}</small>${esc(m.snippet.pre)}<mark>${esc(m.snippet.hit)}</mark>${esc(m.snippet.post)}</button>`).join('') + (res.length > 250 ? '<p class="note">Showing the first 250. Use next / previous to move through all of them.</p>' : '');
+    $('sr-list').innerHTML = res.slice(0, 250).map((m, i) => `<button class="sr-item" data-i="${i}"><small>${esc(L.i18n.t('Page {0}', 'Sayfa {0}').replace('{0}', label(m.page)))}</small>${esc(m.snippet.pre)}<mark>${esc(m.snippet.hit)}</mark>${esc(m.snippet.post)}</button>`).join('') + (res.length > 250 ? '<p class="note">Showing the first 250. Use next / previous to move through all of them.</p>' : '');
     if (A.viewer && A.mode === 'viewer') A.viewer.setSearch(search, matches, -1);
   }
   $('sr-list').addEventListener('click', (e) => { const b = e.target.closest('.sr-item'); if (!b) return; hide('search-sheet'); focusMatch(parseInt(b.dataset.i, 10)); });
@@ -98,9 +100,9 @@
   $('nav-sheet').addEventListener('click', (e) => { if (e.target === $('nav-sheet')) hide('nav-sheet'); });
   $('nv-jump').addEventListener('submit', (e) => { e.preventDefault(); const n = parseInt($('nv-page').value, 10); if (!(n >= 1 && n <= src.count)) return A.toast(`Enter a page from 1 to ${src.count}.`); hide('nav-sheet'); goPage(n - 1); });
 
-  let thumbEpoch = 0, thumbQ = [], thumbBusy = false;
+  let thumbEpoch = 0, thumbQ = [], thumbBusy = false, thumbSrc = null;
   function buildThumbs() {
-    const box = $('nv-pages'), my = ++thumbEpoch, s = src, p0 = curPage(); thumbQ = []; box.innerHTML = '';
+    const box = $('nv-pages'), my = ++thumbEpoch, s = src, p0 = curPage(); thumbQ = []; thumbSrc = s; box.innerHTML = '';
     const frag = document.createDocumentFragment();
     for (let i = 0; i < s.count; i++) { const b = document.createElement('button'); b.className = 'th' + (i === p0 ? ' on' : ''); b.dataset.i = String(i); b.innerHTML = `<div class="box"></div>${esc(label(i))}`; frag.appendChild(b); }
     box.appendChild(frag);
@@ -119,7 +121,7 @@
           b.querySelector('.box').replaceChildren(c);
         } catch (e) { /* skip */ }
       }
-    } finally { thumbBusy = false; if (thumbQ.length && my === thumbEpoch) pumpThumbs(my, s); }
+    } finally { thumbBusy = false; if (thumbQ.length && src && src === thumbSrc) pumpThumbs(thumbEpoch, src); else if (src !== thumbSrc) thumbQ = []; }   // the pictures of a closed book are dropped; without this the queue called itself without end
   }
   $('nv-pages').addEventListener('click', (e) => { const b = e.target.closest('.th'); if (b) { hide('nav-sheet'); goPage(parseInt(b.dataset.i, 10)); } });
 
@@ -144,8 +146,9 @@
     A.toast(r ? `Rotated ${r}°` : 'Back to the original orientation', 1200);
   };
   const awake = () => A.store.get('awake', true);
-  const applyAwake = () => { try { window.LumenNative && window.LumenNative.keepAwake(awake()); } catch (e) { /* not in the app */ } };
-  applyAwake();
+  const applyAwake = () => { try { window.LumenNative && window.LumenNative.keepAwake(!!A.current && awake()); } catch (e) { /* not in the app */ } };
+  applyAwake(); L.applyAwake = applyAwake;   // only a book keeps the screen on, not the library
+  { const po = A.hooks.opened, pc = A.hooks.closed; A.hooks.opened = (...a) => { if (po) po(...a); applyAwake(); }; A.hooks.closed = (...a) => { if (pc) pc(...a); setTimeout(applyAwake, 0); }; }
   const full = () => A.store.get('immersive', false);
   const applyFull = () => { try { window.LumenNative && window.LumenNative.setImmersive && window.LumenNative.setImmersive(full()); } catch (e) { /* not in the app */ } };
   applyFull();

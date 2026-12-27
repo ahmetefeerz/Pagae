@@ -15,6 +15,8 @@
   $('s-big').onchange = (e) => { c.big = e.target.checked; save(); apply(); };
   $('s-hc').onchange = (e) => { c.hc = e.target.checked; save(); apply(); };
   apply();
+  // the phone's own text size (Android zooms the text of the page): from about 1.6 the narrow bars need another layout
+  { const t = document.createElement('i'); t.style.cssText = 'position:absolute;visibility:hidden;font-size:20px'; document.body.appendChild(t); const k = parseFloat(getComputedStyle(t).fontSize) / 20; t.remove(); root.classList.toggle('hugetext', k > 1.55); L.textZoom = k; }
   L.a11y = { get reduceMotion() { return rm(); } };
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return; const t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;

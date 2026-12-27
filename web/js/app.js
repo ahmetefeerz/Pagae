@@ -41,6 +41,8 @@
   // ---- page-turn sound (procedural, see sound.js); ON by default on first launch ----------------
   const soundCfg = () => ({ on: store.get('sound', true), style: store.get('soundStyle', 'auto'), volume: store.get('soundVol', 0.7) });
   const pageSound = new L.PageSound(soundCfg);
+  $('gl').addEventListener('pointerdown', () => pageSound.warm(), { passive: true });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pageSound.sleep(); }); addEventListener('pagehide', () => pageSound.sleep());
 
   // ---- toast ------------------------------------------------------------------------------------
   let toastT = 0;
@@ -92,8 +94,11 @@
     $('ls-body').querySelectorAll('[data-add]').forEach((b) => { b.onclick = () => { $('lib-sheet').classList.add('hidden'); const a = b.dataset.add; if (a === 'file') $('picker').click(); else if (a === 'sample') L.sampleBook.open(); else if (a === 'album') L.album.create(); else if (a === 'notebook') L.nbhub.createSheet(); else if (a === 'quick') L.nbedit.createNew({ title: T('Quick note', 'Hızlı not') + ' · ' + new Date().toLocaleDateString(), template: 'blank' }); else $('btn-scan').click(); }; });
   };
   $('picker').onchange = async () => {
-    const f = $('picker').files[0]; $('picker').value = ''; if (!f) return;
-    await importBlob(f, f.name);
+    const fs = Array.from($('picker').files); $('picker').value = ''; if (!fs.length) return;
+    if (fs.length === 1) { await importBlob(fs[0], fs[0].name); return; }
+    if (L.album && (await Promise.all(fs.map((f) => L.album.isPhoto(f).catch(() => false)))).every(Boolean)) { L.album.create(fs); return; }   // several photos: one album
+    let n = 0; for (const f of fs) if (await importBlob(f, f.name, { open: false }).catch(() => null)) n++;   // several files go to the shelf, one after the other
+    if (n) toast(T('Added to the library: {0}', 'Kitaplığa eklendi: {0}').replace('{0}', n), 3600);
   };
 
   /** the first page as a small JPEG: [h] 360 for lists, 600 for the shelf cards (1.8: sharp on big and sideways screens) */
@@ -141,11 +146,22 @@
     if (current && current.id === id) { current.rev = rec.rev; current.size = rec.size; current.count = rec.count; current.blob = rec.blob; }
     renderShelf(); return true;
   }
+  /** the book on the shelf that is this very file: the same size, the same beginning, middle and end */
+  async function sameFile(ok, name) {
+    const type = (/\.(pdf|epub|cbz|docx|xlsx|pptx)$/i.exec(name || '') || [])[1]; if (!type || !ok.size) return null;
+    const cut = (b) => { const s = b.size, k = 32768; return new Blob([b.slice(0, k), b.slice(Math.max(0, (s >> 1) - k), (s >> 1) + k), b.slice(Math.max(0, s - k))]).arrayBuffer(); }; let mine = null;
+    for (const r of await db.all()) {
+      if (r.deleted || r.size !== ok.size || r.type !== type.toLowerCase()) continue; const f = await db.get(r.id).catch(() => null); if (!f || !f.blob || f.blob.size !== ok.size) continue;
+      mine = mine || new Uint8Array(await cut(ok.blob)); const b = new Uint8Array(await cut(f.blob)); if (b.length === mine.length && b.every((v, i) => v === mine[i])) return r;
+    }
+    return null;
+  }
   async function importBlob(blob, name, o = {}) {
     if (L.album && o.open !== false && await L.album.isPhoto(blob).catch(() => false)) { L.album.create([blob instanceof File ? blob : new File([blob], name || 'photo.jpg', { type: blob.type })]); return null; }   // 1.6: a photo starts a photo album
     showLoading(true); let id = null;
     try {
-      let ok = await readable(blob), src;
+      let ok = await readable(blob), src; const twin = o.copy ? null : await sameFile(ok, name);
+      if (twin) { toast(T('This file is already in your library.', 'Bu dosya zaten kitaplığında.'), 2600); if (o.open !== false) await openFromLibrary(twin.id); return twin.id; }   // 3.1: no silent second copy
       if (L.nb && /\.(md|markdown|txt)$/i.test(name || '')) ok = await textNotebook(ok, name);   // 2.1: Markdown and text files become notebooks
       try { src = await L.openBook(ok.blob, name); } catch (e) { if (e && (e.name === 'InvalidPDFException' || e.name === 'FormatError')) throw importErr('damaged'); throw e; }
       const title = src.type === 'notebook' && src.nb && src.nb.title ? src.nb.title : src.type === 'epub' && String(src.title || '').trim() ? String(src.title).trim().slice(0, 200) : name.replace(/\.(pdf|epub|cbz|zip|docx|xlsx|pptx|pagae-album|pagae-notebook|md|markdown|txt)$/i, '');
@@ -158,6 +174,7 @@
       try { await db.put(rec); const back = await db.get(id); stored = !!(back && back.blob && back.blob.size === ok.size); if (!stored) await db.del(id).catch(() => {}); }
       catch (e) { await db.del(id).catch(() => {}); }
       if (!stored) toast(T('Not enough storage to keep this book; opening it once.', 'Bu kitabı saklamak için yeterli depolama yok; bir kereliğine açılıyor.'), 3600);
+      if (src.cut) toast(T('This file seems to be cut short; Pagae opened the part that is there. If pages are missing, download it again.', 'Bu dosya yarım inmiş görünüyor; Pagae var olan bölümünü açtı. Sayfa eksikse dosyayı yeniden indir.'), 7000);
       if (src.type === 'notebook' && stored) L.nb.index(rec, src.nb);
       if (src.close) src.close();
       if (o.open !== false) await openBook(rec);
@@ -173,10 +190,13 @@
     const title = name.replace(/\.(md|markdown|txt)$/i, ''), nb = /\.txt$/i.test(name) ? L.nb.fromText(text, title) : L.nb.fromMarkdown(text, title);
     const packed = await L.nb.pack(nb); return { blob: packed, size: packed.size };
   }
+  const AT = 'lumen.at';
+  /** the page a book was left at when the app ended before its record was written */
+  async function applyPlace() { let v = null; try { v = JSON.parse(localStorage.getItem(AT) || 'null'); localStorage.removeItem(AT); } catch (e) { /* unreadable */ } if (!Array.isArray(v) || !(v[1] >= 0)) return; const r = await db.get(v[0]).catch(() => null); if (r && r.last !== v[1]) { r.last = v[1]; await db.put(r).catch(() => {}); } }
   async function openFromLibrary(id) {
     showLoading(true);
     try {
-      const rec = await db.get(id); if (!rec) return;
+      if (!current) await applyPlace(); const rec = await db.get(id); if (!rec) return;
       if (!rec.blob || !rec.blob.size) { toast(IMPORT_MSG().lost, 7000); return; }
       if (rec.size !== rec.blob.size) rec.size = rec.blob.size;   // records from older versions may carry a size the provider made up
       rec.opened = Date.now(); db.put(rec).catch(() => {}); await openBook(rec);
@@ -192,7 +212,7 @@
     if (reader) return reader;
     reader = new L.Reader($('gl'), {
       change: updateUi,
-      turnStart: (o) => pageSound.play(o),
+      turnSound: (o) => pageSound.play(o),   // only a turn that has moved the page index makes one (reader._commitTurn)
       turned: () => { if (navigator.vibrate && store.get('sound', true)) navigator.vibrate(6); },
       toggleChrome: () => { if (!ro) setChrome($('top').classList.contains('off')); },
       zoomChange: showZoom,
@@ -202,6 +222,7 @@
       noteAt: (p, x, y) => hooks.noteAt && hooks.noteAt(p, x, y),
       error: (m) => toast(m),
       drawn: (r, moving) => { if (L.live && mode === 'book') L.live.frame(r, moving); }, liveTap: (i, x, y) => !!(L.live && reader.src && L.live.tap(reader.src, i, x, y)),
+      regained: () => { applyTheme(themeId, false); },
       quality: () => { toast('Drawing was lightened to keep page turns smooth. Your quality choice is unchanged.', 3600); syncSeg(); },
     });
     reader.decorate = (i, canvas) => { if (annots) annots.paint(i, canvas); };
@@ -254,6 +275,8 @@
   async function officePages(rec) {
     const have = pagesOf(rec); if (have) return have;
     const make = L.nativeShell && L.nativeShell.officePages; if (!make) return null;
+    // 3.1: a small table is drawn as large as its page allows. A file that already has marks keeps the old layout, or they would move off their cells
+    if (rec.type === 'xlsx' && rec.fit === undefined) { let n = 0; try { n = JSON.parse(L.kv.getItem('lumen.hl.' + rec.id) || '[]').length; } catch (e) { /* none */ } rec.fit = !n; const full = await db.get(rec.id); if (full) { full.fit = rec.fit; await db.put(full).catch(() => {}); } }
     const slow = setTimeout(() => toast(L.i18n ? L.i18n.t('Preparing the pages…') : 'Preparing the pages…', 4000), 600);
     try { const b = await make(rec, rec.blob); if (b && b.size) { officePdf.set(rec.id, { size: rec.size, blob: b }); while (officePdf.size > 3) officePdf.delete(officePdf.keys().next().value); } return b; }
     finally { clearTimeout(slow); }
@@ -307,7 +330,7 @@
       if (pages && src.count && rec.count !== src.count) { rec.count = src.count; db.put(rec).catch(() => {}); }
       if (m === 'book') {
         const r = ensureReader(); r.setQuality(quality); r.setReadonly(ro); r.annots = annots; r.setTool(null); await r.open(src, page);
-        $('book-title').textContent = rec.title; $('scrub').max = String(Math.max(1, src.count));
+        $('book-title').textContent = rec.title; $('scrub').max = String(Math.max(1, src.count)); $('scrub').dir = src.rtl ? 'rtl' : 'ltr';
       } else if (m === 'comic') {
         const c = ensureComic(); c.setReadonly(ro); $('cx-title').textContent = rec.title; $('cx-scrub').max = String(Math.max(1, src.count)); await c.open(src, page, rec.id); $('cx-scrub').dir = c.rtl ? 'rtl' : 'ltr';
       } else {
@@ -336,16 +359,19 @@
       const ps = s.pages || [s.page]; $('cx-scrub').value = String(page); $('cx-sub').textContent = `${pct}% read`; $('cx-label').textContent = ps.length > 1 ? `Pages ${ps[0] + 1}–${ps[1] + 1} of ${s.count}` : `Page ${page} of ${s.count}`;
     } else {
       $('scrub').value = String(page);
-      $('page-label').textContent = s.mode === 'spread' && s.cur + 2 <= s.count ? `Pages ${s.cur + 1}–${s.cur + 2} of ${s.count}` : `Page ${page} of ${s.count}`;
+      $('page-label').textContent = s.mode === 'spread' && page < s.count ? `Pages ${page}–${page + 1} of ${s.count}` : `Page ${page} of ${s.count}`;
       $('book-sub').textContent = `${pct}% read`;
     }
     { const rp = document.querySelector('#read-prog i'); document.getElementById('read-prog').classList.add('on'); if (rp) rp.style.transform = `scaleX(${(page - 1) / Math.max(1, s.count - 1)})`; }
-    current.last = page - 1; clearTimeout(saveT); saveT = setTimeout(() => { const c = current; if (c) db.put(c).catch(() => {}); }, 600);
+    current.last = page - 1; clearTimeout(saveT);
+    // the place is written down at once in a small note and in the book's record a moment later; should the app be ended in between, the note counts (3.1)
+    const at = JSON.stringify([current.id, current.last]); try { localStorage.setItem(AT, at); } catch (e) { /* full */ }
+    saveT = setTimeout(() => { const c = current; if (c) db.put(c).then(() => { if (localStorage.getItem(AT) === at) localStorage.removeItem(AT); }).catch(() => {}); }, 600);
   }
   function setChrome(on) {
     if (ro) on = false;
     for (const id of ['top', 'bottom', 'v-top', 'v-bottom', 'cx-top', 'cx-bottom']) $(id).classList.toggle('off', !on);
-    clearTimeout(zoomT); zoomChip(on);
+    clearTimeout(zoomT); zoomChip(on); if (L.app && L.app.restFabs) L.app.restFabs();
     if (on) armChromeHide(); else hideBar(true);
   }
   function armChromeHide() { clearTimeout(chromeT); chromeT = setTimeout(() => { if (!barVisible()) setChrome(false); }, 3600); }
@@ -358,8 +384,8 @@
   }
   $('btn-back').onclick = closeReader; $('v-back').onclick = closeReader; $('cx-back').onclick = closeReader;
   $('cx-scrub').oninput = (e) => { comic && comic.goTo(parseInt(e.target.value, 10) - 1, false); armChromeHide(); };
-  $('btn-prev').onclick = () => { reader && reader.go(false); armChromeHide(); };
-  $('btn-next').onclick = () => { reader && reader.go(true); armChromeHide(); };
+  $('btn-prev').onclick = () => { reader && reader._go(false); armChromeHide(); };
+  $('btn-next').onclick = () => { reader && reader._go(true); armChromeHide(); };
   $('scrub').oninput = (e) => { reader && reader.goTo(parseInt(e.target.value, 10) - 1); armChromeHide(); };
   $('v-scrub').oninput = (e) => { viewer && viewer.goTo(parseInt(e.target.value, 10) - 1, false); armChromeHide(); };
 
@@ -484,7 +510,7 @@
     const src = epSrc(), rec = current; if (!src || !rec) { if (L.epub) L.epub.setLook(patch); epSync(); return; }
     epApply.busy = true;
     try {
-      const from = mode === 'viewer' ? viewer.current : (reader.cur + (reader.mode === 'focus' ? (reader.focus || 0) : 0));
+      const from = mode === 'viewer' ? viewer.current : reader.pageNumber - 1;
       showLoading(true); const page = src.relayout(patch, from); epSync();
       rec.last = page; rec.count = src.count; await db.put(rec).catch(() => {});
       const m = mode; if (m === 'viewer') viewer.close(); else reader._reset();
@@ -508,6 +534,9 @@
   $('o-comic').onclick = () => { $('opts-sheet').classList.add('hidden'); switchMode('comic'); }; $('o-book3d').onclick = () => { $('opts-sheet').classList.add('hidden'); switchMode('book'); };
   $('o-comicset').onclick = () => { $('opts-sheet').classList.add('hidden'); L.comicUi.open(); };
   $('o-switch').onclick = () => { $('opts-sheet').classList.add('hidden'); switchMode(); };
+  // 3.1: a pencil in the reading bar of a Word, Excel or PowerPoint file; editing was only offered in the question on opening it
+  { const po = hooks.opened; hooks.opened = (...a) => { if (po) po(...a); const N = L.nativeShell, on = isOffice(current) && !!N && ((N.canStudio && N.canStudio()) || (N.canEditOffice && N.canEditOffice())); for (const b of document.querySelectorAll('.js-oedit')) b.classList.toggle('hidden', !on); }; }
+  for (const b of document.querySelectorAll('.js-oedit')) b.onclick = () => $(L.nativeShell.canStudio && L.nativeShell.canStudio() ? 'o-ostudio' : 'o-oedit').click();
   $('o-ostudio').onclick = async () => { $('opts-sheet').classList.add('hidden'); if (!current || !(await L.nativeShell.officeStudio(current).catch(() => false))) toast(L.i18n ? L.i18n.t('The editor could not open this file.') : 'The editor could not open this file.'); };
   $('o-oedit').onclick = async () => { $('opts-sheet').classList.add('hidden'); if (!current || !(await L.nativeShell.officeEdit(current).catch(() => false))) toast(L.i18n ? L.i18n.t('The text correction screen could not open this file.') : 'The text correction screen could not open this file.'); };
   /** the same Office book in the simple document view (slide show, sheet tabs, CSV), and back to its pages */
@@ -683,7 +712,11 @@
   $('e-lang').onchange = (e) => store.set('efaiLang', e.target.value);
 
   // Android back button
+  // 3.1: a pull from the page's edge is how a leaf is taken, but outside the 200 dp Android leaves to an app (notes.js edge()) the system reads it
+  // as "back". Such a swipe asks once more before the book closes; the back button and swipes beside the page close it at once.
+  let edgeAt = 0; const onPageEdge = (e) => { const r = reader; if (!e || mode !== 'book' || !r || !r.src || !r.layout) return false; const l = r.layout(), k = r.dpr || 1; return e.y >= l.y / k && e.y <= (l.y + l.ph) / k; };
   window.__lumenBack = () => {
+    const edge = window.__backEdge; window.__backEdge = null;   // set by the Android side: where a back swipe began (other files wrap this function without arguments)
     if (window.__modeDismiss) { window.__modeDismiss(); return true; }
     if (L.vview && L.vview.onBack()) return true;
     if (L.study && L.study.onBack()) return true;
@@ -695,12 +728,14 @@
     if (L.scan && L.scan.onBack()) return true;
     if (L.compare && L.compare.onBack()) return true;
     for (const id of ['fc-sheet', 'st-sheet', 'rf-set', 'chat-sheet', 'pw-sheet', 'lib-sheet', 'note-sheet', 'an-sheet', 'search-sheet', 'nav-sheet', 'cx-sheet', 'hl-sheet', 'opts-sheet', 'theme-sheet', 'efai-sheet', 'sheet']) if (!$(id).classList.contains('hidden')) { $(id).classList.add('hidden'); return true; }
+    { const s = [...document.querySelectorAll('.sheet:not(.hidden)')].pop(); if (s) { const x = s.querySelector('[id$="-close"],[id$="-no"]'); if (x) x.click(); if (!x || !s.classList.contains('hidden')) s.classList.add('hidden'); return true; } }   // any other sheet: Back closes it, never what lies underneath
     if (L.docview && mode === 'doc' && L.docview.onBack()) return true;
     if (L.focus && L.focus.onBack()) return true;
     if (L.reflow && L.reflow.isOpen()) { L.reflow.close(); return true; }
     if (barVisible()) { hideBar(true); return true; }
     if (ro) { toast('Hold the lock to leave read-only mode.'); return true; }
-    if (current) { closeReader(); return true; }
+    if (current && onPageEdge(edge) && Date.now() - edgeAt > 3000) { edgeAt = Date.now(); toast(T('Swipe again to close the book.', 'Kitabı kapatmak için bir kez daha kaydır.')); return true; }
+    if (current) { edgeAt = 0; closeReader(); return true; }
     return false;
   };
   document.addEventListener('contextmenu', (e) => e.preventDefault());

@@ -52,7 +52,7 @@
     else if (q === 'nav') { hide(); $('o-nav').click(); }
     else if (q === 'reflow') { hide(); $('o-reflow').click(); }
     else if (q === 'rotate') { hide(); $('o-rotate').click(); }
-    else if (q === 'closebook') { hide(); if (A.reader && A.reader.closeCover) { if (!L.bookcover.cfg.on) L.bookcover.set({ on: true }); A.reader.closeCover(A.reader.canNext ? 'front' : 'back'); } }
+    else if (q === 'closebook') { hide(); if (A.reader && A.reader.closeCover) { if (!L.bookcover.cfg.on) L.bookcover.set({ on: true }); A.reader.closeCover(A.reader.more ? 'front' : 'back'); } }
     else if (q === 'share') { hide(); L.share.share(A.current); }   // in the book's own format (1.6: no longer always .cbz)
     else if (q === 'post') { hide(); L.social.fromPage(); }
     else if (q === 'print') { hide(); L.share.print(A.current); }

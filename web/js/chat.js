@@ -19,7 +19,8 @@
   /** language of the answer: the setting if it is fixed, else the language the question is written in */
   /** the answer language is its own setting (Settings → Efai), independent of the app language: auto (the question's), the app's, or one of the 12 */
   const ANS = { tr: 'Turkish (Türkçe)', en: 'English', de: 'German (Deutsch)', es: 'Spanish (Español)', fr: 'French (Français)', it: 'Italian (Italiano)', pt: 'Portuguese (Português)', ru: 'Russian (Русский)', ar: 'Arabic (العربية)', hi: 'Hindi (हिन्दी)', ja: 'Japanese (日本語)', ko: 'Korean (한국어)', zh: 'Chinese (中文)' };
-  const lang = (q) => { const l = A.efaiCfg().lang; if (l === 'ui') return 'Answer in ' + (ANS[L.i18n.code()] || 'English') + '.'; if (ANS[l]) return 'Answer in ' + ANS[l] + '.';
+  /** [made]: a ready task of the app (a chip), whose English wording says nothing about the reader: the app's language then (3.1) */
+  const lang = (q, made) => { const l = A.efaiCfg().lang; if (l === 'ui' || (made && !ANS[l])) return 'Answer in ' + (ANS[L.i18n.code()] || 'English') + '.'; if (ANS[l]) return 'Answer in ' + ANS[l] + '.';
     const d = L.Efai.detectLang(q || ''); return d === 'tr' ? 'Answer in Turkish (Türkçe).' : d === 'en' ? 'Answer in English.' : 'Answer in the same language as the question.'; };
 
 
@@ -243,7 +244,7 @@
     st.hist.push({ role: 'user', text: shown0 }); const hello = $('ch-msgs').querySelector('.hello'); if (hello) hello.remove(); addMsg('user', '<p>' + esc(shown0) + '</p>');
     const bot = addMsg('bot', '<div class="efai-think"><div class="spinner"></div><span>' + T('Looking through the book…', 'Kitapta aranıyor…') + '</span></div>');
     try {
-      if (ctx) return await askCtx(q, ctx, cfg, bot, sig, epoch);
+      if (ctx) return await askCtx(q, ctx, cfg, bot, sig, epoch, !!o.label);
       const idx = await buildIndex(); if (epoch !== st.epoch) return;
       if (!idx.chunks.length) throw Object.assign(new Error(T('This book has no readable text (it may be scanned images), so I cannot answer from it.', 'Bu kitapta okunabilir metin yok (taranmış resimler olabilir), bu yüzden ondan yanıt veremem.')), { final: true });
       const cloud = (cfg.mode === 'groq' && cfg.groqKey) || (cfg.mode === 'claude' && cfg.key), ql = L.Efai.detectLang(q);
@@ -265,7 +266,7 @@
         st.hist.push({ role: 'bot', text: msg.replace(/\*\*p\.(\d+)\*\*/g, '[p.$1]'), pages: parts.slice(0, 4).map((p) => p.page + 1), offline: true }); saveHist(); bot.remove(); renderHist(); return;
       }
       const ex = parts.map((p) => `[p.${p.page + 1}] ${p.text}`).join('\n\n'), prior = st.hist.slice(0, -1).filter((m) => m.text).slice(-4).map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.text.slice(0, 500) }));
-      const user = `Book excerpts:\n${ex}\n\nQuestion: ${q}\n${lang(q)}`, sent = Math.round((SYSTEM.length + user.length + prior.reduce((a, m) => a + m.content.length, 0)) / 3.6);
+      const user = `Book excerpts:\n${ex}\n\nQuestion: ${q}\n${lang(q, !!o.label)}`, sent = Math.round((SYSTEM.length + user.length + prior.reduce((a, m) => a + m.content.length, 0)) / 3.6);
       bot.innerHTML = '<div class="efai-think"><div class="spinner"></div><span>' + T('Efai is thinking…', 'Efai düşünüyor…') + '</span></div>';
       let out;
       if (cfg.mode === 'groq') out = await L.Efai.groqChat({ key: cfg.groqKey, model: cfg.groqModel, system: SYSTEM, messages: prior.concat([{ role: 'user', content: user }]), signal: sig, maxTokens: 600, act: st.act, onDelta: (t) => { if (epoch === st.epoch) { bot.innerHTML = liveHtml(t); $('ch-msgs').scrollTop = $('ch-msgs').scrollHeight; } } });
@@ -277,19 +278,19 @@
     } catch (e) {
       if (e.scan) { st.hist.pop(); bot.remove(); const um = $('ch-msgs').querySelectorAll('.msg.user'); if (um.length) um[um.length - 1].remove(); setTimeout(() => visionAsk(q + '\nThis page has no text layer (it is a scan or a photo). Answer from what is visible on the page.', o.label || q), 0); return; }
       st.hist.pop(); if (e.name === 'AbortError' || epoch !== st.epoch) { bot.remove(); if (!$('ch-msgs').children.length) renderHist(); return; }
-      bot.className = 'msg bot err'; bot.innerHTML = '<p>' + esc(e.message) + '</p>' + (e.final ? '' : '<button class="retry btn small" data-q="' + esc(q) + '">' + T('Try again', 'Tekrar dene') + '</button>');
+      bot.className = 'msg bot err'; bot.innerHTML = '<p>' + esc(e.message) + '</p>' + (e.final ? '' : '<button class="retry btn small" data-q="' + esc(q) + '" data-l="' + esc(o.label || '') + '">' + T('Try again', 'Tekrar dene') + '</button>');
       if (/^Efai (stays on|telefonda)/.test(e.message) || e.final) { /* nothing to retry */ }
     } finally { st.busy = false; st.abort = null; setBusy(false); }
   }
   const ctxLabel = (c) => (c.kind === 'sel' ? T('selection', 'seçim') : c.kind === 'page' ? T('page', 'sayfa') + ' ' + (curPage() + 1) : (c.chap ? '“' + c.chap + '”, ' : '') + T('pages', 'sayfalar') + ' ' + c.range[0] + '–' + c.range[1]);
-  async function askCtx(q, ctx, cfg, bot, sig, epoch) {
+  async function askCtx(q, ctx, cfg, bot, sig, epoch, made) {
     const parts = await ctxParts(ctx); if (epoch !== st.epoch) return;
     if (!parts.length && ctx && ctx.kind === 'page' && st.src && st.src.render && cfg.mode !== 'device') throw Object.assign(new Error('scan'), { scan: true });   // no text layer: look at the page as a picture instead
     if (!parts.length) throw Object.assign(new Error(T('There is no readable text here (it may be a scanned page). Try “Analyze the image” or text recognition (OCR).', 'Burada okunabilir metin yok (taranmış sayfa olabilir). “Görseli analiz et”i ya da metin tanımayı (OCR) dene.')), { final: true });
     const cloud = (cfg.mode === 'groq' && cfg.groqKey) || (cfg.mode === 'claude' && cfg.key);
     if (!cloud) { const msg = T('On-device mode cannot write answers. Here is the text Efai would use:', 'Cihaz içi mod yazılı yanıt üretemez. Efai’nin kullanacağı metin:') + '\n\n' + parts.slice(0, 3).map((p) => '[p.' + (p.page + 1) + '] ' + p.text.slice(0, 600)).join('\n\n'); st.hist.push({ role: 'bot', text: msg, pages: parts.map((p) => p.page + 1), offline: true }); saveHist(); bot.remove(); renderHist(); return; }
     const pages = [...new Set(parts.map((p) => p.page + 1))], ex = parts.map((p) => `[p.${p.page + 1}]${p.around ? ' (context only)' : ''} ${p.text}`).join('\n\n');
-    const user = `${ctx.kind === 'sel' ? 'Selected text' : 'Document text'} (${ctxLabel(ctx)}):\n${ex}\n\nTask: ${q}\n${lang(q)}`;
+    const user = `${ctx.kind === 'sel' ? 'Selected text' : 'Document text'} (${ctxLabel(ctx)}):\n${ex}\n\nTask: ${q}\n${lang(q, made)}`;
     // 2.5: the last exchange goes along, so a follow-up such as "shorter" or "another example" knows what it refers to
     const h = st.hist.slice(0, -1), pq = h[h.length - 2], pa = h[h.length - 1];       // only a complete question + answer pair (both APIs want user/assistant turns)
     const prior = pq && pa && pq.role === 'user' && pa.role !== 'user' && pq.text && pa.text && !pa.offline ? [{ role: 'user', content: pq.text.slice(0, 600) }, { role: 'assistant', content: pa.text.slice(0, 600) }] : [];
@@ -341,7 +342,7 @@
   $('ch-in').addEventListener('input', (e) => { e.target.style.height = 'auto'; e.target.style.height = Math.min(110, e.target.scrollHeight) + 'px'; });
   $('ch-in').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('ch-form').requestSubmit(); } });
   $('ch-quick').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) runAction(b); });
-  $('ch-msgs').addEventListener('click', (e) => { const cp = e.target.closest('.md-copy'); if (cp) { const code = cp.closest('.md-code').querySelector('code').textContent; (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => { cp.textContent = L.i18n.t('Copied'); }, () => {}); return; } const c = e.target.closest('.cite'); if (c) return goPage(parseInt(c.dataset.p, 10)); const r = e.target.closest('.retry'); if (r) { r.closest('.msg').remove(); ask(r.dataset.q); } });
+  $('ch-msgs').addEventListener('click', (e) => { const cp = e.target.closest('.md-copy'); if (cp) { const code = cp.closest('.md-code').querySelector('code').textContent; (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => { cp.textContent = L.i18n.t('Copied'); }, () => {}); return; } const c = e.target.closest('.cite'); if (c) return goPage(parseInt(c.dataset.p, 10)); const r = e.target.closest('.retry'); if (r) { r.closest('.msg').remove(); ask(r.dataset.q, r.dataset.l ? { label: r.dataset.l } : {}); } });
   A.hooks.opened && 0;
   const prevClosed = A.hooks.closed; A.hooks.closed = () => { if (prevClosed) prevClosed(); st.epoch++; if (st.abort) st.abort.abort(); st.rec = st.src = st.idx = st.building = null; st.hist = []; hide('chat-sheet'); };
   A.chat = { ask, open, state: st, gather, visionAsk, ctxParts, addMsg, setBusy, lang, uiLang, BUDGET, claudeChat, renderCtx, goPage };

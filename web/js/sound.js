@@ -96,18 +96,30 @@
     constructor(settings) { this.settings = settings; this.ctx = null; this.lastKind = null; }
     _ctx() {
       if (!this.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; this.ctx = new C(); }
-      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       return this.ctx;
     }
+    /** gets the audio device and the noise ready, so the first turn neither stutters nor sounds late. Call from a touch. */
+    warm() { const st = this.settings(); if (!st.on || st.volume <= 0 || document.hidden) return; try { const c = this._ctx(); if (!c) return; pinkNoise(c); if (c.state !== 'running') c.resume().catch(() => {}); } catch (e) { /* audio unavailable */ } }
+    /** ends what is sounding with a short fade: two sheets never rustle over each other */
+    stop() {
+      const v = this.voice; this.voice = null; this.asked = 0; if (!v) return;
+      try { const t = v.ctx.currentTime; v.out.gain.cancelScheduledValues(t); v.out.gain.setValueAtTime(v.out.gain.value, t); v.out.gain.linearRampToValueAtTime(0, t + 0.03); setTimeout(() => { try { v.out.disconnect(); } catch (e) { /* gone */ } }, 80); } catch (e) { /* gone */ }
+    }
+    /** the app is not on the screen: silence, and the audio device is given back */
+    sleep() { this.stop(); if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }
     pickKind(style) {
       const pool = (STYLE_KINDS[style] || STYLE_KINDS.auto).filter((k) => k !== this.lastKind), list = pool.length ? pool : STYLE_KINDS.auto;
       return (this.lastKind = list[Math.floor(Math.random() * list.length)]);
     }
     play({ dur = 0.4, forward = true, light = false, speed = 0.6 } = {}) {
-      const st = this.settings(); if (!st.on || st.volume <= 0) return;
+      const st = this.settings(); if (!st.on || st.volume <= 0 || document.hidden) return;
       try {
-        const ctx = this._ctx(); if (!ctx) return;
-        build(ctx, ctx.destination, ctx.currentTime + 0.005, { dur, speed, forward, light, kind: this.pickKind(st.style), volume: st.volume });
+        const ctx = this._ctx(); if (!ctx) return; this.stop(); const asked = (this.asked = performance.now());
+        const start = () => {
+          const late = performance.now() - asked; if (this.asked !== asked || late > 140 || document.hidden) return;   // a sound that would come late is worse than none
+          const out = ctx.createGain(); out.connect(ctx.destination); this.voice = { ctx, out }; build(ctx, out, ctx.currentTime + 0.005, { dur: Math.max(dur - late / 1000, 0.16), speed, forward, light, kind: this.pickKind(st.style), volume: st.volume });
+        };
+        if (ctx.state === 'running') start(); else ctx.resume().then(start).catch(() => {});
       } catch (e) { /* audio unavailable */ }
     }
   }

@@ -108,7 +108,7 @@
     bubble.addEventListener('click', (e) => { const b = e.target.closest('[data-t]'); if (!b) return; const s2 = seen(); s2[id] = 1; if (b.dataset.t === 'off') s2.off = 1; wr(TIPS, s2); hideTip(); });
     sn[id] = 0; tipT = setTimeout(() => { const s2 = seen(); s2[id] = 1; wr(TIPS, s2); hideTip(); }, ms || 9000); return true;
   }
-  const visible = (sel) => [...document.querySelectorAll(sel)].find((b) => b.offsetParent !== null);
+  const visible = (sel) => [...document.querySelectorAll(sel)].find((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight && !b.closest('.chrome.off'); });   // a button in a bar that has slid away is not there to be pointed at
   const chain = (name, fn) => { const o = A.hooks[name]; A.hooks[name] = (...a) => { if (o) o(...a); fn(...a); }; };
   chain('opened', () => {
     if (rd(KEY) === null && !rd(TIPS)) { /* the tour decides */ }

@@ -9,7 +9,7 @@ global.window = { Lumen: { Reader: function () {}, Engine: function () {}, i18n:
 global.document = { addEventListener: noop, createElement: () => chain, getElementById: () => null, documentElement: { style: {} }, readyState: 'loading' };
 global.localStorage = { getItem: () => null, setItem: noop }; global.screen = { width: 1, height: 1 };
 const load = (f) => { try { require(path.join(root, 'web/js', f)); } catch (e) { if (e instanceof SyntaxError) throw e; /* otherwise only the shader patches at the top of these files matter here */ } };
-load('shaders.js'); load('shaders_ext.js'); load('core.js'); load('leafdata.js'); load('leaf.js'); load('bookcover.js'); load('gfx.js');
+load('shaders.js'); load('shaders_ext.js'); load('core.js'); load('leafdata.js'); load('leafsim.js'); load('leaf.js'); load('bookcover.js'); load('gfx.js');
 const S = global.window.LUMEN_SHADERS, L = global.window.Lumen; { const s = L.Leaf.shaders(); S.leaf_v = s.vert; S.leaf_f = s.frag; }
 const out = path.join(root, 'android/app/src/main/res/raw'); fs.mkdirSync(out, { recursive: true });
 const want = ['flat_v', 'flat_f', 'decor_v', 'decor_f', 'stack_v', 'stack_f', 'leaf_v', 'leaf_f'];

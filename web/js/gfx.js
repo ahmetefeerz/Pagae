@@ -177,8 +177,8 @@ void main() {
     if (st.hot && p.ss > 1) d = Math.min(dev, p.dprCap);
     d *= st.still ? 1 : SCALES[st.scaleStep]; const px = r.width * r.height * d * d, cap = p.mp * 1e6; if (px > cap) d *= Math.sqrt(cap / px);
     const max = this.engine.maxTex || 4096, lim = max / Math.max(r.width, r.height, 1); if (d > lim) { d = lim; note('maxtex', T('The picture is limited by the largest texture this GPU supports.', 'Görüntü, bu GPU\'nun desteklediği en büyük doku boyutuyla sınırlı.')); }
-    this.dpr = Math.max(0.75, d); this.dprCap = this.dpr;
-    this.engine.resize(Math.round(r.width * this.dpr), Math.round(r.height * this.dpr)); this.requestFrame(); if (this.src) this.ensureTextures();
+    const from = this.dpr; this.dpr = Math.max(0.75, d); this.dprCap = this.dpr;
+    this.engine.resize(Math.round(r.width * this.dpr), Math.round(r.height * this.dpr)); this._rescaled(from); this.requestFrame(); if (this.src) this.ensureTextures();
   };
   const SCALE_NOTE = () => T('Drawn with fewer pixels so page turns keep this screen\'s full frame rate.', 'Sayfa çevirme bu ekranın tam kare hızında kalsın diye daha az pikselle çiziliyor.');
   /** Page turns that miss the screen's rhythm: fewer pixels first, a simpler curl only when turns are really slow.

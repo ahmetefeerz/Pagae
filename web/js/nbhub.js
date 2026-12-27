@@ -24,9 +24,10 @@
       + `<label class="nh-search">${ICON.find}<input id="nh-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(T('Search titles, text, #tags and files', 'Başlık, metin, #etiket ve dosya ara'))}" value="${esc(st.q)}" aria-label="${esc(T('Search notes', 'Notlarda ara'))}"></label>`;
     if (st.q.trim()) { h += results(N.search(st.q, ids)); hub.innerHTML = h; keepFocus(focusQ); return; }
     h += `<div class="nh-quick"><button data-nh="new">${ICON.nb}<span>${esc(T('New notebook', 'Yeni not defteri'))}</span></button><button data-nh="quick">${ICON.quick}<span>${esc(T('Quick note', 'Hızlı not'))}</span></button><button data-nh="find">${ICON.find}<span>${esc(T('Search', 'Ara'))}</span></button><button data-nh="import">${ICON.imp}<span>${esc(T('Import', 'İçe aktar'))}</span></button></div>`;
+    const marked = await marks();
     if (!all.length) {
       h += `<div class="hb-empty nh-empty"><b>${esc(T('No notebooks yet', 'Henüz not defteri yok'))}</b><p>${esc(T('A notebook keeps typed notes, to-dos, pictures, files and voice recordings, and opens as a real book you can write in by hand.', 'Not defteri yazılı notları, yapılacakları, resimleri, dosyaları ve ses kayıtlarını tutar; elle yazabileceğin gerçek bir kitap olarak da açılır.'))}</p><button class="btn primary" data-nh="new">${esc(T('Create a notebook', 'Not defteri oluştur'))}</button><button class="btn ghost" data-nh="sample">${esc(T('Open a sample notebook', 'Örnek not defterini aç'))}</button></div>`;
-      hub.innerHTML = h; return;
+      hub.innerHTML = h + marked; return;
     }
     const pages = N.allPages(ids), recent = pages.slice().sort((a, b) => (b.u || 0) - (a.u || 0)).slice(0, 5), starred = pages.filter((p) => p.pin || p.fav).sort((a, b) => (b.pin - a.pin) || (b.u - a.u)).slice(0, 12);
     const tags = new Map(); for (const p of pages) for (const t of p.g) tags.set(t, (tags.get(t) || 0) + 1);
@@ -44,8 +45,17 @@
     h += `<div class="nh-grid">${sub.map((f) => `<button class="nh-folder" data-nhf="${f.id}">${ICON.folder}<b>${esc(f.name)}</b><em>${count(f.id)} ${esc(T('notebooks', 'not defteri'))}</em></button>`).join('')}${inHere.map(card).join('')}</div>`;
     if (!sub.length && !inHere.length) h += `<p class="hb-note">${esc(T('This folder is empty. Create a notebook here, or move one in from its ⋮ menu.', 'Bu klasör boş. Burada bir not defteri oluştur ya da ⋮ menüsünden birini taşı.'))}</p>`;
     h += `<p class="hb-note">${esc(T('Notebooks are stored only on this phone and are part of Pagae\'s backup. There is no cloud sync.', 'Not defterleri yalnızca bu telefonda saklanır ve Pagae yedeğine dahildir. Bulut eşitlemesi yoktur.'))}</p>`;
-    hub.innerHTML = h; void byId; keepFocus(focusQ);
+    hub.innerHTML = h + marked; void byId; keepFocus(focusQ);
   }
+  /** 3.1: highlights, notes and drawings made in books: people look for them under Notes, so each book that has some is listed here */
+  async function marks() {
+    const by = new Map(), read = (k) => { try { const v = JSON.parse(L.kv.getItem(k) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }, keys = L.kv.keys('lumen.hl.');
+    for (const b of await A.db.all()) { if (b.deleted || b.type === 'notebook') continue; const K = 'lumen.hl.' + b.id, l = keys.filter((k) => k === K || (b.type === 'epub' && k.startsWith(K))).flatMap(read); if (l.length) by.set(b.id, { b, l }); }
+    if (!by.size) return ''; const rows = [...by.values()].sort((x, y) => (y.b.opened || 0) - (x.b.opened || 0)).slice(0, 30);
+    const one = ({ b, l }) => { const n = l.filter((a) => a.type === 'note').length, last = l.filter((a) => a.text).slice(-1)[0]; return `<button class="nh-page" data-nhb="${esc(b.id)}"><span class="nh-dot" style="background:var(--accent)"></span><span class="nh-pm"><b>${esc(b.title)}</b><em>${esc(T('Marks: {0} · notes: {1}', '{0} işaret · {1} not').replace('{0}', l.length).replace('{1}', n))}${last ? ' · ' + esc(String(last.text).slice(0, 90)) : ''}</em></span></button>`; };
+    return `<h2 class="hb-h2">${esc(T('In your books', 'Kitaplarındaki işaretler'))}</h2><div class="nh-pages">${rows.map(one).join('')}</div>`;
+  }
+  async function openMarks(id) { await A.openFromLibrary(id); if (A.current && String(A.current.id) === String(id)) { const b = document.querySelector('.js-hl'); if (b) b.click(); } }
   function keepFocus(on) { if (!on) return; const q = $('nh-q'); if (q) { q.focus(); const n = q.value.length; q.setSelectionRange(n, n); } }
   const pageRow = (p) => `<button class="nh-page" data-nhp="${p.nb}|${p.id}"><span class="nh-dot" style="background:${esc(p.color || '#888')}"></span><span class="nh-pm"><b>${p.pin ? '📌 ' : ''}${esc(p.t || UNT())}${p.fav ? ' ★' : ''}</b><em>${esc(p.nbTitle)} · ${esc(ago(p.u))}</em></span></button>`;
   const card = (b) => `<div class="nh-card"><button class="nh-open" data-nho="${b.id}"><span class="nh-cover" style="background-image:url(${b.thumb || ''})"></span><b>${esc(b.title)}</b><em>${esc(T('{0} pages', '{0} sayfa').replace('{0}', b.nbPages || b.count || 1))} · ${esc(ago(b.modified || b.added))}</em></button><button class="nh-more" data-nhm="${b.id}" aria-label="${esc(T('Notebook options', 'Not defteri seçenekleri'))}">⋮</button></div>`;
@@ -60,6 +70,7 @@
   hub.addEventListener('input', (e) => { if (e.target.id !== 'nh-q') return; st.q = e.target.value; clearTimeout(st.searchT); st.searchT = setTimeout(render, 180); });
   hub.addEventListener('click', async (e) => {
     if (!L.hub || L.hub.tab !== 'notes') return; const t = e.target;
+    const bk = t.closest('[data-nhb]'); if (bk) return openMarks(bk.dataset.nhb);
     const p = t.closest('[data-nhp]'); if (p) { const [nb, pid] = p.dataset.nhp.split('|'); return openNb(nb, { pid, classic: true }); }
     const o = t.closest('[data-nho]'); if (o) return openNb(o.dataset.nho, {});
     const m = t.closest('[data-nhm]'); if (m) return nbMenu(m.dataset.nhm);

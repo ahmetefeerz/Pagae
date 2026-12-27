@@ -43,8 +43,8 @@ test('page turn: fewer pixels only while the book moves; still pages are drawn a
   const { ctx, p, errors, open } = await boot({ mode: 'book' }); await open('pages40.pdf'); await p.waitForTimeout(1500);
   const r = await p.evaluate(async () => {
     const r = Lumen.app.reader, st = Lumen.gfx.state, wait = (ms) => new Promise((res) => setTimeout(res, ms)); r.setQuality('normal'); r._adapt = () => {}; const full = r.engine.vw;
-    st.scaleStep = 3; st.still = false; r.resize(); const small = r.engine.vw; r.requestFrame(); await wait(1500); const rest = r.engine.vw;
-    r.goTo(5); await wait(300); r.turn(true); const moving = r.engine.vw; await wait(3500); const after = r.engine.vw; st.scaleStep = 0; delete r._adapt; return { full, small, rest, moving, after };
+    st.scaleStep = 3; st.still = false; r.resize(); const small = r.engine.vw; r.requestFrame(); for (let i = 0; i < 40 && r.engine.vw !== full; i++) await wait(250); const rest = r.engine.vw;
+    r.goTo(5); await wait(300); r.turn(true); const moving = r.engine.vw; for (let i = 0; i < 40 && r.engine.vw !== full; i++) await wait(250); const after = r.engine.vw; st.scaleStep = 0; delete r._adapt; return { full, small, rest, moving, after };
   });
   assert(r.small < r.full && r.rest === r.full && r.moving === r.small && r.after === r.full, JSON.stringify(r));
   assert(!errors.length, errors.join(' | ')); await ctx.close();

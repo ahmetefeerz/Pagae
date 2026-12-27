@@ -25,7 +25,7 @@ object OfficeRenditions {
     fun make(ctx: Context, src: File, kind: String, key: String): File {
         val out = file(ctx, key) ?: throw IllegalArgumentException("key"); val d = out.parentFile!!.apply { mkdirs() }
         val tmp = File(d, out.name + ".part")
-        try { OfficePages.render(src, kind, tmp); if (tmp.length() == 0L || !tmp.renameTo(out)) throw java.io.IOException("could not write") }
+        try { OfficePages.render(src, kind, tmp, fit = key.endsWith("-fit")); if (tmp.length() == 0L || !tmp.renameTo(out)) throw java.io.IOException("could not write") }
         finally { tmp.delete() }
         prune(d, out); return out
     }

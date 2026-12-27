@@ -104,9 +104,9 @@ out vec4 f_color;
 uniform vec3 u_key;
 #define KEY_LIGHT u_key
 
-uniform vec2 u_lf[5];
+uniform vec2 u_lf[9];
 uniform float u_lf_k;           // strength, 0: no leaf is turning
-vec2 leaf_edge(float v) { float t = clamp(v, 0.0, 1.0) * 4.0; int i = int(min(t, 3.0)); return mix(u_lf[i], u_lf[i + 1], t - float(i)); }
+vec2 leaf_edge(float v) { float t = clamp(v, 0.0, 1.0) * 8.0; int i = int(min(t, 7.0)); return mix(u_lf[i], u_lf[i + 1], t - float(i)); }
 float leaf_light(vec2 uv) {
     if (u_lf_k <= 0.0) return 1.0;
     float g = u_spine < 0.5 ? 1.0 : -1.0, a = abs(uv.x - u_spine) * u_page_aspect; vec2 e = leaf_edge(uv.y);

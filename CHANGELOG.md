@@ -1,5 +1,33 @@
 # Pagae — Değişiklik günlüğü
 
+## 3.1.0 (versionCode 87) — Parmağın altında kalan sayfa, tek ses, ortak kara delik
+
+3.0.0 yayımlanmadı; içindeki her şey bu sürümde. Logo eski kitap ve yıldızdır, tazelendi: arka plandaki iç çerçeve izi gitti, yıldız keskinleşti, çizim ortalandı.
+
+### Sayfayı tutma ve çevirme
+- Sayfa tam dokunduğun noktadan tutulur: köşe, kenar ya da sayfanın ortası. Kâğıt canlı çözülür, tutulan nokta parmaktan kaymaz.
+- Bazı konumlarda kâğıt parmaktan birkaç piksel ayrı kalıyordu; artık her konumda parmağın altında.
+- Tutuş yumuşak başlar. Önceden kâğıt ilk anda yukarı sıçrayıp elin önüne geçiyordu; bu, Blender referansıyla karşılaştırırken bulundu.
+- Sayfa ile alttaki kâğıt yığını arasında görünen mavi noktalar gitti.
+- Ses yalnızca sayfa numarası gerçekten değişince ve bir kez çalar. Vazgeçilen çekiş, ilk ve son sayfa, kesilen hareket ve arka plan sessizdir.
+
+### Efai kara deliği
+- Site, EfAi uygulaması ve Pagae aynı Blender kaynağını (`gargantua.blend`) kullanır. Dört düzey var: Efai sekmesinde zengin, orta güçteki telefonda orta, kitap sayfasında ve zayıf telefonda hafif, azaltılmış harekette duran.
+- Görünmeyince çizim durur.
+
+### Düzeltilenler
+- Office düzenleyicide imleç yazarken başa dönmez. Küçük tablolar okunur boyda açılır, Office kitaplarında kalem düğmesi düzenleyiciyi açar.
+- Sağdan sola okunan kitaplar 3D kitapta da sağdan sola çevrilir.
+- Arama Türkçe büyük-küçük harfi (İ/i, I/ı) ve aksanları tanır.
+- Son okunan sayfa uygulama aniden kapansa da kaybolmaz. Ekran kartı bağlamı kaybolunca kitap kendini toparlar.
+- Yarım inmiş dosyalar açıklamasıyla açılır. Aynı dosya ikinci kez eklenmez.
+- Seçim çubuğu alt menünün altında kalmaz; büyük yazı boyutunda menü taşmaz; "Sor" ve kalem düğmeleri sayfanın üstünü örtmez.
+- Notlar sekmesi kitaplardaki işaretleri de gösterir. Deneme ekranlarının adları sade dille yazıldı.
+- Uygulama her açılışta kitaplığı doğru dilde gösterir. Office kitaplarında düzenleme kalemi okuma çubuğunda görünür.
+- Kitabın sayfasından başlayan geri kaydırması kitabı hemen kapatmaz, bir kez daha sorar (Android 14 ve üstü).
+- Bir EPUB ya da çizgi roman, belleği dolduracak kadar büyüyen bir bölüm içeriyorsa açılması güvenle durdurulur.
+- Not defterinde zararlı içerik çalıştırılamaz; uygulama yalnızca izinli adreslere bağlanır.
+
 ## 3.0.0 (versionCode 85) — Yeni sayfa hareketi, Efai sekmesi, EPUB ve çizgi roman, hesap
 
 ### 3D kitap

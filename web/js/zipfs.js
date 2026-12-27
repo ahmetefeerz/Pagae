@@ -53,9 +53,10 @@
     async text(path, hint) { return decode(await this.bytes(path), hint); }
   }
 
+  const MOST = 128 * 1048576;   // one part of a book never unpacks to more: a file made to fill the memory ends here (3.1)
   async function inflate(blob, limit) {
     const rd = blob.stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), parts = []; let n = 0;
-    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; if (limit && n >= limit) { rd.cancel().catch(() => {}); break; } }
+    for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; if (limit && n >= limit) { rd.cancel().catch(() => {}); break; } if (n > MOST) { rd.cancel().catch(() => {}); throw fail('damaged', T('A part of this file is too large to open safely.', 'Bu dosyanın bir bölümü güvenle açılamayacak kadar büyük.')); } }
     const out = new Uint8Array(n); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; } return out;
   }
   function reader(blob) {

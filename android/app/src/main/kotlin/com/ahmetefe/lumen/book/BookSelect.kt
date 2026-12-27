@@ -50,16 +50,21 @@ object BookSelect {
 /**
  * Where the open pages are on the screen, frozen at the moment a selection starts (the book does not move while text is being
  * selected): a copy of the book camera and each visible page's place on the desk. Maps screen pixels (drawing pixels) to a page
- * and a point on it (fractions), and back.
+ * and a point on it (fractions), and back. A lying page rises from the binding and falls to its edges ([bend]; a page's fifth
+ * number is the u of its bound edge): taken as flat, a selection would lie a line too low.
  */
-class PageMap(private val camera: BookCamera, private val pages: List<Pair<Int, DoubleArray>>) {
+class PageMap(private val camera: BookCamera, private val pages: List<Pair<Int, DoubleArray>>, private val bend: Double = 0.0) {
+    private fun rise(r: DoubleArray, u: Double, v: Double) = if (r.size < 5 || bend <= 0) 0.0 else Stack.restHeight(u.coerceIn(0.0, 1.0), v.coerceIn(0.0, 1.0), r[2], r[3], bend, r[4])
     val pageNumbers get() = pages.map { it.first }
     /** the page under a screen point and the point on it (0..1 each way), or null between / outside the pages */
     fun hit(px: Double, py: Double, margin: Double = 0.0): Triple<Int, Double, Double>? {
-        val w = camera.unproject(px, py)
-        for ((i, r) in pages) { val u = (w[0] - r[0]) / r[2]; val v = (w[1] - r[1]) / r[3]; if (u >= -margin && u <= 1 + margin && v >= -margin && v <= 1 + margin) return Triple(i, u.coerceIn(0.0, 1.0), v.coerceIn(0.0, 1.0)) }
+        for ((i, r) in pages) {
+            var u = 0.0; var v = 0.0; var z = 0.0
+            for (k in 0 until if (bend > 0) 6 else 1) { val w = camera.unproject(px, py, z); u = (w[0] - r[0]) / r[2]; v = (w[1] - r[1]) / r[3]; z = rise(r, u, v) }
+            if (u >= -margin && u <= 1 + margin && v >= -margin && v <= 1 + margin) return Triple(i, u.coerceIn(0.0, 1.0), v.coerceIn(0.0, 1.0))
+        }
         return null
     }
     /** a point on a page (fractions) -> screen pixel, or null when that page is not open */
-    fun toScreen(page: Int, u: Double, v: Double): DoubleArray? { val r = pages.firstOrNull { it.first == page }?.second ?: return null; return camera.project(r[0] + u * r[2], r[1] + v * r[3]) }
+    fun toScreen(page: Int, u: Double, v: Double): DoubleArray? { val r = pages.firstOrNull { it.first == page }?.second ?: return null; return camera.project(r[0] + u * r[2], r[1] + v * r[3], rise(r, u, v)) }
 }

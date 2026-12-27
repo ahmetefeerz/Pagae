@@ -18,7 +18,7 @@
       const r = { text, starts, n: starts.length }; this.cache.set(i, r); return r;
     }
     static regex(q, o) {
-      const esc = q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+'); if (!esc) return null;
+      const esc = q.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+').replace(/i\u0307|[iıIİ]/g, (c) => (o.cs ? c : '(?:i\u0307|[iıIİ])')); if (!esc) return null;   // letter case in Turkish: İ is the capital of i, I of ı
       const src = o.word ? `(?<![\\p{L}\\p{N}_])${esc}(?![\\p{L}\\p{N}_])` : esc;
       try { return new RegExp(src, 'gu' + (o.cs ? '' : 'i')); } catch (e) { return null; }
     }

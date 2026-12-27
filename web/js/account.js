@@ -37,6 +37,7 @@
     pass_wrong: () => T('The current password is not right.', 'Mevcut parola doğru değil.'),
     agree: () => T('Accept the rules and confirm your age to open an account.', 'Hesap açmak için kuralları kabul et ve yaşını onayla.'),
     code_wrong: () => T('That code is not right.', 'Kod doğru değil.'),
+    code_no: () => T('The code is wrong or has expired. Try again, or ask for a new one.', 'Kod doğru değil ya da süresi dolmuş. Yeniden dene veya yeni bir kod iste.'),
     code_old: () => T('This code is no longer valid. Ask for a new one.', 'Bu kod artık geçerli değil. Yeni bir kod iste.'),
     mail: () => T('The email could not be sent. Try again later.', 'E-posta gönderilemedi. Daha sonra tekrar dene.'),
     gone: () => T('This is no longer here.', 'Bu içerik artık yok.'),

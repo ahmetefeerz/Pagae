@@ -1,0 +1,117 @@
+<en-US>
+• New page turn: the page bends, falls and settles like real paper
+• New Efai tab: chat, add a book, continue later
+• Comic reader: single page, spread or long strip, right to left
+• Better EPUB: damaged files are repaired when possible; study mode works with EPUB
+• A free illustrated book about black holes, readable offline
+• Optional account and community: share short quotes, follow readers
+• New logo and app icon
+</en-US>
+<tr-TR>
+• Yeni sayfa çevirme: sayfa gerçek kâğıt gibi kıvrılır, düşer ve yerine oturur
+• Yeni Efai sekmesi: sohbet et, kitap ekle, sonra devam et
+• Çizgi roman okuyucu: tek sayfa, çift sayfa ya da uzun şerit, sağdan sola okuma
+• Daha iyi EPUB: bozuk dosyalar mümkünse onarılır; çalışma modu EPUB ile de çalışır
+• Kara delikler üzerine resimli, internetsiz okunan bir kitap
+• İsteğe bağlı hesap ve topluluk: kısa alıntı paylaş, okurları takip et
+• Yeni logo ve simge
+</tr-TR>
+<de-DE>
+• Neues Umblättern: Die Seite biegt sich, fällt und legt sich wie echtes Papier
+• Neuer Efai-Tab: chatten, Buch hinzufügen, später fortsetzen
+• Comic-Reader: Einzelseite, Doppelseite oder langer Streifen
+• Besseres EPUB: Beschädigte Dateien werden wenn möglich repariert
+• Illustriertes Buch über Schwarze Löcher, offline lesbar
+• Optionales Konto und Community
+• Neues Logo und App-Symbol
+</de-DE>
+<fr-FR>
+• Nouvelle page tournée : elle se courbe, tombe et se pose comme du vrai papier
+• Nouvel onglet Efai : discutez, ajoutez un livre, reprenez plus tard
+• Lecteur de BD : page simple, double page ou longue bande
+• EPUB amélioré : fichiers abîmés réparés si possible
+• Un livre illustré sur les trous noirs, lisible hors ligne
+• Compte et communauté facultatifs
+• Nouveau logo et nouvelle icône
+</fr-FR>
+<es-ES>
+• Nuevo paso de página: se curva, cae y se asienta como papel real
+• Nueva pestaña Efai: chatea, añade un libro y sigue más tarde
+• Lector de cómics: una página, doble página o tira larga
+• Mejor EPUB: los archivos dañados se reparan si es posible
+• Un libro ilustrado sobre agujeros negros, sin conexión
+• Cuenta y comunidad opcionales
+• Nuevo logotipo e icono
+</es-ES>
+<pt-BR>
+• Nova virada de página: ela se curva, cai e se assenta como papel de verdade
+• Nova aba Efai: converse, adicione um livro e continue depois
+• Leitor de quadrinhos: página única, dupla ou tira longa
+• EPUB melhor: arquivos danificados são reparados quando possível
+• Um livro ilustrado sobre buracos negros, offline
+• Conta e comunidade opcionais
+• Novo logotipo e ícone
+</pt-BR>
+<it-IT>
+• Nuovo giro di pagina: si piega, cade e si posa come carta vera
+• Nuova scheda Efai: chatta, aggiungi un libro, riprendi dopo
+• Lettore di fumetti: pagina singola, doppia o striscia lunga
+• EPUB migliorato: i file danneggiati vengono riparati se possibile
+• Un libro illustrato sui buchi neri, leggibile offline
+• Account e community facoltativi
+• Nuovo logo e nuova icona
+</it-IT>
+<ru-RU>
+• Новое перелистывание: страница изгибается и ложится как настоящая бумага
+• Новая вкладка Efai: общайтесь, добавляйте книгу, продолжайте позже
+• Чтение комиксов: одна страница, разворот или длинная лента
+• EPUB: повреждённые файлы по возможности восстанавливаются
+• Иллюстрированная книга о чёрных дырах, доступна офлайн
+• Аккаунт и сообщество по желанию
+• Новый логотип и значок
+</ru-RU>
+<ar>
+• تقليب جديد للصفحات: تنثني الصفحة وتسقط وتستقر مثل الورق الحقيقي
+• تبويب Efai جديد: حادِث وأضِف كتابًا وتابع لاحقًا
+• قارئ قصص مصورة: صفحة واحدة أو صفحتان أو شريط طويل
+• EPUB أفضل: إصلاح الملفات التالفة عند الإمكان
+• كتاب مصور عن الثقوب السوداء يُقرأ دون إنترنت
+• حساب ومجتمع اختياريان
+• شعار وأيقونة جديدان
+</ar>
+<zh-CN>
+• 全新翻页：页面像真纸一样弯曲、落下并贴合
+• 新的 Efai 标签页：聊天、添加图书、稍后继续
+• 漫画阅读器：单页、双页或长条，支持从右到左
+• EPUB 更稳定：尽可能修复损坏的文件
+• 内置黑洞主题插图书，可离线阅读
+• 可选的账号与社区
+• 全新标志和图标
+</zh-CN>
+<ja-JP>
+• 新しいページめくり：本物の紙のように曲がり、落ちて、重なります
+• 新しい Efai タブ：チャット、本の追加、あとで続きから
+• コミックリーダー：単ページ、見開き、縦長。右から左にも対応
+• EPUB を改善：壊れたファイルも可能な限り修復
+• ブラックホールの図解本を収録、オフラインで読めます
+• アカウントとコミュニティは任意
+• 新しいロゴとアイコン
+</ja-JP>
+<ko-KR>
+• 새로운 책장 넘김: 실제 종이처럼 휘고 떨어지고 자리 잡습니다
+• 새 Efai 탭: 대화하고, 책을 추가하고, 나중에 이어가기
+• 만화 뷰어: 한 쪽, 두 쪽, 긴 스크롤, 오른쪽에서 왼쪽
+• EPUB 개선: 손상된 파일을 가능한 한 복구
+• 블랙홀 그림책 수록, 오프라인으로 읽기
+• 선택 사항인 계정과 커뮤니티
+• 새 로고와 아이콘
+</ko-KR>
+<hi-IN>
+• पन्ना पलटने का नया अनुभव: पन्ना असली काग़ज़ की तरह मुड़ता और बैठता है
+• नया Efai टैब: चैट करें, किताब जोड़ें, बाद में जारी रखें
+• कॉमिक रीडर: एक पेज, दो पेज या लंबी पट्टी
+• बेहतर EPUB: ख़राब फ़ाइलें संभव हो तो ठीक की जाती हैं
+• ब्लैक होल पर सचित्र किताब, ऑफ़लाइन पढ़ें
+• खाता और समुदाय वैकल्पिक
+• नया लोगो और आइकन
+</hi-IN>

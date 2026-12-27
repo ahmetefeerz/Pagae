@@ -75,3 +75,4 @@ body.ef-kb .bnav{display:none}body.ef-kb .ef{bottom:0}body.ef-kb .ef-foot{displa
 @media (min-width:840px){.ef{left:84px;bottom:0}.ef-hello ul{grid-template-columns:repeat(3,1fr)}body.ef-on .bnav{border-right-color:rgba(150,182,255,.15)}}
 @media (max-height:520px){.ef-hello{padding-top:0}.ef-foot{display:none}}
 @media (max-width:350px){.ef-mode span{display:none}}
+.ef-doors{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:2px}.ef-doors button{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 15px;border-radius:999px;border:1px solid var(--line2);background:rgba(20,34,78,.72);font:600 14px system-ui}.ef-doors svg{width:18px;height:18px}

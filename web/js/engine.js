@@ -111,6 +111,11 @@
     clear() { const gl = this.gl; gl.clearColor(0.043, 0.047, 0.063, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     get bend() { return 0.062 * (this.bendMul == null ? 1 : this.bendMul); } // bendMul: 0 in a closed book (flat block) .. 1 open
 
+    /** height (px) of a lying page at (u, v): the same surface as rest_h in the page shader. [spine] is the u of its bound edge */
+    restHeight(u, v, w, h, spine) {
+      const b = this.bend; if (!b) return 0; const d = Math.abs(u - spine) * w / h, o = Math.abs(u - 1 + spine) * w / h, s = 2 * v - 1;
+      return b * h * ((1 - Math.exp(-d / 0.07)) - 0.9 * d * d - 0.04 * s * s - 0.42 * (Math.exp(-o / 0.04) + Math.exp(-v / 0.04) + Math.exp(-(1 - v) / 0.04)));
+    }
     get keyLight() { return this._key || [-0.3244, -0.4867, 0.8111]; }
     drawPage(d) {
       const p = this.flat.use(), prof = L.PROFILES[this.effective || 'normal'];

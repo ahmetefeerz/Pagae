@@ -46,7 +46,7 @@ test('page change: the next page in the reading direction is ready before it is 
 test('page colours with blend modes match the pixel loop: text exact, paper tones exact, colours close; photos kept', async ({ boot }) => {
   const { ctx, p, errors } = await boot({ mode: 'viewer' });
   const r = await p.evaluate(() => {
-    const mk = () => { const c = document.createElement('canvas'); c.width = 600; c.height = 400; const g = c.getContext('2d', { alpha: false });
+    const mk = () => { const c = document.createElement('canvas'); c.width = 600; c.height = 400; const g = c.getContext('2d');   // with alpha: grey letter edges; the coloured ones of Windows (ClearType) are no page of ours
       g.fillStyle = '#fff'; g.fillRect(0, 0, 600, 400); g.fillStyle = '#333'; g.font = '18px serif'; for (let y = 30; y < 200; y += 22) g.fillText('Hücre zar protein enerji ölçüm gözlem', 10, y);
       const gr = g.createLinearGradient(0, 0, 600, 0); gr.addColorStop(0, '#e33'); gr.addColorStop(0.5, '#2a2'); gr.addColorStop(1, '#13f'); g.fillStyle = gr; g.fillRect(0, 220, 600, 60);
       g.fillStyle = '#c8a060'; g.fillRect(400, 300, 150, 80); return c; };

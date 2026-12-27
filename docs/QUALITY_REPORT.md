@@ -1,3 +1,48 @@
+# Pagae 3.1.0 — Kalite raporu (2026-12-27, bu makine)
+
+3.0.0 yayımlanmadı; 3.1.0 onun yerini alır. Bulgular ve durumları: [docs/audit-3.1](audit-3.1/README.md).
+
+## Testler
+- Web, tam koşu (`node tests/run.js --jobs 3`, PHP 8.4): **229 passed, 0 failed** (327 s). Önceki koşularda ara sıra kalan `page hold` testi yük değil gerçek hataydı (R-3); düzeltildi.
+- `./gradlew test lintRelease bundleRelease assembleRelease`: başarılı. 158 birim testi, 0 başarısız, 2 atlandı. Lint: 0 hata, 138 uyarı.
+- Hesap sunucusu testleri: 14 passed, 0 failed (PHP 8.4). Düzeltilmiş sunucu dosyaları **canlıya henüz yüklenmedi**.
+- Bağımsız yeniden test (öykünücü): 10 ses senaryosu, sayfa tutma, güncelleme ve kullanıcı bulguları; [ayrıntı](audit-3.1/6-yeniden-test.md).
+
+## Paket
+- versionCode **87**, versionName **3.1.0**, targetSdk 36; izinler 3.0.0 ile aynı. İmza SHA-256 `73e9f307…952129c`: yayındaki 2.5.0 ile aynı.
+- APK 55.525.830 B (3.0.0: 55.119.428 B, +0,41 MB); AAB 47.906.008 B (3.0.0: 47.487.700 B, +0,42 MB).
+- Pakette `gsk_` anahtarı, sahibin kişisel adresi, imza dosyası ve Google test reklam kimliği yok.
+- 3.0.0'ın üzerine kuruldu; kitaplar, okuma yeri ve işaretler korundu.
+
+## Öykünücü ölçümleri (efai36, Android 16, 60 Hz, 4 çekirdek; yeni başlatılmış) — telefon sonucu değildir
+Aynı adımlar, aynı oturum, imzalı sürüm paketleri. Ölçümler 86 kodlu pakette yapıldı; 87'de logo ve sayfa tutma düzeltmesi değişti, yeniden ölçülmedi:
+
+| | 3.0.0 | 3.1.0 |
+|---|---|---|
+| 6 sayfa çevirme, 3 tur: kare p50 | 17 / 17 / 16 ms | 17 / 17 / 17 ms |
+| p95 | 18 / 19 / 18 ms | 20 / 18 / 23 ms |
+| p99 | 18 / 25 / 18 ms | 24 / 18 / 29 ms |
+| geciken kare | %3,2 / 2,2 / 2,1 | %3,2 / 2,4 / 3,2 |
+| işlemci, çevirirken (uygulama + sayfa süreci; 100 = 1 çekirdek) | 22,5 + 12 | 24,5 + 12 |
+| 18 çevirme sonrası bellek (PSS, uygulama + sayfa süreci), 2 kez | 325 / 347 MB | 314 / 308 MB |
+| soğuk açılış | 988 / 469 / 499 ms | 574 / 556 / 475 / 496 / 549 / 487 ms |
+
+Sayfa artık elde canlı çözülüyor; bunun kare süresine etkisi ortancada yok, %95'lik dilimde 0–5 ms.
+
+| Kara delik (3.1.0) | kare hızı | kare p50 / p95 | işlemci |
+|---|---|---|---|
+| Efai sekmesi, hafif düzey (öykünücünün belleği az) | 20/sn | 16 / 18 ms | 9,3 + 4,3 |
+| Kitap sayfası, zayıf cihaz hızı | 15/sn | 17 / 18 ms | 10,0 + 4,6 |
+| Kitap sayfası, canlı resim yokken | 0 | – | 1,0 + 0,3 |
+
+Uzun süre açık kalmış öykünücüde aynı 3.0.0 paketi 150 ms kare veriyordu; o tur sayılmadı, öykünücü yeniden başlatıldı.
+
+## Ölçülmeyen ve denenmeyen
+- **Gerçek telefon** (bağlı değildi): 90/120 Hz, ısınma, pil, gerçek GPU ve bellek. Zengin kara delik düzeyi yalnız bu bilgisayarda ölçüldü (kare başı 0,19 ms, RTX 4060).
+- Yanıt vermeyen sunucu (QA-11) canlı denenmedi, yalnız otomatik testte. XLSX düzenleyip kaydetme ve yerel kitabın sesi elle denenmedi.
+
+---
+
 # Pagae 3.0.0 — Kalite raporu (2026-12-24, bu makine)
 
 ## Kapsam

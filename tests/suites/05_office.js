@@ -43,7 +43,7 @@ test('PPTX: slides with titles, bullets and picture; present mode; export keeps 
 test('old .doc files get a clear message', async ({ boot }) => {
   const { ctx, p } = await boot();
   const msg = await p.evaluate(async () => { try { await Lumen.openBook(new Blob([new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 1, 2, 3])]), 'eski.doc'); return 'opened'; } catch (e) { return e.message; } });
-  assert(/old Office file/.test(msg), msg); await ctx.close();
+  assert(/eski bir Office/.test(msg), msg); await ctx.close();
 });
 
 test('PDF conversions: smaller PDF keeps text, to text, to pictures', async ({ boot }) => {

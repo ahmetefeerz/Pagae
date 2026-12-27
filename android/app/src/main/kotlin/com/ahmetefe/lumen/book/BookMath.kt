@@ -56,10 +56,13 @@ class BookCamera {
         if (zoom != 1.0 || tx != 0.0 || ty != 0.0) for (i in 0 until 4) { val x = out[i]; val y = out[4 + i]; val w = out[12 + i]; out[i] = zoom * x + tx * w; out[4 + i] = zoom * y + ty * w }
         m = out; plane = doubleArrayOf(out[0], out[1], out[3], out[4], out[5], out[7], out[12], out[13], out[15]); inv = inv3(plane); return out
     }
-    /** desk point (z = 0) -> screen pixel */
-    fun project(x: Double, y: Double): DoubleArray { val p = plane; val cx = p[0] * x + p[1] * y + p[2]; val cy = p[3] * x + p[4] * y + p[5]; val w = p[6] * x + p[7] * y + p[8]; return doubleArrayOf((cx / w + 1) * 0.5 * vw, (1 - cy / w) * 0.5 * vh) }
+    /** desk point, [z] above the desk -> screen pixel */
+    fun project(x: Double, y: Double, z: Double = 0.0): DoubleArray { val p = plane; val cx = p[0] * x + p[1] * y + m[2] * z + p[2]; val cy = p[3] * x + p[4] * y + m[6] * z + p[5]; val w = p[6] * x + p[7] * y + m[14] * z + p[8]; return doubleArrayOf((cx / w + 1) * 0.5 * vw, (1 - cy / w) * 0.5 * vh) }
     /** screen pixel -> desk point (z = 0) */
-    fun unproject(px: Double, py: Double): DoubleArray { val nx = 2 * px / vw - 1; val ny = 1 - 2 * py / vh; val i = inv; val x = i[0] * nx + i[1] * ny + i[2]; val y = i[3] * nx + i[4] * ny + i[5]; val w = i[6] * nx + i[7] * ny + i[8]; return doubleArrayOf(x / w, y / w) }
+    fun unproject(px: Double, py: Double) = unproject(px, py, inv)
+    /** screen pixel -> the point at height [z] above the desk that is seen there */
+    fun unproject(px: Double, py: Double, z: Double) = unproject(px, py, inv3(doubleArrayOf(m[0], m[1], m[2] * z + m[3], m[4], m[5], m[6] * z + m[7], m[12], m[13], m[14] * z + m[15])))
+    private fun unproject(px: Double, py: Double, i: DoubleArray): DoubleArray { val nx = 2 * px / vw - 1; val ny = 1 - 2 * py / vh; val x = i[0] * nx + i[1] * ny + i[2]; val y = i[3] * nx + i[4] * ny + i[5]; val w = i[6] * nx + i[7] * ny + i[8]; return doubleArrayOf(x / w, y / w) }
     private fun inv3(m: DoubleArray): DoubleArray {
         val a = m[0]; val b = m[1]; val c = m[2]; val d = m[3]; val e = m[4]; val f = m[5]; val g = m[6]; val h = m[7]; val i = m[8]
         val aa = e * i - f * h; val bb = -(d * i - f * g); val cc = d * h - e * g; val id = 1 / (a * aa + b * bb + c * cc)
@@ -84,7 +87,7 @@ class StackMesh(val vertices: FloatArray, val indices: IntArray, val grow: Float
 
 /** The visible edges of the page block: how thick each side is and what its sloped, slightly uneven edge looks like. */
 object Stack {
-    private const val SPREAD = 1.42; private const val DEPTH = 0.90; private const val MIN_FRACTION = 0.045; private const val ROLL = 0.42; private const val ROLL_W = 0.04; private const val CORNER_R = 0.022
+    private const val UNDER = 0.006; private const val SPREAD = 1.42; private const val DEPTH = 0.90; private const val MIN_FRACTION = 0.045; private const val ROLL = 0.42; private const val ROLL_W = 0.04; private const val CORNER_R = 0.022
     private fun hash1(i: Int, seed: Double): Double { val x = sin(i * 12.9898 + seed * 78.233) * 43758.5453; return x - floor(x) }
 
     /** thickness of the left and right block in pixels for a reading position 0..1 */
@@ -94,6 +97,11 @@ object Stack {
         return doubleArrayOf(side(p), side(1 - p))
     }
     fun sheetCount(t: Double) = min(max(jsRound(t / 2.6), 4), 120)
+    /** height of a lying page at (u, v) in the units of [h]: the same surface as rest_h in the page shader; [spine] is the u of its bound edge */
+    fun restHeight(u: Double, v: Double, w: Double, h: Double, bend: Double, spine: Double): Double {
+        val d = kotlin.math.abs(u - spine) * w / h; val o = kotlin.math.abs(u - 1 + spine) * w / h; val s = 2 * v - 1
+        return bend * h * ((1 - exp(-d / 0.07)) - 0.9 * d * d - 0.04 * s * s - ROLL * (exp(-o / ROLL_W) + exp(-v / ROLL_W) + exp(-(1 - v) / ROLL_W)))
+    }
     fun edgeHeight(pageH: Double, bend: Double, v: Double, aspect: Double): Double {
         val sag = 2 * v - 1
         var h = bend * ((1 - exp(-aspect / 0.07)) - 0.9 * aspect * aspect) - 0.5 * bend * 0.08 * sag * sag
@@ -127,7 +135,8 @@ object Stack {
                 val t = if (row == 1) t1 + 0.45 / n else t0
                 for (k in 0..segments) {
                     val dx = (spread * slope(t, n) + wobble(vs[k], t, h, seed, amp)) * taper[k] - inset[k]
-                    verts[vi++] = (xEdge + outward * dx).toFloat(); verts[vi++] = ys[k].toFloat(); verts[vi++] = (zTop[k] - depth * t).toFloat()
+                    val under = if (i > 0 || row > 0) 0.0 else UNDER * height   // the topmost sheet begins under the page, so the cloth never shows between them (3.1)
+                    verts[vi++] = (xEdge + outward * (dx - under)).toFloat(); verts[vi++] = ys[k].toFloat(); verts[vi++] = (zTop[k] - depth * t).toFloat()
                     verts[vi++] = nx.toFloat(); verts[vi++] = 0f; verts[vi++] = nz.toFloat(); verts[vi++] = row.toFloat(); verts[vi++] = h.toFloat()
                     grow[gi++] = (outward * (dx + inset[k])).toFloat(); grow[gi++] = 0f; grow[gi++] = (-depth * t).toFloat(); grow[gi++] = if (outward > 0) 1f else 0f
                 }

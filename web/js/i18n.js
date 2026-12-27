@@ -8,15 +8,17 @@
   const sys = () => { const n = String(navigator.language || 'en').toLowerCase().slice(0, 2); return codes.includes(n) ? n : 'en'; };
   let pref = 'auto'; try { pref = localStorage.getItem(KEY) || 'auto'; } catch (e) { /* default */ }
   const code = () => (pref === 'auto' || !codes.includes(pref) ? sys() : pref);
-  let cur = code(), dict = {}, pats = [];
+  let cur = code(), dict = {}, pats = [], loaded = false;
   const norm = (s) => String(s).replace(/\s+/g, ' ').trim();
   function load(c) {
-    dict = {}; pats = []; if (c === 'en') return;
-    const d = (L.i18nData && L.i18nData[c]) || null; if (!d) return; dict = d;
+    dict = {}; pats = []; loaded = false; if (c === 'en') return;
+    const d = (L.i18nData && L.i18nData[c]) || null; if (!d) return; dict = d; loaded = true;
     for (const k of Object.keys(d).sort((x, y) => y.length - x.length)) if (k.includes('{0}')) { const re = new RegExp('^' + k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{(\d+)\}/g, '(.+?)') + '$'); pats.push([re, d[k]]); }
   }
   function t(en, tr) {
-    if (cur === 'en' || en == null) return en; if (cur === 'tr' && tr) return tr; const k = norm(en); let v = dict[k]; if (v) return v;
+    if (cur === 'en' || en == null) return en; if (cur === 'tr' && tr) return tr;
+    if (!loaded && L.i18nData && L.i18nData[cur]) load(cur);   // asked before DOMContentLoaded (the first shelf): the dictionary is already here
+    const k = norm(en); let v = dict[k]; if (v) return v;
     for (const [re, out] of pats) { const m = re.exec(k); if (m) return out.replace(/\{(\d+)\}/g, (_, i) => m[+i + 1]); }
     return tr && cur === 'tr' ? tr : en;
   }
@@ -38,7 +40,9 @@
   function set(p) { pref = p; try { localStorage.setItem(KEY, p); } catch (e) { /* private mode */ } apply(); fillSel(); document.dispatchEvent(new CustomEvent('lumen-lang', { detail: cur })); }
   function fillSel() { const s = document.getElementById('lang-sel'); if (!s) return; s.innerHTML = `<option value="auto">${t('Automatic')} (${(LANGS.find((x) => x[0] === sys()) || LANGS[0])[1]})</option>` + LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join(''); s.value = pref; }
   const NAMES = { en: 'English', tr: 'Turkish', de: 'German', fr: 'French', es: 'Spanish', pt: 'Portuguese', it: 'Italian', ru: 'Russian', ar: 'Arabic', zh: 'Chinese', ja: 'Japanese', ko: 'Korean', hi: 'Hindi' };
-  L.i18n = { name: () => NAMES[cur] || 'English', t, set, code, pref: () => pref, LANGS, apply };
+  /** called by the first script after the dictionary: the buttons already on the page are translated before the first paint, not after the last script */
+  function first() { if (cur === 'en' || !document.body) return; load(cur); document.documentElement.lang = cur; document.documentElement.dir = cur === 'ar' ? 'rtl' : 'ltr'; walk(document.body); }
+  L.i18n = { first, name: () => NAMES[cur] || 'English', t, set, code, pref: () => pref, LANGS, apply };
   // load the dictionary of the current language synchronously (blocks parsing for a few ms) so the first paint is already translated
   if (cur !== 'en') { try { document.write('<script src="js/i18n/' + cur + '.js"><\/script>'); } catch (e) { /* ignore */ } }
   window.addEventListener('DOMContentLoaded', () => {

@@ -7,6 +7,7 @@ import java.util.concurrent.Executors
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.random.Random
@@ -98,15 +99,29 @@ object PageSound {
     }
 
     private val worker = Executors.newSingleThreadScheduledExecutor { Thread(it, "page-sound").apply { isDaemon = true } }
-    /** renders and plays one turn (off the UI thread); does nothing when off or silent */
+    /** one voice for all page turns: it is reused, and a new turn ends the one before, so two sheets never rustle over each other */
+    private var track: AudioTrack? = null; private var idle: java.util.concurrent.ScheduledFuture<*>? = null
+    private val asked = java.util.concurrent.atomic.AtomicInteger()
+    private fun voice(): AudioTrack = track ?: AudioTrack.Builder().setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+        .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(RATE).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
+        .setBufferSizeInBytes(FRAMES * 4).setTransferMode(AudioTrack.MODE_STATIC).build().also { track = it }
+    private fun quiet() { val t = track ?: return; if (t.playState == AudioTrack.PLAYSTATE_PLAYING) { t.setVolume(0f); t.pause(); t.flush() } }
+    /** makes the noise and runs the recipe once, so the first turn does not sound late */
+    fun warm() { worker.execute { try { pink(); render(0.3, 0.6, true, false, "page", 0.5) } catch (_: Throwable) { } } }
+    /** silence at once: the book is no longer on the screen. The audio track is given back */
+    fun stop() { asked.incrementAndGet(); worker.execute { try { idle?.cancel(false); quiet(); track?.release() } catch (_: Throwable) { } finally { track = null } } }
+    /** renders and plays one turn (off the UI thread); does nothing when off or silent, or when the sound would come too late */
     fun play(on: Boolean, style: String, volume: Double, dur: Double = 0.4, forward: Boolean = true, light: Boolean = false, speed: Double = 0.6) {
         if (!on || volume <= 0) return
+        val mine = asked.incrementAndGet(); val at = System.nanoTime()
         worker.execute { try {
-            val s = render(dur, speed, forward, light, pickKind(style), volume); val pcm = ShortArray(s.size) { (s[it] * 32767).toInt().toShort() }
-            val t = AudioTrack.Builder().setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-                .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(RATE).setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build())
-                .setBufferSizeInBytes(pcm.size * 2).setTransferMode(AudioTrack.MODE_STATIC).build()
-            t.write(pcm, 0, pcm.size); t.play(); worker.schedule({ try { t.release() } catch (_: Throwable) { } }, (pcm.size / 2 * 1000L / RATE) + 200, java.util.concurrent.TimeUnit.MILLISECONDS)
-        } catch (_: Throwable) { } }
+            if (mine != asked.get()) return@execute                       // a newer turn is already waiting
+            val s = render(dur, speed, forward, light, pickKind(style), volume); val late = (System.nanoTime() - at) / 1e9; if (mine != asked.get() || late > 0.16) return@execute
+            val skip = (late * RATE).toInt() * 2; val pcm = ShortArray(FRAMES * 2) { val i = it + skip; if (i < s.size) (s[i] * 32767 * min(1f, it / 176f)).toInt().toShort() else 0 }   // what was lost while rendering is cut off, so the landing stays on time
+            val t = voice(); quiet(); if (t.state == AudioTrack.STATE_INITIALIZED) t.stop(); t.write(pcm, 0, pcm.size); t.reloadStaticData(); t.setVolume(1f); t.play()
+            idle?.cancel(false); idle = worker.schedule({ try { track?.release() } catch (_: Throwable) { } finally { track = null } }, 20, java.util.concurrent.TimeUnit.SECONDS)
+        } catch (_: Throwable) { track = null } }
     }
+    /** the longest turn that is rendered, in frames */
+    private const val FRAMES = 68_900
 }

@@ -74,7 +74,7 @@
   }
   function endFocus(silent) {
     if (!fc) return; fc = null; document.body.classList.remove('focus'); hud().classList.add('hidden'); $('fc-sheet').classList.add('hidden');
-    try { const awake = A.store.get('awake', true); setAwake(awake !== false); } catch (e) { /* ignore */ }
+    if (L.applyAwake) L.applyAwake();
     if (!silent) A.toast('Focus session ended.');
   }
   function focusTick(now) {

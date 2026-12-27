@@ -128,7 +128,7 @@ test('Notebook: 3D default view opens the book directly; settings switch back to
 
 test('Notebook: voice recording without a microphone fails honestly; quick note adds a page', async ({ boot }) => {
   const { ctx, p, errors } = await boot({ lang: 'en' });
-  await p.click('#bnav [data-t="notes"]'); await p.click('#hub [data-nh="quick"]'); await p.waitForTimeout(900);
+  await p.click('#bnav [data-t="notes"]'); await p.click('#hub [data-nh="quick"]'); await p.waitForFunction(() => Lumen.nbedit.state && Lumen.nbedit.state.rec && Lumen.nbedit.state.nb); await p.waitForTimeout(300);
   const q = await p.evaluate(() => ({ t: Lumen.nbedit.state.rec.title, n: Lumen.nb.live(Lumen.nbedit.state.nb).length, quick: Lumen.nbedit.state.rec.nbQuick }));
   assert(q.t === 'Quick notes' && q.n === 2 && q.quick, 'quick ' + JSON.stringify(q));
   await p.evaluate(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })); });

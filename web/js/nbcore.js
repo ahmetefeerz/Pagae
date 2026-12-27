@@ -133,6 +133,22 @@
     return zip().zipStore(items, null, TYPE);
   }
   async function isNotebook(blob) { try { const z = await zip().zipList(blob); return !!(z && z.has(MANIFEST)); } catch (e) { return false; } }
+  /** A notebook file can come from anyone, and its text goes into the page as HTML: only what the editor itself could have written
+   *  gets in. Ids keep letters, digits, - and _ (the same rule everywhere, so links between pages survive). */
+  const cleanId = (v) => String(v == null ? '' : v).replace(/[^\w-]/g, '').slice(0, 64), num = (v) => (Number.isFinite(+v) ? +v : 0), text = (v, n) => String(v == null ? '' : v).slice(0, n);
+  function clean(m) {
+    const list = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []), obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+    m.title = text(m.title, 200); if (!/^#[0-9a-f]{3,8}$/i.test(m.color)) m.color = COLORS[0]; if (!PAPERS.includes(m.paper)) m.paper = 'lined';
+    const block = (b) => {
+      const o = Object.assign({}, b, { id: cleanId(b.id) || uid('k'), t: cleanId(b.t) || 'p' }); o.x = typeof b.x === 'string' ? sanitize(b.x) : '';
+      if (b.ind != null) o.ind = Math.min(Math.max(Math.round(num(b.ind)), 0), 12); if (b.att != null) o.att = cleanId(b.att); if (b.pid != null) o.pid = cleanId(b.pid); if (b.cap != null) o.cap = text(b.cap, 300);
+      if (b.url != null) o.url = okHref(b.url) ? text(b.url, 4000).trim() : ''; if (b.rows != null) o.rows = (Array.isArray(b.rows) ? b.rows : []).filter(Array.isArray).map((r) => r.map((c) => (typeof c === 'string' ? sanitize(c) : ''))); return o;
+    };
+    m.pages = list(m.pages).map((p) => Object.assign({}, p, { id: cleanId(p.id) || uid('p'), parent: p.parent ? cleanId(p.parent) : null, title: text(p.title, 200), tags: (Array.isArray(p.tags) ? p.tags : []).map((t) => text(t, 60)), blocks: list(p.blocks).map(block),
+      audio: list(p.audio).map((r) => Object.assign({}, r, { att: cleanId(r.att), dur: num(r.dur), marks: list(r.marks).map((k) => ({ t: num(k.t), b: cleanId(k.b) })) })) }, p.bg ? { bg: cleanId(p.bg) } : {}));
+    m.atts = Object.fromEntries(Object.entries(obj(m.atts)).filter(([, a]) => a && typeof a === 'object').map(([id, a]) => [cleanId(id), Object.assign({}, a, { from: id, name: text(a.name, 160), mime: text(a.mime, 100) })]));
+    m.stash = obj(m.stash); m.bookMap = Array.isArray(m.bookMap) ? m.bookMap.filter(Array.isArray) : []; return m;
+  }
   /** a stored notebook back into memory; the attachments become Blobs of their own (saving writes a new file that must not
    *  point into the old one) */
   async function unpack(blob) {
@@ -140,8 +156,8 @@
     const mb = await zip().entry(blob, z.get(MANIFEST)); if (!mb) throw new Error(T('This notebook file is damaged.', 'Bu not defteri dosyası bozuk.'));
     let m; try { m = JSON.parse(await mb.text()); } catch (e) { throw new Error(T('This notebook file is damaged.', 'Bu not defteri dosyası bozuk.')); }
     if (!m || m.kind !== KIND || !Array.isArray(m.pages)) throw new Error(T('This notebook file is damaged.', 'Bu not defteri dosyası bozuk.'));
-    const nb = Object.assign({ atts: {}, bookMap: [], stash: {} }, m, { _blobs: new Map(), _crc: new Map() });
-    for (const [id, a] of Object.entries(nb.atts)) { const ent = z.get('a/' + id); if (!ent) { delete nb.atts[id]; continue; } const s = await zip().entry(blob, ent, a.mime || ''); if (!s) continue; nb._blobs.set(id, new Blob([await s.arrayBuffer()], { type: a.mime || '' })); }
+    const nb = Object.assign({ atts: {}, bookMap: [], stash: {} }, clean(m), { _blobs: new Map(), _crc: new Map() });
+    for (const [id, a] of Object.entries(nb.atts)) { const ent = z.get('a/' + a.from); delete a.from; if (!ent) { delete nb.atts[id]; continue; } const s = await zip().entry(blob, ent, a.mime || ''); if (!s) continue; nb._blobs.set(id, new Blob([await s.arrayBuffer()], { type: a.mime || '' })); }
     for (const p of nb.pages) { p.blocks = Array.isArray(p.blocks) && p.blocks.length ? p.blocks : [blk('p')]; p.tags = p.tags || []; p.audio = p.audio || []; }
     if (!nb.pages.length) nb.pages.push(newPage(T('Untitled page', 'Adsız sayfa')));
     return nb;

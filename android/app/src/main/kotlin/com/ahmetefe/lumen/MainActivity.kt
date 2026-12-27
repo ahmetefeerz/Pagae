@@ -130,7 +130,6 @@ class MainActivity : Activity() {
         // edge to edge on every Android version (Android 15+ does it anyway): see-through bars, the page keeps clear of them in
         // applyInsets, and setBarColor() colours what shows behind them - no deprecated bar-colour calls
         androidx.core.view.WindowCompat.enableEdgeToEdge(window)
-        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         files = FileIo(this)
         state?.getString("pagae_save")?.let { p -> val f = File(p); if (f.isFile && f.canonicalPath.startsWith(files.sharedDir.canonicalPath)) pendingSave = f }
         web = WebView(this); web.setBackgroundColor(BG)
@@ -153,7 +152,8 @@ class MainActivity : Activity() {
         // Android 15+ draws apps edge to edge: keep the page clear of the status bar, the navigation bar, the cutout and the keyboard
         root.setOnApplyWindowInsetsListener { v, insets -> applyInsets(v, insets) }
         root.post { root.requestApplyInsets() }
-        if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { goBack() }
+        if (Build.VERSION.SDK_INT >= 34) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, EdgeBack { y -> goBack(y) })
+        else if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { goBack() }
 
         loader = WebViewAssetLoader.Builder()
             .setDomain(DOMAIN)
@@ -426,6 +426,11 @@ class MainActivity : Activity() {
         @JavascriptInterface fun setImmersive(on: Boolean) { userImmersive = on; runOnUiThread { applyImmersive() } }
         /** starts / stops sending the phone's lean to the page (Lumen.bookcover.feed); returns false when the phone has no accelerometer */
         @JavascriptInterface fun tilt(on: Boolean): Boolean { val has = (getSystemService(SENSOR_SERVICE) as? android.hardware.SensorManager)?.getDefaultSensor(android.hardware.Sensor.TYPE_ACCELEROMETER) != null; runOnUiThread { tiltWanted = on; tiltApply() }; return has }
+        /** keeps the back gesture off the outer edge of the open 3D book between two heights (dp from the top); 0, 0 gives the edges back */
+        @JavascriptInterface fun edgeGuard(top: Int, bottom: Int) { runOnUiThread {
+            if (Build.VERSION.SDK_INT < 29) return@runOnUiThread; val d = resources.displayMetrics.density; val w = (32 * d).toInt(); val t = (top.coerceIn(0, 10000) * d).toInt(); val b = (bottom.coerceIn(0, 10000) * d).toInt()
+            web.systemGestureExclusionRects = if (b <= t) emptyList() else listOf(android.graphics.Rect(0, t, w, b), android.graphics.Rect(web.width - w, t, web.width, b))
+        } }
         @JavascriptInterface fun keepAwake(on: Boolean) { runOnUiThread { if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) } }
 
         /** opens the native (Kotlin + OpenGL ES) book preview for a document the native PDF engine has open */
@@ -446,6 +451,13 @@ class MainActivity : Activity() {
                 com.ahmetefe.lumen.book.BookActivity.pendingBg = b; com.ahmetefe.lumen.book.BookActivity.pendingBgDim = (if (dim.isFinite()) dim else 0.3).coerceIn(0.0, 0.9); true
             } catch (_: Throwable) { false }
         }
+        /** what the native book of [id] left behind when the app was ended while it was open: {page, ops}, or ""; taken = true lets it go */
+        @JavascriptInterface fun nativeBookPending(id: String?, taken: Boolean): String {
+            if (id.isNullOrEmpty()) return ""; val f = com.ahmetefe.lumen.book.BookActivity.keptFile(this@MainActivity, id)
+            return try { if (taken) { f.delete(); "" } else if (f.isFile && f.length() < 4_000_000) f.readText() else "" } catch (_: Exception) { "" }
+        }
+        /** the library has taken the edited Office file in: the draft that stood in for it can go, unless a newer one is there */
+        @JavascriptInterface fun officeSaved(id: String?, name: String?) { if (!id.isNullOrEmpty() && !name.isNullOrEmpty()) com.ahmetefe.lumen.ui.OfficeStudioActivity.dropDraft(this@MainActivity, id, name) }
         @JavascriptInterface fun nativeBook(doc: String?, page: Int, look: String?): Boolean {
             if (doc == null || PdfEngine.pageSizes(doc) == null) return false
             val l = (look ?: "").take(4000); val lang = try { org.json.JSONObject(l).optString("lang") } catch (_: Exception) { "" }
@@ -703,7 +715,7 @@ class MainActivity : Activity() {
         }
         if (req == REQ_SAVE) {
             val f = pendingSave; pendingSave = null; val dst = data?.data
-            if (res == RESULT_OK && dst != null && f == null) Thread { try { android.provider.DocumentsContract.deleteDocument(contentResolver, dst) } catch (_: Exception) { }
+            if (res == RESULT_OK && dst != null && f == null) Thread { files.dropIfEmpty(dst)
                 js("Lumen.app&&Lumen.app.toast(Lumen.i18n.t('Could not save the file.','Dosya kaydedilemedi.'))") }.start()
             if (res == RESULT_OK && dst != null && f != null) Thread {
                 try {
@@ -845,7 +857,15 @@ class MainActivity : Activity() {
 
     // ---- back, full screen, keys, lifecycle -------------------------------------------------------------------------
     /** the page decides what Back does (close a sheet, leave the book...); when it has nothing to close the app finishes */
-    private fun goBack() { intro?.let { if (it.showing) { it.skip(); return } }; web.evaluateJavascript("(window.__lumenBack ? window.__lumenBack() : false)") { v -> if (v != "true") finish() } }
+    private fun goBack(edgeY: Float? = null) { intro?.let { if (it.showing) { it.skip(); return } }; val e = if (edgeY == null) "null" else "{y:" + (edgeY / resources.displayMetrics.density) + "}"; web.evaluateJavascript("(window.__backEdge = $e, window.__lumenBack ? window.__lumenBack() : false)") { v -> if (v != "true") finish() } }
+
+    /** Android 14+: also tells how high on the screen a back swipe began (px); null for the back button */
+    @androidx.annotation.RequiresApi(34) private class EdgeBack(val back: (Float?) -> Unit) : android.window.OnBackAnimationCallback {
+        private var y: Float? = null
+        override fun onBackStarted(backEvent: android.window.BackEvent) { y = backEvent.touchY.takeIf { !it.isNaN() } }
+        override fun onBackCancelled() { y = null }
+        override fun onBackInvoked() { val at = y; y = null; back(at) }
+    }
 
     // Android 13+ uses the OnBackInvokedCallback registered in onCreate; this path serves Android 7-12 only
     @android.annotation.SuppressLint("GestureBackNavigation") @Deprecated("used below Android 13") override fun onBackPressed() { goBack() }

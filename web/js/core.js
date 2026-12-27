@@ -72,15 +72,18 @@
       }
       this.m = m;
       this.plane = [m[0], m[1], m[3], m[4], m[5], m[7], m[12], m[13], m[15]];
-      this.inv = inv3(this.plane);
+      this.inv = inv3(this.plane); this.iz = 0;
       return m;
     }
-    project(x, y) {
-      const p = this.plane, cx = p[0]*x + p[1]*y + p[2], cy = p[3]*x + p[4]*y + p[5], w = p[6]*x + p[7]*y + p[8];
+    /** where a point z px above the book is seen */
+    project(x, y, z = 0) {
+      const p = this.plane, m = this.m, cx = p[0]*x + p[1]*y + z*m[2] + p[2], cy = p[3]*x + p[4]*y + z*m[6] + p[5], w = p[6]*x + p[7]*y + z*m[14] + p[8];
       return [(cx / w + 1) * 0.5 * this.vw, (1 - cy / w) * 0.5 * this.vh];
     }
-    unproject(px, py) {
-      const n = [2 * px / this.vw - 1, 1 - 2 * py / this.vh, 1], i = this.inv;
+    /** the point of the plane at height z (px above the book) that is seen at a point of the screen */
+    unproject(px, py, z = 0) {
+      if (z && this.iz !== z) { const m = this.m, p = this.plane; this.iz = z; this.invz = inv3([p[0], p[1], p[2] + z * m[2], p[3], p[4], p[5] + z * m[6], p[6], p[7], p[8] + z * m[14]]); }
+      const n = [2 * px / this.vw - 1, 1 - 2 * py / this.vh, 1], i = z ? this.invz : this.inv;
       const x = i[0]*n[0] + i[1]*n[1] + i[2]*n[2], y = i[3]*n[0] + i[4]*n[1] + i[5]*n[2], w = i[6]*n[0] + i[7]*n[1] + i[8]*n[2];
       return [x / w, y / w];
     }
@@ -108,7 +111,7 @@
   L.smoothstep = smooth;
 
   // ---- Page stack geometry (page_stack_geometry.py) ---------------------------------------
-  const SPREAD = 1.42, DEPTH = 0.90, MIN_FRACTION = 0.045, ROLL = 0.42, ROLL_W = 0.04, CORNER_R = 0.022;
+  const SPREAD = 1.42, DEPTH = 0.90, MIN_FRACTION = 0.045, ROLL = 0.42, ROLL_W = 0.04, CORNER_R = 0.022, UNDER = 0.006;
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
   const hash1 = (i, seed) => { const x = Math.sin(i * 12.9898 + seed * 78.233) * 43758.5453; return x - Math.floor(x); };
   const Stack = {
@@ -154,7 +157,8 @@
           const t = row ? t1 + 0.45 / n : t0;   // each sheet runs a little under the next one: no gaps where the lines wobble
           for (let k = 0; k <= segments; k++) {
             const dx = (spread * Stack.slope(t, n) + Stack.wobble(vs[k], t, h, seed, amp)) * taper[k] - inset[k];
-            verts.push(xEdge + outward * dx, ys[k], zTop[k] - depth * t, nx, 0, nz, row, h); grow.push(outward * (dx + inset[k]), 0, -depth * t, outward > 0 ? 1 : 0);
+            const under = i || row ? 0 : UNDER * height;   // the topmost sheet begins under the page: ending exactly at its edge, the cloth showed through in dots (3.1)
+            verts.push(xEdge + outward * (dx - under), ys[k], zTop[k] - depth * t, nx, 0, nz, row, h); grow.push(outward * (dx + inset[k]), 0, -depth * t, outward > 0 ? 1 : 0);
           }
         }
         const stride = segments + 1;

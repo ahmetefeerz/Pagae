@@ -1,0 +1,18 @@
+{
+ "source": "efeerzurum-site/blender/gargantua.blend",
+ "source_sha256": "dd664a1e8987b34f3526d5904958db322bbe25544ba60cdda3879b12596a0f21",
+ "files": {
+  "plasma.webp": {
+   "bytes": 147480,
+   "sha256": "5453d9c3d47fcf55da43489ca622baa5ab4d7fce96c23e94ae1f1912d243717a"
+  },
+  "sky.webp": {
+   "bytes": 13068,
+   "sha256": "45ad15b0c7d27af4b6a9db55dd9dd0475ed393c71e053b920a417febdae02311"
+  },
+  "matter.bin": {
+   "bytes": 8000,
+   "sha256": "352d7ec1e639d3c8402cb2a7cc4403c3210e7fce7ac087926ed02084b90cd963"
+  }
+ }
+}

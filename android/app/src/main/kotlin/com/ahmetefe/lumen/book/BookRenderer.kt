@@ -26,8 +26,8 @@ interface BookEvents {
     fun zoomChanged(zoom: Double) {}
     /** the drawing resolution should change to this size (adaptive resolution) */
     fun resize(width: Int, height: Int, step: Int) {}
-    /** a page started turning (for its sound): direction, duration (s), how fast (0..1.5), a light snap-back */
-    fun turnSound(forward: Boolean, dur: Double, speed: Double, light: Boolean) {}
+    /** the page has changed and its leaf is on its way down: direction, how long it still falls (s), how fast (0..1.5). Exactly once per page change */
+    fun turnSound(forward: Boolean, dur: Double, speed: Double) {}
 }
 
 /**
@@ -67,7 +67,7 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
     private val spread get() = vw > vh
     private var told = -1
 
-    private class Slot(val slotNo: Int, val forward: Boolean, val edgeRight: Boolean, val under: Int, val back: Int)
+    private class Slot(val slotNo: Int, val forward: Boolean, val edgeRight: Boolean, val under: Int, val back: Int) { /** the left page the leaf was lifted from, once its turn has counted */ var from = -1; val done get() = from >= 0 }
     private var slot: Slot? = null
     private var lastNanos = 0L
 
@@ -122,7 +122,9 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
         val x0 = if (c != null && c.t < 1 && spread) xL + (1 - ease(c.t)) * pw / 2 * (if (c.front) -1 else 1) else xL       // a closed book sits in the middle of the desk
         return Layout(pw, ph, y, arrayOf(doubleArrayOf(x0, y, pw, ph), doubleArrayOf(x0 + pw, y, pw, ph)), doubleArrayOf(padX, padY, availW, availH))
     }
-    private fun pageAt(s: Int): Int { val i = cur + s; return if (i in 0 until pageCount) i else -1 }
+    /** left page of the spread that is drawn: until a turning leaf has landed this is still the one it was lifted from */
+    private val shown get() = slot?.let { if (it.done) it.from else cur } ?: cur
+    private fun pageAt(s: Int): Int { val i = shown + s; return if (i in 0 until pageCount) i else -1 }
     private val canNext get() = cur + 2 < pageCount
     private val canPrev get() = cur - 2 >= 0
     private fun applyCamera() { camera.zoom = zoom.zoom; camera.tx = zoom.panX; camera.ty = zoom.panY }
@@ -168,8 +170,8 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
         if (vw <= 1 || curl.busy || closed || gest != null || (cv?.let { it.t < 0.999 } == true) || abs(focusPos - focusTarget) > 1e-3) return null
         val lay = layout(); val cam = BookCamera(); cam.zoom = zoom.zoom; cam.tx = zoom.panX; cam.ty = zoom.panY; cam.update(vw, vh, lay.ref)
         val list = ArrayList<Pair<Int, DoubleArray>>()
-        if (spread) { for (s in 0..1) { val i = cur + s; if (i in 0 until pageCount) list.add(i to lay.rects[s]) } } else { val i = cur + focus; if (i in 0 until pageCount) list.add(i to lay.rects[focus]) }
-        return PageMap(cam, list)
+        if (spread) { for (s in 0..1) { val i = cur + s; if (i in 0 until pageCount) list.add(i to lay.rects[s] + (1.0 - s)) } } else { val i = cur + focus; if (i in 0 until pageCount) list.add(i to lay.rects[focus] + (1.0 - focus)) }
+        return PageMap(cam, list, bend)
     }
     /** a long press became a text selection: whatever the finger had started (a page lift, a pan) is let go */
     fun cancelTouch() {
@@ -183,12 +185,13 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
         ensureTextures(); requestRender()
     }
     private fun takeReady() {
-        var budget = if (cv?.let { it.t != it.target } == true) 1 else Int.MAX_VALUE     // the cover swinging: one page picture per frame, never a burst
+        val busy = curl.active || cv?.let { it.t != it.target } == true; var budget = if (busy) 1 else Int.MAX_VALUE     // a leaf or the cover on the move: one page picture per frame, never a burst
         while (budget-- > 0) {
             val r = ready.poll() ?: break; pending.remove(r.key); val i = r.page; val th = r.h; val b = r.bitmap
             if (b !== EMPTY && r.gen != markGen && i in markTouched) { b.recycle(); ensureTextures(); continue }      // painted with boxes that are no longer current
             if (b !== EMPTY) { val old = tex[i]; if (old == null || old.h <= th) { tex.put(i, Tex(GlTex.fromBitmap(b), th)); old?.let { GlTex.delete(it.id) } }; b.recycle() }
         }
+        if (busy && ready.isNotEmpty()) requestRender()
         while (tex.size > 10) { val far = tex.keys.maxByOrNull { abs(it - cur) } ?: break; if (abs(far - cur) <= 3) break; tex.remove(far)?.let { GlTex.delete(it.id) } }
     }
 
@@ -200,9 +203,9 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
         lastNanos = now
         takeReady(); takeArt(now)
         if (holdForCover) { drawDesk(); requestRenderIfArt(); return }
-        val coverBusy = stepCover(now, dt)
+        val coverBusy = stepCover(now, dt); if (curl.state == CurlState.COMPLETING) commitTurn()
         when (curl.update(dt * look.anim)) {
-            CurlEvent.COMPLETED -> slot?.let { s -> slot = null; cur += if (s.forward) 2 else -2; focus = if (s.forward) 0 else 1; focusTarget = focus.toDouble(); ensureTextures() }
+            CurlEvent.COMPLETED -> { commitTurn(); slot = null; ensureTextures() }
             CurlEvent.SNAPPED -> { slot = null; focusTarget = focus.toDouble() }
             null -> {}
         }
@@ -214,7 +217,7 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
 
         GLES30.glClearColor(0.043f, 0.047f, 0.063f, 1f); GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
         val lay = layout(); applyCamera(); val proj = camera.update(vw, vh, lay.ref)
-        val read = (cur + (slot?.let { if (it.forward) 2 else -2 } ?: 0) * curl.settled) / max(pageCount - 1, 1);   // moves on while a leaf lands, so the blocks change with it
+        val read = (shown + (slot?.let { if (it.forward) 2 else -2 } ?: 0) * curl.settled) / max(pageCount - 1, 1);   // moves on while a leaf lands, so the blocks change with it
          val cover = cv; val a = art
         if (cover != null && a != null && cover.t < 1) drawOpening(lay, cover, a, read, proj)
         else {
@@ -239,7 +242,7 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
         drawShafts()
         capture?.let { cb -> capture = null; cb(readBack()) }
         val p = page; if (p != told && !curl.active) { told = p; events.pageChanged(p) }
-        if (curl.active || coverBusy || tilting || abs(focusTarget - focusPos) > 0.001 || zoom.animating || ready.isNotEmpty()) requestRender() else lastNanos = 0L     // nothing moving: stop drawing
+        if ((curl.active && !curl.still) || coverBusy || tilting || abs(focusTarget - focusPos) > 0.001 || zoom.animating || ready.isNotEmpty()) requestRender() else lastNanos = 0L     // nothing moving: stop drawing
     }
 
     /** the next drawn frame as a picture (checks and diagnostics); set on the GL thread */
@@ -310,7 +313,7 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
         if (under != null) drawPage(under, proj)
         val p = leafProg.use(); val prof = profile; val eye = max(camera.distance, 0.2) * vh
         p.mvp(Mat4.mul(proj, Mat4.mul(Mat4.translation(page.x + (if (k.dir > 0) 0.0 else page.w), page.y), Mat4.scale(page.h, page.h, page.h))))
-        p.set("u_dist", eye * 0.15, eye * 2.5); p.vec3s("u_c", k.shape); p.set("u_leaf", doubleArrayOf(k.dir, k.was, k.becomes, min(1.0, 0.58 / (0.95 * k.aspect))))
+        p.set("u_dist", eye * 0.15, eye * 2.5); p.vec3s("u_c", k.shape); p.set("u_grip", k.grip); p.set("u_leaf", doubleArrayOf(k.dir, k.was, k.becomes, min(1.0, 0.58 / (0.95 * k.aspect))))
         p.set("u_bend", bend); p.set("u_spine", page.spine); p.set("u_page_aspect", k.aspect); p.set("u_spine_strength", 1.0); p.set("u_seeds", page.seed, back?.seed ?: 3.0); p.set("u_stacks", page.stack, back?.stack ?: 0.0)
         p.set("u_ambient", prof.ambient); p.set("u_diffuse", prof.diffuse); p.set("u_specular", prof.specular); p.set("u_grain", prof.grain * look.grain); p.set("u_paper", look.paper); p.set("u_key", keyLight())
         p.set("u_on", k.inAir); p.set("u_alpha", 1.0); p.set("u_brightness", 1.0); p.set("u_texture", 0); p.set("u_back", 1); p.set("u_has_back", if (back != null) 1 else 0); lamp(p)
@@ -519,7 +522,7 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
 
     // ---- touch (called on the GL thread, in drawing pixels) --------------------------------------------------------------
     private class Pt(var x: Double, var y: Double)
-    private class Pointer(val id: Int, val x0: Double, val y0: Double, val t0: Long, var curl: Boolean, val pan: Boolean, var moved: Double, var lx: Double, var ly: Double, val dead: Boolean, val rect: DoubleArray)
+    private class Pointer(val id: Int, val x0: Double, val y0: Double, val t0: Long, var curl: Boolean, val pan: Boolean, var moved: Double, var lx: Double, var ly: Double, val dead: Boolean, var rect: DoubleArray) { var nograb = false }
     private class Gesture(val d0: Double, val m0: DoubleArray, val z0: Double, val pan0: DoubleArray)
     private val pts = HashMap<Int, Pt>(); private var pointer: Pointer? = null; private var gest: Gesture? = null
     private class Tap(val t: Long, val x: Double, val y: Double)
@@ -531,7 +534,30 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
         fun at(i: Int) = if (i in 0 until pageCount) i else -1
         return Slot(slotNo, edgeRight, edgeRight, at(nxt + slotNo), at(nxt + (1 - slotNo)))
     }
-    private fun pageSpace(px: Double, py: Double, r: DoubleArray): DoubleArray { val w = camera.unproject(px, py); return doubleArrayOf((w[0] - r[0]) / r[3], (w[1] - r[1]) / r[3]) }
+    /** a point of the glass on the page, in page heights, and how far the line of sight moves there per page height above the book */
+    private fun pageSpace(px: Double, py: Double, r: DoubleArray): DoubleArray { val w = camera.unproject(px, py); val t = camera.unproject(px, py, r[3]); return doubleArrayOf((w[0] - r[0]) / r[3], (w[1] - r[1]) / r[3], (t[0] - w[0]) / r[3], (t[1] - w[1]) / r[3]) }
+    /** the page a turning leaf lies on, now: the drawing size may have changed since the finger went down (adaptive resolution) */
+    private fun turnRect(p: Pointer): DoubleArray { val s = slot ?: return p.rect; val lay = layout(); applyCamera(); camera.update(vw, vh, lay.ref); return lay.rects[s.slotNo] }
+    /** the finger takes the leaf on that side of the book where it lies on it */
+    private fun grab(edgeRight: Boolean, px: Double, py: Double): DoubleArray? {
+        val s = beginSlot(edgeRight) ?: return null; val lay = layout(); val rect = lay.rects[s.slotNo]; val at = pageSpace(px, py, rect)
+        slot = s; curl.cancel(); curl.quality = look.quality; curl.beginDrag(edgeRight, at[1], lay.pw / lay.ph, s.forward, at[0]); requestRender(); return rect
+    }
+    /** a pull that starts anywhere else on a page takes the leaf at that very point, as soon as it is clearly sideways and towards the spine */
+    private fun grabInside(p: Pointer, px: Double, py: Double) {
+        if (p.nograb || p.pan || curl.busy || zoom.active || p.moved < slop) return; val dx = px - p.x0; val dy = py - p.y0
+        if (abs(dx) < abs(dy) * 0.45) { if (p.moved > slop * 3) p.nograb = true; return }
+        val lay = layout(); applyCamera(); camera.update(vw, vh, lay.ref); val w = camera.unproject(p.x0, p.y0); val right = dx < 0; val r = lay.rects[if (right) 1 else 0]
+        if (!spread && focus != (if (right) 1 else 0)) return; if (w[0] < r[0] || w[0] > r[0] + r[2] || w[1] < r[1] || w[1] > r[1] + r[3]) return
+        val rect = grab(right, p.x0, p.y0); if (rect == null) p.nograb = true else { p.curl = true; p.rect = rect }
+    }
+    /** The one place where a turning leaf changes the page, and the only one that makes a page sound: first the index moves, then - if it
+     *  really did - the sound starts, as long as the rest of the fall, so its landing is heard when the leaf lands. */
+    private fun commitTurn() {
+        val s = slot ?: return; val to = cur + if (s.forward) 2 else -2; if (s.done || to !in 0 until pageCount) return
+        s.from = cur; cur = to; focus = if (s.forward) 0 else 1; focusTarget = focus.toDouble()
+        val dur = max(curl.left / max(look.anim, 0.1), 0.16); events.turnSound(s.forward, dur, (0.4 / dur).coerceIn(0.3, 1.2))
+    }
     private fun nowSec() = System.nanoTime() / 1e9
     private fun nowMs() = System.nanoTime() / 1_000_000
 
@@ -549,8 +575,7 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
             applyCamera(); camera.update(vw, vh, lay.ref)
             val w = camera.unproject(px, py); val zone = 0.38 * lay.pw; val rl = lay.rects[0]; val rr = lay.rects[1]; val canR = spread || focus == 1; val canL = spread || focus == 0
             val edge: Boolean? = when { canR && w[0] >= rr[0] + rr[2] - zone && w[0] <= rr[0] + rr[2] + lay.pw * 0.2 -> true; canL && w[0] <= rl[0] + zone && w[0] >= rl[0] - lay.pw * 0.2 -> false; else -> null }
-            val s = if (edge != null) beginSlot(edge) else null
-            if (s != null && edge != null) { rect = lay.rects[s.slotNo]; slot = s; curl.cancel(); curl.beginDrag(edge, pageSpace(px, py, rect)[1], lay.pw / lay.ph, s.forward); curling = true; requestRender() }
+            if (edge != null) grab(edge, px, py)?.let { rect = it; curling = true }
         }
         pointer = Pointer(id, px, py, nowMs(), curling, zoomed, 0.0, px, py, false, rect)
     }
@@ -564,7 +589,8 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
         }
         val p = pointer ?: return; if (p.id != id || p.dead) return
         p.moved = max(p.moved, hypot(px - p.x0, py - p.y0))
-        if (p.curl) { curl.dragTo(pageSpace(px, py, p.rect), nowSec()); requestRender() }
+        if (!p.curl) grabInside(p, px, py)
+        if (p.curl) { curl.dragTo(pageSpace(px, py, turnRect(p)), nowSec()); requestRender() }
         else if (p.pan) { setPan(zoom.panX + 2 * (px - p.lx) / vw, zoom.panY - 2 * (py - p.ly) / vh, zoom.zoom); requestRender() }
         p.lx = px; p.ly = py
     }
@@ -585,8 +611,7 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
         if (p.dead) return
         val tap = !cancelled && p.moved < slop && nowMs() - p.t0 < 350
         if (p.curl) {
-            curl.dragTo(pageSpace(px, py, p.rect), nowSec()); val over = curl.finishDrag(); val s = slot
-            if (s != null && !(tap && !over)) events.turnSound(s.forward, if (over) 0.34 else 0.22, if (over) 0.9 else 0.4, !over)
+            if (!cancelled) curl.dragTo(pageSpace(px, py, turnRect(p)), nowSec()); val over = curl.finishDrag(cancelled); val s = slot
             if (over && !spread && s != null) focusTarget = if (s.forward) 0.0 else 1.0
             if (tap && !over) { curl.cancel(); slot = null; focusTarget = focus.toDouble(); tap(px, py, false) }
             requestRender(); return
@@ -614,7 +639,6 @@ class BookRenderer(private val ctx: Context, private val pageCount: Int, private
         val s = beginSlot(forward) ?: return (look.cover && art != null && closeCover(!forward))      // past the first or last page: the book closes
         if (look.reduceMotion) { cur += if (forward) 2 else -2; focus = if (forward) 0 else 1; if (spread) focus = 0; focusPos = focus.toDouble(); focusTarget = focusPos; ensureTextures(); requestRender(); return true }
         slot = s; curl.cancel(); val lay = layout(); curl.autoTurn(s.edgeRight, lay.pw / lay.ph, forward)
-        events.turnSound(forward, curl.duration * look.anim, 0.6, false)
         if (!spread) focusTarget = if (forward) 0.0 else 1.0
         requestRender(); return true
     }

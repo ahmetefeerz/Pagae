@@ -112,6 +112,14 @@
   /** fractions of the page -> pixels of a canvas showing the part (ox, oy, ...) of a fullW x fullH picture of it */
   const pxRects = (rects, fullW, fullH, ox = 0, oy = 0) => (rects && rects.length ? rects.map(([x0, y0, x1, y1]) => [Math.floor(x0 * fullW - ox), Math.floor(y0 * fullH - oy), Math.ceil(x1 * fullW - ox), Math.ceil(y1 * fullH - oy)]) : null);
 
+  /** the photos of page [i] of a source as fractions of the page, for a dark tone: they are dimmed, not turned into negatives.
+   *  A comic is one picture; an EPUB knows where it set its own; a PDF is asked. */
+  L.pagePhotos = async (src, i, rotation) => {
+    if (!src) return null; if (src.comic || src.type === 'cbz') return [[0, 0, 1, 1]]; if (src.photos) return src.photos(i);
+    if (!src.pdf) return null; try { const page = await src.pdf.doc.getPage(i + 1); return await imageRects(src.pdf.pdfjs, page, rotation === undefined ? page.rotate : rotation); } catch (e) { return null; }
+  };
+  L.pxRects = pxRects;
+
   class PdfViewer {
     constructor(root, ev) {
       this.root = root; this.ev = ev || {}; this.scroll = root.querySelector('#v-scroll'); this.pagesEl = root.querySelector('#v-pages');
@@ -329,7 +337,7 @@
       const full = this._targetScale(p), scale = pre ? Math.min(full, Math.max(full * PRE, PRE_MIN_W / bw)) : full;
       const canvas = await this.src.render(i, Math.round(bh * scale)); if (stale()) { canvas.width = canvas.height = 0; return; }
       canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
-      if (this.theme !== 'paper' || this.ink) tone(canvas, this.theme, null, this.ink);
+      if (this.theme !== 'paper' || this.ink) tone(canvas, this.theme, pxRects(TONES[this.theme] && TONES[this.theme].inv ? await L.pagePhotos(this.src, i) : null, canvas.width, canvas.height), this.ink);
       if (p.canvas) { p.canvas.width = p.canvas.height = 0; p.canvas.remove(); }
       p.el.insertBefore(canvas, p.el.firstChild); p.canvas = canvas; p.theme = this.theme + this.inkKey; p.rot = this.rot;
       if (pre) { p.pre = true; p.rendered = false; p.scale = 0; this._drawHl(i); return; }
