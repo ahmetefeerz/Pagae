@@ -49,6 +49,12 @@ All lengths are points (1/72 inch), x to the right, y down, the origin at the pa
 
 A text object holds its own `paras`, or points at a story with `flow`. Frames with the same `flow` are filled one after the other, in page order; that is how a long document runs over its pages.
 
+**Album** (4.3): a document with an `album` block is a photo album. It is the same file type and opens in every reader of version 1; one that does not know the block shows flat pages.
+
+`album: { v, tpl, cover: { mat, hard, c, … }, chap: [{ p, t }], sec, vol, music, trans, rest: [{ a }] }`. `tpl` is the design it was made with, `mat` the material of the binding (leather, cloth, matte, gloss, premium), `chap` names the pages where chapters begin, `sec` the seconds per page when it plays by itself, `music` an audio asset, `rest` photos that were left out and are kept for later. Unknown or impossible values are removed when the file is opened (`P.check`).
+
+Image and video objects may also carry `mask` (shape), `frame`, `tone`, `foc` (centre of the crop, 0…1), `cap` (caption), `when` (time taken, milliseconds) and `geo` (`[latitude, longitude]`). `when` and `geo` come only from the photo's own notes; they are never guessed. A `map` object shows the places. See `ALBUMS.md`.
+
 ## 3. Objects
 
 Every object: `{ id, type, x, y, w, h, rot, op, name, hidden, lock, alt, depth, st: { fill, fill2, stroke, sw, rad, sh, pad }, act: [action] }`. `depth` (−1…1) is its distance for parallax.

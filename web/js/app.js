@@ -112,11 +112,11 @@
       + (L.nbhub ? row('notebook', T('New notebook', 'Yeni not defteri'), T('Typed notes, to-dos, pictures and voice recordings; write by hand in the 3D book.', 'Yazılı notlar, yapılacaklar, resimler ve ses kayıtları; 3B kitapta elle yaz.')) : '')
       + (L.nbedit ? row('quick', T('Quick note', 'Hızlı not'), T('Opens straight to an empty page; saved as you type.', 'Doğrudan boş bir sayfa açar; yazdıkça kaydedilir.')) : '')
       + ($('btn-scan') ? row('scan', T('Scan a document', 'Belge tara'), T('Use the camera to make a clean PDF.', 'Kamerayla temiz bir PDF yap.')) : '')
-      + row('album', T('Photo album', 'Fotoğraf albümü'), T('Pick photos from your gallery and turn the pages like a real photo book.', 'Galerinden fotoğraf seç, sayfalarını gerçek bir fotoğraf kitabı gibi çevir.'))
+      + row('album', T('3D photo album', '3D fotoğraf albümü'), T('From photos, slides or a sentence to Efai: a real book with a cover, chapters and turning pages.', 'Fotoğraflardan, sunumdan ya da Efai’ye bir cümleden: kapağı, bölümleri ve çevrilen sayfalarıyla gerçek bir kitap.'))
       + (L.sampleBook ? row('sample', T('Sample book: Black Holes', 'Örnek kitap: Kara Delikler'), T('An illustrated book with moving pictures and questions for Efai. Works offline.', 'Hareketli resimleri ve Efai soruları olan resimli bir kitap. İnternetsiz okunur.')) : '')
       + (G && G.samples ? row('samples', T('Sample documents', 'Örnek belgeler'), T('See what a Pagae document can do, then change it.', 'Bir Pagae belgesinin neler yapabildiğini gör, sonra değiştir.')) : '');
     $('lib-sheet').classList.remove('hidden');
-    $('ls-body').querySelectorAll('[data-add]').forEach((b) => { b.onclick = () => { $('lib-sheet').classList.add('hidden'); const a = b.dataset.add; if (a === 'file') $('picker').click(); else if (a.startsWith('doc:')) H.newDoc(a.slice(4)); else if (a === 'samples') G.samples(); else if (a === 'sample') L.sampleBook.open(); else if (a === 'album') L.album.create(); else if (a === 'notebook') L.nbhub.createSheet(); else if (a === 'quick') H.quickNote(); else $('btn-scan').click(); }; });
+    $('ls-body').querySelectorAll('[data-add]').forEach((b) => { b.onclick = () => { $('lib-sheet').classList.add('hidden'); const a = b.dataset.add; if (a === 'file') $('picker').click(); else if (a.startsWith('doc:')) H.newDoc(a.slice(4)); else if (a === 'samples') G.samples(); else if (a === 'sample') L.sampleBook.open(); else if (a === 'album') H.setTab('albums'); else if (a === 'notebook') L.nbhub.createSheet(); else if (a === 'quick') H.quickNote(); else $('btn-scan').click(); }; });
   };
   $('picker').onchange = async () => {
     const fs = Array.from($('picker').files); $('picker').value = ''; if (!fs.length) return;

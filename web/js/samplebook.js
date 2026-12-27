@@ -30,6 +30,6 @@
   /** the card for Home: only until the book has been opened or the card closed */
   const home = () => (A.store.get('sampleSeen', 0) >= VER ? '' : card(true));
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-sb]'); if (!b) return; if (b.dataset.sb === 'x') done(); else open(); });
-  { const at = $('empty') && $('empty').querySelector('.empty-acts'); if (at) { const d = document.createElement('div'); d.id = 'empty-sample'; at.after(d); const draw = () => { d.innerHTML = card(false).replace('sb-card', 'sb-card sb-empty'); }; draw(); const p = L.onShelf; L.onShelf = (all) => { if (p) p(all); if (!all.some((b) => !b.deleted)) draw(); }; } }
+  { const at = $('empty') && $('empty').querySelector('.empty-acts'); if (at) { const d = document.createElement('div'); d.id = 'empty-sample'; at.after(d); const draw = () => { d.innerHTML = (L.pgd && L.pgd.app ? `<h3>${esc(T('Sample documents', 'Örnek belgeler'))}</h3>${L.pgd.app.shelf()}` : '') + card(false).replace('sb-card', 'sb-card sb-empty'); }; draw(); addEventListener('DOMContentLoaded', draw); document.addEventListener('lumen-lang', draw); const p = L.onShelf; L.onShelf = (all) => { if (p) p(all); if (!all.some((b) => !b.deleted)) draw(); }; } }
   L.sampleBook = { open, pack, home, mine };
 })();

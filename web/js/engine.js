@@ -123,7 +123,7 @@
       p.set('u_alpha', d.alpha ?? 1); p.set('u_brightness', d.brightness ?? 1); p.set('u_texture', 0);
       p.set('u_spine', d.spine ?? -1); p.set('u_spine_strength', d.spineStrength ?? 0); p.set('u_stack', d.stack ?? 0); p.set('u_seed', d.seed ?? 0);
       p.set('u_page_aspect', d.w / Math.max(d.h, 1e-6)); p.set('u_page_h', d.h); p.set('u_bend', (d.spine ?? -1) >= 0 ? this.bend : 0);
-      p.set('u_ambient', prof.ambient); p.set('u_grain', prof.grain * (this.grainMul == null ? 1 : this.grainMul)); p.set('u_diffuse', prof.diffuse); p.set('u_paper', this.edgeTone || this.theme.paper);
+      p.set('u_ambient', prof.ambient); p.set('u_grain', prof.grain * (this.grainMul == null ? 1 : this.grainMul)); p.set('u_diffuse', prof.diffuse); p.set('u_paper', this.photoPaper || this.edgeTone || this.theme.paper);
       if (this.leafLight) this.leafLight(p, d.cast);   // the leaf turning above shades this page (leaf.js)
       this.bind(d.tex, 0); this.flatMesh.draw();
     }
@@ -150,7 +150,7 @@
       const height = rects[0][3], width = right - left;
       const ortho = M4.ortho(0, this.vw, this.vh, 0, -4000, 4000);
       const th = this.theme, hasBg = !!this.bgTex;
-      p.set('u_env_inner', th.env.inner); p.set('u_env_outer', th.env.outer); p.set('u_env_glow', th.env.glow); p.set('u_cloth', th.cloth);
+      p.set('u_env_inner', th.env.inner); p.set('u_env_outer', th.env.outer); p.set('u_env_glow', th.env.glow); p.set('u_cloth', this.board || th.cloth);
       p.set('u_use_bg', hasBg ? 1 : 0); p.set('u_bg_aspect', this.bgAspect); p.set('u_bg_dim', th.dim ?? 0.3); p.set('u_bg', 2);
       if (hasBg) this.bind(this.bgTex, 2);
       const hole = this._covered(left, top, width, height), P = this.projection(), toPx = (x, y) => { const w = P[3] * x + P[7] * y + P[15]; return [((P[0] * x + P[4] * y + P[12]) / w * 0.5 + 0.5) * this.vw, (0.5 - (P[1] * x + P[5] * y + P[13]) / w * 0.5) * this.vh]; };
@@ -164,11 +164,12 @@
       }
       const pr = Math.min(Math.max(readFraction, 0), 1), thick = L.Stack.thickness(pr, pageCount, height);
       const spineX = rects.length > 1 ? rects[0][0] + rects[0][2] : (left + right) / 2;
-      const mSide = height * 0.030 + 0.5 * thick.left, mSideR = height * 0.030 + 0.5 * thick.right;
-      const mTop = height * 0.012, mBot = height * 0.020 + 0.26 * Math.max(thick.left, thick.right); // top and bottom: only a sliver of board and page edges, as on a real book seen from above
+      const sb = this.softBoard ? 0.3 : 1;   // a soft cover is cut almost flush with its pages
+      const mSide = height * 0.030 * sb + 0.5 * thick.left, mSideR = height * 0.030 * sb + 0.5 * thick.right;
+      const mTop = height * 0.012 * sb, mBot = height * 0.020 * sb + 0.26 * Math.max(thick.left, thick.right); // top and bottom: only a sliver of board and page edges, as on a real book seen from above
       const cw = width + mSide + mSideR, ch = height + mTop + mBot;
-      p.set('u_mode', 2); p.set('u_rect_half', [cw / 2, ch / 2]); p.set('u_blur', height * 0.022);
-      this._ring(p, left - mSide, top - mTop, cw, ch, -height * 0.012 - 0.9 * Math.max(thick.left, thick.right), null, hole);
+      p.set('u_mode', 2); p.set('u_rect_half', [cw / 2, ch / 2]); p.set('u_blur', height * 0.022 * sb);
+      this._ring(p, left - mSide, top - mTop, cw, ch, -height * 0.012 * sb - 0.9 * Math.max(thick.left, thick.right), null, hole);
       this._drawStacks(left, top, right, height, spineX, thick, rects[0][2] / Math.max(rects[0][3], 1e-6));
     }
 

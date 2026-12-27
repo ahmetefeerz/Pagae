@@ -4,7 +4,7 @@
  * onText(piece) gets the answer as it arrives. A request that cannot reach the server throws an error with .offline = true. */
 (() => {
   'use strict';
-  const L = (window.Lumen = window.Lumen || {}), BASE = { efai: 'https://efai-proxy.vercel.app', hub: 'https://efeerzurum.com.tr/api/pagae' }, live = new Map(); let seq = 0;
+  const L = (window.Lumen = window.Lumen || {}), BASE = { efai: 'https://efai-proxy.vercel.app', hub: 'https://efeerzurum.com.tr/api/pagae', album: 'https://efeerzurum.com.tr/pagae-album/' }, live = new Map(); let seq = 0;
   const native = () => { const n = window.LumenNative; return n && typeof n.netOpen === 'function' ? n : null; };
   const abortError = () => { const e = new Error('Aborted'); e.name = 'AbortError'; return e; };
   const offline = () => { const e = new Error(L.i18n ? L.i18n.t('Could not reach Efai. Check your internet connection.') : 'offline'); e.offline = true; return e; };

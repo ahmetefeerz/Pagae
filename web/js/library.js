@@ -18,11 +18,11 @@
     show('lib-sheet'); const done = (v) => { S.cancelConfirm = null; hide('lib-sheet'); $('ls-title').textContent = t; $('ls-body').innerHTML = prev; res(v); };
     $('cf-yes').onclick = () => done(true); $('cf-no').onclick = () => done(false); S.cancelConfirm = () => done(false);
   });
-  L.promptSheet = (title, value = '', ok = 'OK') => new Promise((res) => {
+  L.promptSheet = (title, value = '', ok = 'OK', max = 60) => new Promise((res) => {
     const prev = $('ls-body').innerHTML, t = $('ls-title').textContent; $('ls-title').textContent = title;
-    $('ls-body').innerHTML = `<input id="pr-in" class="pt-in" type="text" maxlength="60" autocomplete="off" value="${esc(value)}" style="margin:8px 0 14px"><div class="nt-actions"><button class="btn ghost" id="pr-no" style="margin-top:0">Cancel</button><button class="btn primary" id="pr-yes" style="margin-top:0">${esc(ok)}</button></div>`;
+    $('ls-body').innerHTML = `${max > 400 ? `<textarea id="pr-in" class="pt-in" rows="4" maxlength="${max}" style="margin:8px 0 14px;height:auto;resize:vertical">${esc(value)}</textarea>` : `<input id="pr-in" class="pt-in" type="text" maxlength="${max}" autocomplete="off" value="${esc(value)}" style="margin:8px 0 14px">`}<div class="nt-actions"><button class="btn ghost" id="pr-no" style="margin-top:0">Cancel</button><button class="btn primary" id="pr-yes" style="margin-top:0">${esc(ok)}</button></div>`;
     show('lib-sheet'); const done = (v) => { S.cancelConfirm = null; hide('lib-sheet'); $('ls-title').textContent = t; $('ls-body').innerHTML = prev; res(v); };
-    $('pr-yes').onclick = () => done($('pr-in').value.trim() || null); $('pr-no').onclick = () => done(null); $('pr-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('pr-yes').click(); }); S.cancelConfirm = () => done(null); setTimeout(() => { const pi = $('pr-in'); if (pi) { pi.focus(); pi.select(); } }, 120);
+    $('pr-yes').onclick = () => done($('pr-in').value.trim() || null); $('pr-no').onclick = () => done(null); $('pr-in').addEventListener('keydown', (e) => { if (e.key === 'Enter' && max <= 400) $('pr-yes').click(); }); S.cancelConfirm = () => done(null); setTimeout(() => { const pi = $('pr-in'); if (pi) { pi.focus(); pi.select(); } }, 120);
   });
   let pwRes = null;
   L.askPassword = (wrong) => new Promise((res) => { pwRes = res; $('pw-note').textContent = wrong ? 'That password did not work. Try again.' : 'This PDF is protected. Lumen does not store the password; you will be asked each time you open it.'; $('pw-in').value = ''; show('pw-sheet'); setTimeout(() => $('pw-in').focus(), 150); });
@@ -30,12 +30,12 @@
   $('pw-cancel').onclick = () => { hide('pw-sheet'); const r = pwRes; pwRes = null; r && r(null); };
 
   // ---- shelf -------------------------------------------------------------------------------------
-  const typeLabel = (b) => (b.type === 'album' ? L.i18n.t('Album', 'Albüm').toUpperCase() : b.type === 'notebook' ? L.i18n.t('Notebook', 'Not defteri').toLocaleUpperCase(L.i18n.code()) : b.type === 'pagae' ? 'PAGAE' : b.type.toUpperCase());
-  const inView = (b) => (S.view === 'trash' ? !!b.deleted : !b.deleted && (S.view === 'all' || (S.view === 'fav' ? b.fav : S.view === '__toread' ? b.toRead : S.view === '__albums' ? b.type === 'album' : (b.colls || []).includes(S.view))));
+  const typeLabel = (b) => (b.type === 'album' || b.album ? L.i18n.t('Album', 'Albüm').toLocaleUpperCase(L.i18n.code()) : b.type === 'notebook' ? L.i18n.t('Notebook', 'Not defteri').toLocaleUpperCase(L.i18n.code()) : b.type === 'pagae' ? 'PAGAE' : b.type.toUpperCase());
+  const inView = (b) => (S.view === 'trash' ? !!b.deleted : !b.deleted && (S.view === 'all' || (S.view === 'fav' ? b.fav : S.view === '__toread' ? b.toRead : S.view === '__albums' ? b.type === 'album' || !!b.album : (b.colls || []).includes(S.view))));
   const sorters = { opened: (a, b) => (b.opened || 0) - (a.opened || 0), name: (a, b) => a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' }), added: (a, b) => (b.added || b.opened || 0) - (a.added || a.opened || 0), size: (a, b) => (b.size || (b.blob && b.blob.size) || 0) - (a.size || (a.blob && a.blob.size) || 0) };
   function chips(all) {
     const live = all.filter((b) => !b.deleted), nTrash = all.length - live.length, cs = colls(), favN = live.filter((b) => b.fav).length;
-    const albN = live.filter((b) => b.type === 'album').length, items = [['all', `${L.i18n.t('All')} · ${live.length}`], ['fav', `★ ${L.i18n.t('Favorites')} · ${favN}`], ...(live.some((b) => b.toRead) ? [['__toread', `${L.i18n.t('To read', 'Okunacaklar')} · ${live.filter((b) => b.toRead).length}`]] : []), ...(albN ? [['__albums', `${L.i18n.t('Photo albums', 'Fotoğraf albümleri')} · ${albN}`]] : []), ...cs.map((c) => [c, `${c} · ${live.filter((b) => (b.colls || []).includes(c)).length}`])];
+    const albN = live.filter((b) => b.type === 'album' || b.album).length, items = [['all', `${L.i18n.t('All')} · ${live.length}`], ['fav', `★ ${L.i18n.t('Favorites')} · ${favN}`], ...(live.some((b) => b.toRead) ? [['__toread', `${L.i18n.t('To read', 'Okunacaklar')} · ${live.filter((b) => b.toRead).length}`]] : []), ...(albN ? [['__albums', `${L.i18n.t('Photo albums', 'Fotoğraf albümleri')} · ${albN}`]] : []), ...cs.map((c) => [c, `${c} · ${live.filter((b) => (b.colls || []).includes(c)).length}`])];
     if (nTrash) items.push(['trash', `${L.i18n.t('Recently deleted')} · ${nTrash}`]);
     if (!items.some(([k]) => k === S.view)) S.view = 'all';
     $('lib-chips').innerHTML = items.map(([k, n]) => `<button data-v="${esc(k)}" class="${S.view === k ? 'on' : ''}">${esc(n)}</button>`).join('') + '<button data-v="__new" class="add" aria-label="New collection">+ Collection</button>';

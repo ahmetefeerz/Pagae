@@ -247,7 +247,7 @@ void main() {
     p.mvp(M4.mul(this.projection(), M4.mul(M4.translation(sx, page.y), M4.scale(page.h, page.h, page.h))));
     const eye = Math.max(this.camera.distance, 0.2) * this.vh; p.set('u_dist', [eye * 0.15, eye * 2.5]); gl.uniform3fv(p.u.u_c.loc, k.c); p.set('u_grip', k.grip); p.set('u_leaf', [k.dir, k.w0, k.w1, Math.min(1, 0.58 / (0.95 * k.aspect))]);
     p.set('u_bend', this.bend); p.set('u_spine', page.spine); p.set('u_page_aspect', k.aspect); p.set('u_spine_strength', page.spineStrength); p.set('u_seeds', [page.seed, b ? b.seed : 3]); p.set('u_stacks', [page.stack, b ? b.stack : 0]);
-    p.set('u_ambient', prof.ambient); p.set('u_diffuse', prof.diffuse); p.set('u_specular', prof.specular); p.set('u_grain', prof.grain * (this.grainMul == null ? 1 : this.grainMul)); p.set('u_paper', this.edgeTone || this.theme.paper);
+    p.set('u_ambient', prof.ambient); p.set('u_diffuse', prof.diffuse); p.set('u_specular', prof.specular); p.set('u_grain', prof.grain * (this.grainMul == null ? 1 : this.grainMul)); p.set('u_paper', this.photoPaper || this.edgeTone || this.theme.paper);
     p.set('u_on', k.on); p.set('u_alpha', page.alpha ?? 1); p.set('u_brightness', 1); p.set('u_texture', 0); p.set('u_back', 1); p.set('u_has_back', b ? 1 : 0); p.set('u_key', this.keyLight);
     if (b) this.bind(b.tex, 1); this.bind(page.tex, 0);
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT); this.flatMesh.draw(); gl.disable(gl.DEPTH_TEST); gl.activeTexture(gl.TEXTURE0); return true;

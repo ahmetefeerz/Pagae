@@ -16,6 +16,8 @@ Pagae's own code is proprietary (see `LICENSE`). The components below are includ
 | Liberation fonts (`fonts/Liberation*`) | 2.x | SIL Open Font License 1.1 |
 | DejaVu Sans (`fonts/DejaVuSans.ttf`) | | Bitstream Vera / DejaVu free license |
 
+Bundled in `web/js/pgd/map.js`: the coastline of Natural Earth 1:110m land (public domain), taken from world-atlas 2.0.2 (ISC, Copyright 2013-2019 Michael Bostock).
+
 ## Android dependencies (`android/app/build.gradle`)
 
 | Component | License |

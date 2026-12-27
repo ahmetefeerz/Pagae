@@ -55,7 +55,7 @@ test('Efai tab: conversations can be searched, pinned, renamed and deleted', asy
   const sv = service(); const { ctx, p } = await start(boot, sv); await enter(p);
   for (const q of ['Yıldızlar', 'Türkçe imla', 'Python döngüsü']) { await p.evaluate(() => Lumen.efaiTab.fresh()); await say(p, q); await idle(p); }
   const list = () => p.evaluate(() => [...document.querySelectorAll('.ef-item b')].map((b) => b.textContent)); await p.click('.ef-bar [data-x=side]'); await p.waitForSelector('.ef-item'); assert((await list()).length === 3, 'three');
-  await p.fill('#ef-q', 'turkce'); await p.waitForTimeout(250); assert((await list()).join() === 'Türkçe imla', 'accents do not matter: ' + await list()); await p.fill('#ef-q', ''); await p.waitForTimeout(250);
+  await p.fill('#ef-q', 'turkce'); await p.waitForFunction(() => document.querySelectorAll('.ef-item b').length < 3, null, { timeout: 5000 }).catch(() => {}); assert((await list()).join() === 'Türkçe imla', 'accents do not matter: ' + await list()); await p.fill('#ef-q', ''); await p.waitForFunction(() => document.querySelectorAll('.ef-item b').length === 3);
   const menu = async (i, t) => { await p.click(`.ef-lists li:nth-child(${i}) [data-x=cmenu]`); await p.click(`#ef-menu button:has-text("${t}")`); };
   await menu(3, 'Sabitle'); await p.waitForTimeout(100); await p.click('.ef-bar [data-x=side]'); await p.waitForSelector('.ef-side.open .ef-item'); assert((await list())[0] === 'Yıldızlar', 'pinned first'); await menu(2, 'Sil'); await p.click('.sheet:not(.hidden) .btn.primary, .sheet:not(.hidden) .btn.danger'); await p.waitForTimeout(150);
   assert(await p.evaluate(() => Lumen.efaiWeb.convs.all().length) === 2, 'deleted'); await ctx.close();

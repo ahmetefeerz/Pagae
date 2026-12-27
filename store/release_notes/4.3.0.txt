@@ -1,0 +1,130 @@
+<en-US>
+Your photos, as a 3D album you can leaf through.
+• New: My Albums. Choose photos, videos or slides; Pagae sorts them and sets near copies aside
+• 15 designs, leather, cloth and other covers, all changeable later
+• Efai can design an album from one sentence
+• Editor with crop, frames, map, music and captions
+• 10 sample documents right on the home page
+• Save as PDF, PowerPoint, Word, MP4, pictures or a 3D web page
+• Private: albums stay on your phone
+</en-US>
+<tr-TR>
+Fotoğrafların, sayfalarını çevirdiğin bir 3D albüm.
+• Yeni: Albümlerim. Fotoğraf, video ya da slayt seç; Pagae sıralar, neredeyse aynı olanları ayırır
+• 15 tasarım; deri, kumaş ve başka kapaklar, hepsi sonradan değişir
+• Efai tek cümleden albüm tasarlayabilir
+• Kırpma, çerçeve, harita, müzik ve açıklamalı düzenleyici
+• 10 örnek belge doğrudan ana sayfada
+• PDF, PowerPoint, Word, MP4, resim ya da 3D web sayfası olarak kaydet
+• Özel: albümler telefonunda kalır
+</tr-TR>
+<de-DE>
+Deine Fotos als 3D-Album zum Blättern.
+• Neu: Meine Alben. Fotos, Videos oder Folien wählen; Pagae ordnet sie und legt Fast-Kopien beiseite
+• 15 Designs, Einbände aus Leder, Stoff u. a., alles später änderbar
+• Efai gestaltet ein Album aus einem Satz
+• Editor mit Zuschnitt, Rahmen, Karte, Musik und Texten
+• 10 Beispieldokumente direkt auf der Startseite
+• Als PDF, PowerPoint, Word, MP4, Bilder oder 3D-Webseite sichern
+• Privat: Alben bleiben auf deinem Handy
+</de-DE>
+<fr-FR>
+Vos photos dans un album 3D à feuilleter.
+• Nouveau : Mes albums. Choisissez photos, vidéos ou diapos ; Pagae les trie et écarte les quasi-doublons
+• 15 modèles, couvertures cuir, tissu et autres, modifiables ensuite
+• Efai conçoit un album à partir d’une phrase
+• Éditeur : recadrage, cadres, carte, musique, légendes
+• 10 documents d’exemple sur la page d’accueil
+• Export PDF, PowerPoint, Word, MP4, images ou page web 3D
+• Privé : les albums restent sur votre téléphone
+</fr-FR>
+<es-ES>
+Tus fotos en un álbum 3D para hojear.
+• Nuevo: Mis álbumes. Elige fotos, vídeos o diapositivas; Pagae las ordena y aparta las casi iguales
+• 15 diseños, tapas de piel, tela y más, todo se puede cambiar
+• Efai diseña un álbum a partir de una frase
+• Editor con recorte, marcos, mapa, música y textos
+• 10 documentos de ejemplo en la página de inicio
+• Guarda en PDF, PowerPoint, Word, MP4, imágenes o web 3D
+• Privado: los álbumes se quedan en tu teléfono
+</es-ES>
+<pt-BR>
+Suas fotos em um álbum 3D para folhear.
+• Novo: Meus álbuns. Escolha fotos, vídeos ou slides; o Pagae organiza e separa as quase iguais
+• 15 designs, capas de couro, tecido e outras, tudo pode mudar depois
+• O Efai cria um álbum a partir de uma frase
+• Editor com corte, molduras, mapa, música e legendas
+• 10 documentos de exemplo na página inicial
+• Salve em PDF, PowerPoint, Word, MP4, imagens ou página web 3D
+• Privado: os álbuns ficam no seu celular
+</pt-BR>
+<it-IT>
+Le tue foto in un album 3D da sfogliare.
+• Novità: I miei album. Scegli foto, video o slide; Pagae le ordina e mette da parte quelle quasi uguali
+• 15 design, copertine in pelle, tela e altro, tutto modificabile
+• Efai progetta un album da una frase
+• Editor con ritaglio, cornici, mappa, musica e didascalie
+• 10 documenti di esempio nella pagina iniziale
+• Salva in PDF, PowerPoint, Word, MP4, immagini o pagina web 3D
+• Privato: gli album restano sul telefono
+</it-IT>
+<ru-RU>
+Ваши фото — 3D-альбом, который можно листать.
+• Новое: «Мои альбомы». Выберите фото, видео или слайды; Pagae разложит их и отложит почти одинаковые
+• 15 дизайнов, обложки из кожи, ткани и др., всё можно изменить
+• Efai создаст альбом по одной фразе
+• Редактор: обрезка, рамки, карта, музыка, подписи
+• 10 примеров документов на главной
+• Сохранение в PDF, PowerPoint, Word, MP4, картинки или 3D-страницу
+• Альбомы остаются на телефоне
+</ru-RU>
+<ar>
+صورك في ألبوم ثلاثي الأبعاد تقلب صفحاته.
+• جديد: ألبوماتي. اختر صورًا أو مقاطع أو شرائح، ويرتبها Pagae ويضع المتشابهة جانبًا
+• 15 تصميمًا وأغلفة من الجلد والقماش وغيرها، وكلها قابلة للتغيير
+• يصمم Efai ألبومًا من جملة واحدة
+• محرر للقص والإطارات والخريطة والموسيقى والتعليقات
+• 10 مستندات نموذجية في الصفحة الرئيسية
+• احفظه PDF أو PowerPoint أو Word أو MP4 أو صورًا أو صفحة ويب ثلاثية الأبعاد
+• خاص: تبقى الألبومات على هاتفك
+</ar>
+<zh-CN>
+把照片变成可以翻页的 3D 相册。
+• 全新“我的相册”：选择照片、视频或幻灯片，Pagae 自动整理并把近似照片放到一边
+• 15 种设计，皮革、布面等封面，之后都能更改
+• Efai 可用一句话设计相册
+• 编辑器：裁剪、相框、地图、音乐和说明文字
+• 首页直接提供 10 个示例文档
+• 可存为 PDF、PowerPoint、Word、MP4、图片或 3D 网页
+• 私密：相册保留在你的手机上
+</zh-CN>
+<ja-JP>
+写真が、めくって楽しむ3Dアルバムに。
+• 新機能「マイアルバム」：写真、動画、スライドを選ぶと Pagae が整理し、似た写真は別に分けます
+• 15のデザイン、革や布などの表紙。あとから変更できます
+• Efai がひとことからアルバムをデザイン
+• 切り抜き、フレーム、地図、音楽、説明文の編集
+• ホームに10点のサンプル文書
+• PDF、PowerPoint、Word、MP4、画像、3Dウェブページで保存
+• アルバムは端末内に保管されます
+</ja-JP>
+<ko-KR>
+사진을 넘겨 보는 3D 앨범으로.
+• 새 기능 '내 앨범': 사진, 동영상, 슬라이드를 고르면 Pagae가 정리하고 비슷한 사진은 따로 둡니다
+• 디자인 15가지, 가죽·천 등 표지, 나중에 모두 변경 가능
+• Efai가 한 문장으로 앨범을 디자인
+• 자르기, 액자, 지도, 음악, 설명 편집
+• 홈 화면에 샘플 문서 10개
+• PDF, PowerPoint, Word, MP4, 이미지, 3D 웹페이지로 저장
+• 앨범은 휴대폰에만 보관됩니다
+</ko-KR>
+<hi-IN>
+आपकी तस्वीरें, पन्ने पलटने वाले 3D एल्बम में।
+• नया: मेरे एल्बम। फ़ोटो, वीडियो या स्लाइड चुनें; Pagae उन्हें क्रम में रखता है और लगभग एक जैसी अलग करता है
+• 15 डिज़ाइन, चमड़े, कपड़े और अन्य कवर, सब बाद में बदल सकते हैं
+• Efai एक वाक्य से एल्बम डिज़ाइन करता है
+• एडिटर: क्रॉप, फ़्रेम, नक्शा, संगीत, कैप्शन
+• होम पेज पर 10 नमूना दस्तावेज़
+• PDF, PowerPoint, Word, MP4, चित्र या 3D वेब पेज में सहेजें
+• एल्बम आपके फ़ोन पर ही रहते हैं
+</hi-IN>

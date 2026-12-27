@@ -56,6 +56,25 @@
     close() { this.gone = true; if (this.bh) this.bh.destroy(); }
   }
 
+  /** a film of a .pagae page: the reader starts it with a tap, with its sound. Its frames are drawn on the paper like the still picture;
+   *  it waits while the page turns, goes on afterwards, and gives the still picture back at its end */
+  class Film {
+    constructor(it) { this.it = it; this.el = document.createElement('canvas'); this.want = false; this.shown = 0; }
+    size(w, h) { const k = Math.min(devicePixelRatio || 1, 2, 1280 / Math.max(w, h)), W = Math.max(2, Math.round(w * k)), H = Math.max(2, Math.round(h * k)); if (Math.abs(W - this.el.width) > 2 || Math.abs(H - this.el.height) > 2) { this.el.width = W; this.el.height = H; if (this.shown) this._draw(); } }
+    _open() {
+      const o = this.it.o, v = this.v = document.createElement('video'); v.playsInline = true; v.preload = 'auto'; v.muted = !!o.mute; v.volume = o.vol === undefined ? 1 : o.vol; v.src = this.url = URL.createObjectURL(this.it.blob);
+      const done = () => { if (o.loop) { v.currentTime = o.from || 0; v.play().catch(() => {}); } else this._end(); }; v.addEventListener('ended', done); v.addEventListener('timeupdate', () => { if (o.to && v.currentTime >= o.to) done(); }); v.addEventListener('error', () => { if (!this.gone) { this._end(); A().toast(T('This video cannot be played on this phone.', 'Bu video bu telefonda oynatılamıyor.')); } });
+      if (o.from) v.currentTime = o.from;
+    }
+    _draw() { const c = this.el, g = c.getContext('2d'); g.fillStyle = '#0b0d12'; g.fillRect(0, 0, c.width, c.height); L.pgd.draw.fit(g, this.v, 0, 0, c.width, c.height, this.it.o.fit || 'contain'); if (this.out) this.out(c); }
+    _next() { const v = this.v, go = () => { if (this.gone || !this.on || v.paused) return; if (v.readyState >= 2) { this._draw(); if (!this.shown++ && this.onshow) this.onshow(); } this._next(); }; if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(go); else requestAnimationFrame(go); }
+    _end() { this.want = false; this.pause(); this.shown = 0; if (this.v) this.v.currentTime = this.it.o.from || 0; if (this.onend) this.onend(); }
+    toggle() { this.want = !this.want; }
+    async play() { if (this.on || this.gone) return; this.on = true; if (!this.v) this._open(); try { await this.v.play(); } catch (e) { if (this.gone || !this.on) return; this.v.muted = true; await this.v.play(); } if (this.gone || !this.on) { this.v.pause(); return; } this._next(); }
+    pause() { this.on = false; if (this.v) this.v.pause(); }
+    close() { this.gone = true; this.pause(); if (this.v) { this.v.removeAttribute('src'); this.v.load(); URL.revokeObjectURL(this.url); } this.el.width = this.el.height = 1; }
+  }
+
   // ---- one item on a page -----------------------------------------------------------------------------------------------------
   let items = [], src = null, key = '', wake = 0, view = null;
   const sheetOpen = () => !!document.querySelector('.sheet:not(.hidden)');
@@ -63,8 +82,9 @@
     const el = document.createElement('div'); el.className = 'lv'; const o = { page, it, el };
     if (it.kind === 'ask') { const b = document.createElement('button'); b.type = 'button'; b.className = 'lv-ask'; b.setAttribute('aria-label', T(`Ask Efai: ${it.q}`, `Efai’ye sor: ${it.q}`)); b.onclick = () => ask(it.q); el.appendChild(b); }
     else {
-      o.player = it.kind === 'hole' ? new Hole(it.view) : new Clip(() => src.file(it.path)); el.appendChild(o.player.el);
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'lv-play'; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>'; b.setAttribute('aria-label', T('Play or stop the moving picture', 'Hareketli resmi oynat ya da durdur')); b.onclick = toggle; el.appendChild(b);
+      o.player = it.kind === 'film' ? new Film(it) : it.kind === 'hole' ? new Hole(it.view) : new Clip(() => src.file(it.path)); el.appendChild(o.player.el);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'lv-play'; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg>'; b.setAttribute('aria-label', T('Play or stop the moving picture', 'Hareketli resmi oynat ya da durdur')); b.onclick = it.kind === 'film' ? () => film(o) : toggle; el.appendChild(b);
+      if (it.kind === 'film') { o.player.onshow = () => el.classList.add('live'); o.player.onend = () => { el.classList.remove('live'); o.framed = false; paint(); }; }
     }
     host.appendChild(el); return o;
   }
@@ -79,11 +99,15 @@
   function play() {
     clearTimeout(wake); if (document.hidden || !items.length) return; const stop = off();
     if (sheetOpen()) { pause(); wake = setTimeout(play, 500); return; }
-    for (const o of items) { const seen = view(o); o.el.classList.toggle('on', seen); if (!o.player) continue; o.el.classList.toggle('still', stop);
+    for (const o of items) { const seen = view(o); o.el.classList.toggle('on', seen); if (!o.player) continue;
+      if (o.it.kind === 'film') { if (seen && o.player.want) o.player.play().catch((e) => { console.warn('film', e); o.player._end(); }); else o.player.pause(); continue; }
+      o.el.classList.toggle('still', stop);
       if (seen && !stop) o.player.play().then(() => { if (o.player.shown) o.el.classList.add('live'); }).catch((e) => { console.warn('live picture', e); o.el.classList.remove('live'); }); else o.player.pause(); }
     wake = setTimeout(play, 900);   // a sheet may open over the page without telling
   }
   function toggle() { const stop = !off(); A().store.set('liveOff', stop); play(); }
+  /** one film at a time: another one stops when this one starts */
+  function film(o) { for (const x of items) if (x !== o && x.it.kind === 'film') x.player.want = false; o.player.toggle(); play(); }
   function ask(q) { const c = A().chat; if (!c) return; c.open({ kind: 'page', sel: '' }); const i = $('ch-in'); i.value = q; i.dispatchEvent(new Event('input')); }
 
   // ---- the 3D book: the layer lies over the canvas and follows the camera -------------------------------------------------------
@@ -134,7 +158,7 @@
   /** a tap at (x, y) of page [page]: true when something there took it */
   function tap(s, page, x, y) {
     if (!s || !s.live) return false; const it = s.live(page).find(({ r }) => x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]); if (!it) return false;
-    if (it.kind === 'ask') ask(it.q); else toggle(); return true;
+    if (it.kind === 'ask') ask(it.q); else if (it.kind === 'film') { const o = items.find((z) => z.page === page && z.it.id === it.id); if (!o) return false; film(o); } else toggle(); return true;
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); clearTimeout(wake); } else if (items.length) play(); });
   L.live = { frame, scrolled, tap, clear: () => { clear(); src = null; }, get items() { return items; } };

@@ -1,5 +1,31 @@
 # Pagae — Değişiklik günlüğü
 
+## 4.3.0 (versionCode 94) — 3D fotoğraf albümleri
+
+### Albüm yapmak
+- Fotoğraflardan, videolardan, slaytlardan (PPTX, PDF, DOCX), eski Pagae albümünden, boş tasarımdan ya da Efai'ye yazdığın bir cümleden.
+- Fotoğraflar telefonunda incelenir: neredeyse aynı, bulanık ve çok karanlık olanlar ayrılır, silinmez. Tarihine göre bölümlere ayrılır; tarihi olmayana tarih uydurulmaz.
+- On beş tasarım; hepsi sonradan değiştirilebilir. Fotoğraflar ve yazılar yerinde kalır.
+- Deri, kumaş, mat, parlak ve premium kapak; sert ya da yumuşak cilt.
+
+### Bakmak ve düzenlemek
+- Sayfaları elle çevrilen 3D kitap, düz sayfalar, sunum, müzikli sinema modu, küçük sayfalar.
+- Düzenleyicide kırpma, maskeler, çerçeveler, tonlar, sayfa düzenleri, gruplar, harita, gün sayfası, müzik ve anlatım.
+- Kaydedilmemiş değişiklik uygulama kapansa da kaybolmaz; önceki sürümlere dönülebilir.
+
+### Paylaşmak
+- Dosya olarak: .pagae, PDF, PowerPoint, Word, PNG, JPEG, MP4, ZIP, anı kartı ve tarayıcıda 3D açılan web sayfası.
+- Bağlantı ve QR kod: herkese kapalı başlar; kim açabilir, ne yapabilir, ne kadar sürer sen seçersin. Birlikte düzenleme, yorum, fotoğraf ekleme, çakışma uyarısı ve sürüm geçmişi vardır. (Sunucu tarafı yayına alınana kadar uygulama bağlantıların henüz açık olmadığını söyler.)
+- Paylaşılan kopyada kamera bilgisi ve ayırdığın fotoğraflar yoktur; yerler ve saatler sen istersen kalır.
+
+### Düzeltmeler
+- Tam ekran pencerelerin arkasında kalan uyarılar öne alındı.
+- Videolar 3D kitabın sayfasında dokununca oynar; sayfa çevrilince susar, bitince resmine döner.
+- Telefonda fotoğraf seçerken videolar da seçilebilir.
+- Efai albüm taslağını uygulamanın dilinde yazar; alınamayan dosyalar nedeniyle birlikte gösterilir.
+- 10 örnek belge (Kara Delikler dahil) doğrudan ana sayfada ve boş kitaplıkta; kapağına dokununca açılır.
+- Uzun albüm adları bütün kapaklarda eksiksiz görünür; tasarım adları 13 dilde.
+
 ## 4.2.0 (versionCode 93) — Efai'nin yeni kara deliği
 
 ### İki tema

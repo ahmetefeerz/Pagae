@@ -134,8 +134,10 @@
   const lean = (o) => { for (const k in o) if (o[k] === undefined || o[k] === '' || (Array.isArray(o[k]) && !o[k].length)) delete o[k]; return o; };
 
   const PARA = 'p title sub h1 h2 h3 quote li ol todo code cap hr br tbl img bib'.split(' '), FONTS = ['sans', 'serif', 'mono', 'display'];
-  const TYPES = 'text image video audio model shape ink table chart quiz card fold spot form fx'.split(' ');
+  const TYPES = 'text image video audio model shape ink table chart quiz card fold spot form fx map gallery'.split(' ');
   const SHAPES = 'rect oval tri star hex arrow line heart bubble poly'.split(' '), FX = 'stars dust snow sparks bubbles confetti'.split(' ');
+  // photo albums (4.3): how a photo is cut out, framed and toned; the surfaces of an album's cover
+  const MASKS = 'oval circle round arch heart hex star tri torn stamp slant blob'.split(' '), FRAMES = 'white thin polaroid passe gold film tape corners shadow'.split(' '), TONES = 'bw sepia warm cool fade vivid noir film'.split(' '), COVERS = 'leather cloth matte gloss premium'.split(' ');
   const KINDS = 'fade slide scale rotate turn3d zoom reveal type stagger path morph pulse shake float spin glow count keys'.split(' ');
   const TRANS = 'none fade slide zoom flip parallax morph custom'.split(' '), EASE = 'linear in out inout back bounce elastic'.split(' ');
   const DO = 'play media goto next prev show hide toggle info link efai clip layer'.split(' '), ON = 'page with after tap media near'.split(' ');
@@ -162,13 +164,28 @@
   const ease = (e) => (Array.isArray(e) ? vec(e, 4, -4, 4) || undefined : pick(e, EASE));
   const keys = (v) => { const a = list(v, MAX.keys).map(KEYF).sort((x, y) => x.t - y.t); return a.length > 1 ? a : undefined; };
 
+  /** a picture and what an album may do with it. The media file itself is never changed: a cut, a tone or a frame is only written down. */
+  function photo(b, o, C) {
+    b.a = C.ref(o.a); b.fit = pick(o.fit, ['cover', 'contain']); const c = vec(o.crop, 4, 0, 1), a = obj(o.adj), g = vec(o.geo, 2, -180, 180);
+    if (c && c[2] >= 0.02 && c[3] >= 0.02) { c[2] = Math.min(c[2], 1 - c[0]); c[3] = Math.min(c[3], 1 - c[1]); if (c[2] > 0.01 && c[3] > 0.01 && (c[2] < 0.999 || c[3] < 0.999)) b.crop = c.map((v) => Math.round(v * 1e4) / 1e4); }
+    b.foc = vec(o.foc, 2, 0, 1) || undefined; b.flip = bool(o.flip); b.mask = pick(o.mask, MASKS); b.frame = pick(o.frame, FRAMES); b.tone = pick(o.tone, TONES); b.cap = str(o.cap, 300); b.when = opt(o.when, 0, 8.6e15); if (g && Math.abs(g[0]) <= 90 && (g[0] || g[1])) b.geo = g;
+    const adj = lean({ b: opt(a.b, -1, 1) || undefined, c: opt(a.c, -1, 1) || undefined, s: opt(a.s, -1, 1) || undefined }); if (Object.keys(adj).length) b.adj = adj;
+  }
+  /** what makes a document a photo album: its template, its cover and the way it plays by itself */
+  function album(v, C) {
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined; const c = obj(v.cover);
+    return lean({ v: num(v.v, 1, 1e6, 1), tpl: id(v.tpl), made: id(v.made), cover: lean({ mat: pick(c.mat, COVERS, 'matte'), hard: c.hard !== false, c: color(c.c), ink: color(c.ink), paper: color(c.paper) }), sec: opt(v.sec, 1, 120), music: C.ref(v.music), vol: opt(v.vol, 0, 1), rest: (() => { const r = list(v.rest, 2000).map((q) => { q = obj(q); const b = lean({ a: C.ref(q.a), film: bool(q.film), poster: C.ref(q.poster), foc: vec(q.foc, 2, 0, 1) || undefined, when: opt(q.when, 0, 8.6e15), cap: str(q.cap, 300) || undefined }), g = vec(q.geo, 2, -180, 180); if (g && Math.abs(g[0]) <= 90) b.geo = g; return b.a ? b : null; }).filter(Boolean); return r.length ? r : undefined; })(), chap: list(v.chap, 200).map((q) => { q = obj(q); return id(q.p) ? lean({ p: q.p, t: str(q.t, 200), from: opt(q.from, 0, 8.6e15), to: opt(q.to, 0, 8.6e15) }) : null; }).filter(Boolean) });
+  }
+
   function object(o, C) {
     o = obj(o); let oid = id(o.id); if (!oid || oid[0] === '@' || C.ids.has(oid)) oid = uid('o'); C.ids.add(oid);
-    const type = str(o.type, 40), W = C.w, b = { id: oid, type, x: num(o.x, -9999, 9999, 40), y: num(o.y, -9999, 9999, 40), w: num(o.w, 1, 9999, W / 2), h: num(o.h, 1, 9999, 80), rot: opt(o.rot, -3600, 3600), op: opt(o.op, 0, 1), name: str(o.name, 80), hidden: bool(o.hidden), lock: bool(o.lock), alt: str(o.alt, 1000), depth: opt(o.depth, -1, 1), st: style(o.st), act: list(o.act, 12).map((a) => action(a, C)).filter(Boolean) };
+    const type = str(o.type, 40), W = C.w, b = { id: oid, type, x: num(o.x, -9999, 9999, 40), y: num(o.y, -9999, 9999, 40), w: num(o.w, 1, 9999, W / 2), h: num(o.h, 1, 9999, 80), rot: opt(o.rot, -3600, 3600), op: opt(o.op, 0, 1), name: str(o.name, 80), hidden: bool(o.hidden), lock: bool(o.lock), alt: str(o.alt, 1000), grp: id(o.grp), depth: opt(o.depth, -1, 1), st: style(o.st), role: id(o.role), act: list(o.act, 12).map((a) => action(a, C)).filter(Boolean) };
     if (!Object.keys(b.st).length) delete b.st; const s = (k, n) => str(o[k], n);
     switch (type) {
       case 'text': if (id(o.flow) && C.stories.has(o.flow)) b.flow = o.flow; else b.paras = paras(o.paras !== undefined ? o.paras : o.text, C); b.cols = opt(o.cols, 1, 6); b.gap = opt(o.gap, 0, 200); b.va = pick(o.va, ['top', 'mid', 'bot']); break;
-      case 'image': b.a = C.ref(o.a); b.fit = pick(o.fit, ['cover', 'contain']); break;
+      case 'image': photo(b, o, C); break;
+      case 'gallery': b.items = list(o.items, 60).map((q) => { q = obj(q); const z = { a: C.ref(q.a), t: str(q.t, 300), foc: vec(q.foc, 2, 0, 1) || undefined }; return z.a ? lean(z) : null; }).filter(Boolean); b.every = num(o.every, 1, 60, 4); b.fit = pick(o.fit, ['cover', 'contain']); break;
+      case 'map': b.pts = list(o.pts, 500).map((q) => { q = obj(q); const la = num(q.la, -90, 90), lo = num(q.lo, -180, 180); return la === undefined || lo === undefined ? null : lean({ la, lo, t: str(q.t, 120), to: id(q.to) }); }).filter(Boolean); b.line = bool(o.line); break;
       case 'video': Object.assign(b, { a: C.ref(o.a), poster: C.ref(o.poster), auto: bool(o.auto), loop: bool(o.loop), mute: bool(o.mute), ctl: o.ctl === false ? false : undefined, from: opt(o.from, 0, 86400), to: opt(o.to, 0, 86400), fit: pick(o.fit, ['cover', 'contain']), vol: opt(o.vol, 0, 1) }); break;
       case 'audio': Object.assign(b, { a: C.ref(o.a), auto: bool(o.auto), loop: bool(o.loop), title: s('title', 200), vol: opt(o.vol, 0, 1), say: s('say', 8000) }); break;
       case 'model': { const v = obj(o.view); Object.assign(b, { a: C.ref(o.a), builtin: pick(o.builtin, ['blackhole']), view: { yaw: num(v.yaw, -3600, 3600, 30), pitch: num(v.pitch, -89, 89, 15), dist: num(v.dist, 0.2, 20, 1) }, spin: opt(o.spin, -720, 720), clip: s('clip', 120), still: C.ref(o.still),
@@ -195,7 +212,7 @@
   }
   function page(p, C, pg) {
     p = obj(p); let pid = id(p.id); if (!pid || C.pageIds.has(pid)) pid = uid('p'); C.pageIds.add(pid); C.ids = new Set(); const w = opt(p.w, 60, 4000), h = opt(p.h, 60, 4000); C.w = w || pg.w;
-    const o = { id: pid, w, h, name: str(p.name, 120), dur: opt(p.dur, 0, 3600), auto: p.auto === false ? false : undefined }, bg = obj(p.bg), tr = obj(p.trans);
+    const o = { id: pid, w, h, name: str(p.name, 120), lay: id(p.lay), dur: opt(p.dur, 0, 3600), auto: p.auto === false ? false : undefined }, bg = obj(p.bg), tr = obj(p.trans);
     o.bg = lean({ c: color(bg.c), c2: color(bg.c2), ang: opt(bg.ang, -360, 360), a: C.ref(bg.a), fit: pick(bg.fit, ['cover', 'contain']), op: opt(bg.op, 0, 1) }); if (!Object.keys(o.bg).length) delete o.bg;
     if (pick(tr.type, TRANS) && tr.type !== 'none') { o.trans = lean({ type: tr.type, dur: num(tr.dur, 0.1, 5, 0.6), dir: pick(tr.dir, ['l', 'r', 'u', 'd']), keys: keys(tr.keys) }); if (tr.type === 'custom' && !o.trans.keys) delete o.trans; }
     o.objs = list(p.objs, MAX.objs).map((x) => object(x, C)).filter(Boolean); o.tracks = list(p.tracks, MAX.tracks).map((t) => track(t, C)).filter(Boolean); o.noHF = bool(p.noHF); return lean(o);
@@ -210,16 +227,16 @@
     doc.sources = list(raw.sources, 1000).map((q) => { q = obj(q); return id(q.id) ? lean({ id: q.id, t: str(q.t, 1000), a: q.a ? link(q.a) : '' }) : null; }).filter(Boolean);
     doc.pages = list(raw.pages, MAX.pages).map((p) => page(p, C, doc.page)); if (!doc.pages.length) doc.pages.push({ id: uid('p'), objs: [], tracks: [] });
     for (const p of doc.pages) { p.objs = p.objs || []; p.tracks = p.tracks || []; }
-    const play = obj(raw.play); doc.play = { auto: play.auto !== false }; if (play.sound === true) doc.play.sound = true;
+    doc.album = album(raw.album, C); const play = obj(raw.play); doc.play = { auto: play.auto !== false }; if (play.sound === true) doc.play.sound = true;
     return { doc: lean(doc), dropped: C.dropped, unknown: [...C.unknown] };
   }
 
   // ---- the document in memory: { id, title, author, lang, created, modified, doc, assets: { id: { type, size, sha256, crc, blob, … } } } --------
   const MIGRATE = {};   // from version n to n + 1: (document) => document
-  const features = (d) => { const f = new Set(); for (const p of d.doc.pages) { if (p.tracks.length) f.add('anim'); for (const o of p.objs) if (!['text', 'image', 'shape', 'table'].includes(o.type)) f.add(o.type); } return [...f].sort(); };
+  const features = (d) => { const f = new Set(); if (d.doc.album) f.add('album'); for (const p of d.doc.pages) { if (p.tracks.length) f.add('anim'); for (const o of p.objs) if (!['text', 'image', 'shape', 'table'].includes(o.type)) f.add(o.type); } return [...f].sort(); };
   const assetInfo = (a) => lean({ path: a.path, type: a.type, size: a.size, sha256: a.sha256, crc: a.crc, w: a.w, h: a.h, dur: a.dur, anim: a.anim, name: a.name });
   /** every asset id the document points at */
-  function used(doc) { const s = new Set(), add = (a) => a && s.add(a), par = (v) => { for (const p of v || []) add(p.a); }; for (const k in doc.stories) par(doc.stories[k]); for (const p of doc.pages) { if (p.bg) add(p.bg.a); for (const o of p.objs) { add(o.a); add(o.poster); add(o.still); par(o.paras); } } return s; }
+  function used(doc) { const s = new Set(), add = (a) => a && s.add(a), par = (v) => { for (const p of v || []) add(p.a); }; if (doc.album) { add(doc.album.music); for (const q of doc.album.rest || []) { add(q.a); add(q.poster); } } for (const k in doc.stories) par(doc.stories[k]); for (const p of doc.pages) { if (p.bg) add(p.bg.a); for (const o of p.objs) { add(o.a); add(o.poster); add(o.still); par(o.paras); for (const q of o.items || []) add(q.a); } } return s; }
 
   /** alt: a document kept elsewhere, used in place of a damaged document.json (the media still come from the file) */
   async function open(blob, alt) {
@@ -247,7 +264,7 @@
     const c = check(d.doc, d.assets), keep = new Set([...used(c.doc), ...(o.keep || [])]), assets = {}, media = [];
     for (const k of keep) { const a = d.assets[k]; if (!a || !a.blob) continue; const def = MEDIA[a.type]; if (!def) continue; a.path = `assets/${def[0]}/${k}.${def[1]}`; a.size = a.blob.size; if (a.crc === undefined) a.crc = await crcOf(a.blob); if (!a.sha256) a.sha256 = await sha(a.blob); assets[k] = assetInfo(a); media.push({ name: a.path, data: a.blob, crc: a.crc }); }
     // an object this version does not know is written as it came, moved where the reader put it: a newer app reads it in full
-    const plain = (k, v) => (v && typeof v === 'object' && v.raw && !TYPES.includes(v.type) ? Object.assign({}, v.raw, { id: v.id, type: v.type, x: v.x, y: v.y, w: v.w, h: v.h }) : v), body = enc.encode(JSON.stringify(c.doc, plain)), man = { format: 'pagae', version: VERSION, minReader: 1, id: d.id || uid('d'), title: str(d.title, 200), author: str(d.author, 200), lang: d.lang || '', created: d.created || Date.now(), modified: d.modified || Date.now(), generator: 'Pagae ' + (L.VERSION || ''), features: features({ doc: c.doc }), document: { sha256: await sha(body) }, assets };
+    const plain = (k, v) => (v && typeof v === 'object' && v.raw && !TYPES.includes(v.type) ? Object.assign({}, v.raw, { id: v.id, type: v.type, x: v.x, y: v.y, w: v.w, h: v.h }) : v), body = enc.encode(JSON.stringify(c.doc, plain)), man = { format: 'pagae', kind: c.doc.album ? 'album' : undefined, version: VERSION, minReader: 1, id: d.id || uid('d'), title: str(d.title, 200), author: str(d.author, 200), lang: d.lang || '', created: d.created || Date.now(), modified: d.modified || Date.now(), generator: 'Pagae ' + (L.VERSION || ''), features: features({ doc: c.doc }), document: { sha256: await sha(body) }, assets };
     const parts = [{ name: 'mimetype', data: enc.encode(TYPE) }, { name: 'manifest.json', data: enc.encode(JSON.stringify(man)), pack: true }, { name: 'document.json', data: body, pack: true }]; if (thumb) parts.push({ name: 'thumbnails/cover.webp', data: thumb });
     return zipWrite(parts.concat(media));
   }
@@ -268,7 +285,7 @@
   }
   const create = (title, doc) => ({ id: uid('d'), title: title || '', author: '', lang: (document.documentElement.lang || 'en').slice(0, 5), created: Date.now(), modified: Date.now(), doc: check(doc || {}, null).doc, assets: {}, report: { lost: [], dropped: 0, unknown: [], warn: [] } });
 
-  Object.assign(P, { TYPE, EXT: 'pagae', VERSION, MAX, MEDIA, SHAPES, KINDS, TRANS, EASE, FX, FONTS, TYPES, uid, open, save, sniff, verify, check, create, addAsset, used, mediaType, cleanSvg, features, fail, _zip: { zipWrite, zipRead, entryBytes, crcOf, weigh } });
+  Object.assign(P, { TYPE, EXT: 'pagae', VERSION, MAX, MEDIA, SHAPES, KINDS, TRANS, EASE, FX, FONTS, TYPES, MASKS, FRAMES, TONES, COVERS, uid, open, save, sniff, verify, check, create, addAsset, used, mediaType, cleanSvg, features, fail, _zip: { zipWrite, zipRead, entryBytes, crcOf, weigh } });
   /** where the program's own files are (a document exported as one web page has them inside) */
   P.file = P.file || ((n) => new URL(n, document.baseURI).href);
   const loaded = {}, js = (f) => (loaded[f] = loaded[f] || new Promise((res, rej) => { const s = document.createElement('script'); s.src = P.file('js/pgd/' + f + '.js'); s.onload = res; s.onerror = () => { delete loaded[f]; rej(new Error('Could not load ' + f)); }; document.head.appendChild(s); }));

@@ -44,7 +44,7 @@ if (jobs < 0) (async () => {
   for (const t of tests.filter((x) => x.name.includes(filter)).filter((x, i) => part.length < 2 || i % part[1] === part[0])) {
     const s = Date.now();
     try { await t.fn({ browser, port, boot: (o) => boot(browser, port, o) }); pass++; console.log(`  ok   ${t.name} (${Date.now() - s} ms)`); }
-    catch (e) { fail++; console.log(`  FAIL ${t.name}: ${e.message.split('\n')[0]}`); }
+    catch (e) { fail++; const at = (e.stack || '').split('\n').find((l) => /suites/.test(l)) || '', what = e.message.split('\n').slice(1).map((l) => l.trim()).filter((l) => /waiting for|intercepts|not (visible|enabled|stable)/.test(l)); console.log(`  FAIL ${t.name}: ${e.message.split('\n')[0]} ${what[0] || ''} ${what[what.length - 1] || ''} ${at.trim()}`); }
   }
   console.log(`\n${pass} passed, ${fail} failed in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   await browser.close(); server.close(); process.exit(fail ? 1 : 0);

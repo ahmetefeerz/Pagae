@@ -23,6 +23,7 @@ async function hub() {
 const phone = async (boot, h, ls = {}) => { const x = await boot({ ls: Object.assign({ 'lumen.hubOpen': 'true', 'lumen.hubAsked': String(Date.now()) }, ls) }); x.p.setDefaultTimeout(9000); await x.p.route('https://efeerzurum.com.tr/**', h.route); return x; };
 const tab = (p, t = 'social') => p.evaluate((x) => Lumen.hub.setTab(x), t), V = '.pj-v:not(.hidden) ';
 const login = async (p, n) => { await tab(p); await p.click(V + '[data-x=login]'); await p.fill('#au-i', n); await p.fill('#au-p', PW); await p.click(V + 'form .btn'); await p.waitForFunction(() => Lumen.account.me && Lumen.social.stack.join() === 'home'); };
+Object.assign(exports, { hub, can, SRC, PW });   // 48_albums.js shares albums through the same server
 const it = (name, fn) => { if (can) test(name, async (t) => { const h = await hub(); try { await fn(t, h); } finally { await h.stop(); } }); };
 
 it('Social: the tab appears only when the server is open, and reading asks for nothing', async ({ boot }, h) => {

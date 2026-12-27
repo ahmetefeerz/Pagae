@@ -10,7 +10,7 @@
   const T = (en, tr) => (L.i18n ? L.i18n.t(en, tr) : en);
   const KEY = 'lumen.cover';
   const cfg = { on: true, reflect: true, tilt: true, reflectK: 1, material: 'leather', shafts: true, shaftK: 0.5 };
-  const MATERIALS = { leather: [0.22, 0.05, 0.05, 0.30, 38], matte: [0.07, 0.04, 0.02, 0.12, 18], gloss: [0.55, 0.08, 0.10, 0.55, 110] }; // tight shine, broad shine, mirror, mirror at grazing angles, tightness
+  const MATERIALS = { leather: [0.22, 0.05, 0.05, 0.30, 38], matte: [0.07, 0.04, 0.02, 0.12, 18], gloss: [0.55, 0.08, 0.10, 0.55, 110], cloth: [0.02, 0.05, 0.01, 0.05, 8], premium: [0.24, 0.08, 0.05, 0.34, 46] }; // tight shine, broad shine, mirror, mirror at grazing angles, tightness
   try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* defaults */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) { /* ignore */ } };
   const reduced = () => document.documentElement.classList.contains('rm') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -204,6 +204,21 @@ void main() {
     };
     return { front: side(false), back: side(true), color: pal, W, H };
   }
+  /** 4.3: the boards of an album. Its first page is printed on the front; the material decides the relief, the shine and what is pressed in foil. */
+  function relief(mat, W, H, seed0) {   // heights 0..255 of the bare material, 128 = smooth
+    const o = new Uint8ClampedArray(W * H).fill(128); if (mat === 'gloss') return o; let s = seed0 >>> 0; const rnd = () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) >>> 24;
+    if (mat === 'cloth' || mat === 'premium') { const n = mat === 'cloth' ? 6 : 4, a = mat === 'cloth' ? 78 : 34, t = Array.from({ length: n }, (_, i) => Math.sin(Math.PI * (i + 0.5) / n)), jx = Array.from({ length: Math.ceil(W / n) + 1 }, () => rnd() / 255 * 26 - 13), jy = Array.from({ length: Math.ceil(H / n) + 1 }, () => rnd() / 255 * 26 - 13); for (let y = 0; y < H; y++) { const cy = y / n | 0, ty = t[y % n]; for (let x = 0; x < W; x++) { const cx = x / n | 0, over = (cx + cy) & 1; o[y * W + x] = 128 + a * ((over ? ty : t[x % n]) - 0.62) + (over ? jy[cy] : jx[cx]) * a / 78; } } return o; }
+    const k = mat === 'leather' ? 1 : 0.16; for (const [z, a] of [[5, 0.5], [2, 0.35]]) { const w = Math.ceil(W / z) + 2, h = Math.ceil(H / z) + 2, q = new Uint8Array(w * h); for (let i = 0; i < q.length; i++) q[i] = rnd(); for (let y = 0; y < H; y++) { const fy = y / z, y0 = fy | 0, v = fy - y0; for (let x = 0; x < W; x++) { const fx = x / z, x0 = fx | 0, u = fx - x0, i = y0 * w + x0, m = (q[i] * (1 - u) + q[i + 1] * u) * (1 - v) + (q[i + w] * (1 - u) + q[i + w + 1] * u) * v; o[y * W + x] += (m - 128) * a * k; } } } return o;
+  }
+  async function albumArt(source, aspect) {
+    const H = 1280, W = Math.max(400, Math.min(1920, Math.round(H * aspect))), { mat, hard, c } = source.binding, side = async (back) => {
+      const b = await source.board(back ? 'back' : 'front', W, H), alb = b.pic, a = alb.getContext('2d'), mask = document.createElement('canvas'); mask.width = W; mask.height = H; const h = relief(mat, W, H, hash(c + mat));
+      const g = mask.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); if (b.foil) g.drawImage(b.foil, 0, 0, W, H); const id = g.getImageData(0, 0, W, H), o = id.data, fl = b.flat ? b.flat.getContext('2d').getImageData(0, 0, W, H).data : null;
+      const weave = mat === 'cloth' || mat === 'premium', deep = mat === 'cloth' ? 0.0036 : 0.0022; let shade = null;
+      { a.globalCompositeOperation = 'multiply'; a.fillStyle = '#e9e6e0'; a.fillRect(0, 0, W, H); a.globalCompositeOperation = 'source-over'; } const q = weave && (shade = a.getImageData(0, 0, W, H)).data; for (let i = 0, p = 0; p < h.length; i += 4, p++) { const f = o[i], bare = fl ? 1 - fl[i] / 255 : 1, v = 128 + (h[p] - 128) * bare; o[i + 1] = Math.max(0, v - f * 0.25); o[i + 2] = 0; o[i + 3] = 255; if (q && bare > 0) { const m = 1 + (h[p] - 140) * deep * bare; q[i] *= m; q[i + 1] *= m; q[i + 2] *= m; } }
+      g.putImageData(id, 0, 0); if (shade) a.putImageData(shade, 0, 0); const sp = back ? W * 0.94 : W * 0.06, gw = W * (hard ? 0.018 : 0.006), hg = a.createLinearGradient(sp - gw, 0, sp + gw, 0); hg.addColorStop(0, 'rgba(0,0,0,0)'); hg.addColorStop(0.45, `rgba(0,0,0,${hard ? 0.38 : 0.2})`); hg.addColorStop(0.7, 'rgba(255,255,255,.10)'); hg.addColorStop(1, 'rgba(255,255,255,0)'); a.fillStyle = hg; a.fillRect(sp - gw, 0, 2 * gw, H); return { alb, mask };
+    }; const front = await side(false); await new Promise((r) => setTimeout(r)); return { front, back: await side(true), color: [c, c], W, H };
+  }
   function hex3(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
 
   // ---------------------------------------------------------------- light that follows the phone
@@ -244,7 +259,7 @@ void main() {
     p.set('u_eye', [this.vw * 0.5, this.vh * 0.5 + Math.sin(pitch) * d, Math.cos(pitch) * d]);
     p.set('u_light', [this.vw * (0.18 + 0.62 * tilt.x), this.vh * (-0.15 + 0.55 * tilt.y), d * 0.75]);
     p.set('u_use_bg', this.bgTex ? 1 : 0); if (this.bgTex) { this.bind(this.bgTex, 2); p.set('u_bg', 2); }
-    const m = MATERIALS[cfg.material] || MATERIALS.leather, rk = Math.max(0, Math.min(2, cfg.reflectK)); p.set('u_mat', [m[0] * rk, m[1] * rk, m[2] * rk, m[3] * rk]); p.set('u_matp', m[4]);
+    const m = MATERIALS[this.cvMat || cfg.material] || MATERIALS.leather, rk = Math.max(0, Math.min(2, cfg.reflectK)); p.set('u_mat', [m[0] * rk, m[1] * rk, m[2] * rk, m[3] * rk]); p.set('u_matp', m[4]);
   };
   const SHADOWS = (h, off) => [[Math.max(h * 0.110, 14), 0.40, h * 0.016, off * 1.9], [Math.max(h * 0.070, 10), 0.55, h * 0.010, off * 1.25], [Math.max(h * 0.012, 3), 0.80, h * 0.003, h * 0.006], [Math.max(h * 0.004, 1.5), 0.55, h * 0.001, h * 0.0025]];
   /** One continuous scene from the closed book (k = 0) to the open book (k = 1). At k = 1 every piece - shadows, board, page
@@ -252,7 +267,7 @@ void main() {
    *  the animation hands over. g: see RP.frame. */
   EP.drawOpening = function (g) {
     const gl = this.gl, th = this.theme, hasBg = !!this.bgTex, ortho = M4.ortho(0, this.vw, this.vh, 0, -4000, 4000);
-    const { x, y, w, h, pw, spineX, c, s, k, sgn } = g, ch = h + g.mTop + g.mBot, ov = h * 0.05, rr = h * 0.022;
+    const { x, y, w, h, pw, spineX, c, s, k, sgn } = g, ch = h + g.mTop + g.mBot, ov = h * 0.05, rr = h * 0.022 * g.sb;
     // ---- table, shadows under everything that is on it
     let p = this.decor.use();
     p.set('u_env_inner', th.env.inner); p.set('u_env_outer', th.env.outer); p.set('u_env_glow', th.env.glow); p.set('u_cloth', g.leather);
@@ -328,13 +343,14 @@ void main() {
   const reflOk = () => !(L.gfx && L.gfx.feature && !L.gfx.feature('reflection'));
   const closed = (r) => !!(r.cv && r.cv.t < 0.999);
   function dropArt(r) { const a = r.cvArt; if (!a) return; for (const k of ['front', 'back']) { r.engine.free(a[k].texA); r.engine.free(a[k].texM); } r.cvArt = null; }
-  RP._reset = function () { dropArt(this); tiltListen(false); if (this.engine) this.engine.bendMul = 1; this.cv = null; if (this.canvas) this.canvas.style.opacity = ''; return oReset.call(this); };
+  RP._reset = function () { dropArt(this); tiltListen(false); if (this.engine) { this.engine.bendMul = 1; this.engine.board = null; this.engine.softBoard = false; this.engine.cvMat = ''; this.engine.photoPaper = null; } this.cv = null; if (this.canvas) this.canvas.style.opacity = ''; return oReset.call(this); };
   RP.open = async function (source, startPage = 0) {
-    const hide = cfg.on && startPage === 0 && !reduced(); if (hide) this.canvas.style.opacity = '0';
-    try { await oOpen.call(this, source, startPage); } catch (e) { this.canvas.style.opacity = ''; throw e; } this.cv = null;
+    const hide = cfg.on && startPage === 0 && !reduced(), own = source && source.binding; if (hide) this.canvas.style.opacity = '0';
+    try { await oOpen.call(this, source, startPage); } catch (e) { this.canvas.style.opacity = ''; throw e; } this.cv = null; if (source && source.photoPaper) this.engine.photoPaper = source.photoPaper;   // photo paper is white, whatever the paper of the room: photos keep their colours
+    if (own) { this.engine.board = hex3(own.c); this.engine.softBoard = !own.hard; this.engine.cvMat = own.mat; }
     tiltListen(true);
     if (!cfg.on) return; const rec = L.app && L.app.current, ep = this.epoch;
-    let art = null; try { let ph = null; if (source && source.coverPhoto) ph = await source.coverPhoto(720).catch(() => null); if (ep !== this.epoch) return; if (rec && rec.coverMode === 'design' && L.studio) art = await L.studio.art3d(rec, this.aspect * 1.03).catch(() => null); if (ep !== this.epoch) return; if (!art) art = await artwork(rec ? rec.title : '', rec ? rec.id : '', this.aspect * 1.03, ph, source.type === 'album' ? T('Photo album', 'Fotoğraf albümü') : source.comic ? T('Comic', 'Çizgi roman') : ''); if (ph && ph.close) ph.close(); } catch (e) { console.warn('cover art', e); } if (ep !== this.epoch) return; if (!art) { this.canvas.style.opacity = ''; return; }
+    let art = null; try { let ph = null; if (own && source.board) art = await albumArt(source, this.aspect * 1.03).catch((e) => { console.warn('album cover', e); return null; }); if (ep !== this.epoch) return; if (!art && source && source.coverPhoto) ph = await source.coverPhoto(720).catch(() => null); if (ep !== this.epoch) return; if (!art && rec && rec.coverMode === 'design' && L.studio) art = await L.studio.art3d(rec, this.aspect * 1.03).catch(() => null); if (ep !== this.epoch) return; if (!art) art = await artwork(rec ? rec.title : '', rec ? rec.id : '', this.aspect * 1.03, ph, source.type === 'album' ? T('Photo album', 'Fotoğraf albümü') : source.comic ? T('Comic', 'Çizgi roman') : ''); if (ph && ph.close) ph.close(); } catch (e) { console.warn('cover art', e); } if (ep !== this.epoch) return; if (!art) { this.canvas.style.opacity = ''; return; }
     this.cvArt = art;
     if (startPage === 0 && !reduced()) { this.cv = { side: this._cvSide('front'), t: 0, target: 0, sweep: -1.2 }; this._cvPose(); this._cvRun(); setTimeout(() => { if (ep === this.epoch && this.cv && this.cv.t === 0) this.openCover(true); }, 1500); }
     this.frame(); this.canvas.style.opacity = ''; this.requestFrame();
@@ -398,11 +414,11 @@ void main() {
     const front = cv.side === 'front', k = ease(cv.t), th = front ? k * Math.PI : (1 - k) * Math.PI, bs = front ? 1 : 0, rect = lay.rects[bs], [x, y, w, h] = rect;
     e.bendMul = k;   // the pages of a closed book lie flat; the gutter curve grows as the cover opens
     const read = this.cur / Math.max(this.count - 1, 1), tk = L.Stack.thickness(read, this.count, h), tBlock = front ? tk.right : tk.left, tCov = front ? tk.left : tk.right, tMax = Math.max(tk.left, tk.right);
-    const mix = (a, b) => a + (b - a) * k, lc = hex3(this.cvArt.color[0]), cl = e.theme.cloth;
+    const mix = (a, b) => a + (b - a) * k, lc = hex3(this.cvArt.color[0]), cl = e.board || e.theme.cloth, sb = e.softBoard ? 0.3 : 1;
     const page = (slot, strength) => { const idx = this.pageAt(slot); return { tex: this.texFor(idx), x: lay.rects[slot][0], y, w: lay.pw, h, alpha: 1, brightness: 1, spine: slot === 1 ? 0 : 1, spineStrength: strength, stack: slot === 0 ? read : 1 - read, seed: ((idx % 7) + 7) % 7 }; };
     e.drawOpening({ front, k, th, c: Math.cos(th), s: Math.sin(th), sgn: front ? 1 : -1, x, y, w, h, pw: lay.pw, spineX: lay.rects[1][0], aspect: w / Math.max(h, 1e-6),
-      tBlock, tCov, mBlock: mix(h * 0.014, h * 0.03 + 0.5 * tBlock), mCov: mix(h * 0.014, h * 0.03 + 0.5 * tCov), mTop: mix(h * 0.01, h * 0.012), mBot: mix(h * 0.014, h * 0.020 + 0.26 * tMax),
-      zb: -h * 0.012 - 0.9 * tMax, off: h * (0.014 + 0.012 * (1 - Math.abs(2 * read - 1))),
+      tBlock, tCov, mBlock: mix(h * 0.014 * sb, h * 0.03 * sb + 0.5 * tBlock), mCov: mix(h * 0.014 * sb, h * 0.03 * sb + 0.5 * tCov), mTop: mix(h * 0.01 * sb, h * 0.012 * sb), mBot: mix(h * 0.014 * sb, h * 0.020 * sb + 0.26 * tMax), sb,
+      zb: -h * 0.012 * sb - 0.9 * tMax, off: h * (0.014 + 0.012 * (1 - Math.abs(2 * read - 1))),
       leather: lc.map((v, i) => v * 0.9 + (cl[i] - v * 0.9) * k), inner: lc.map((v, i) => v * 1.25 + (cl[i] - v * 1.25) * k),
       art: this.flip ? Object.assign({}, this.cvArt, { front: this.cvArt.back, back: this.cvArt.front }) : this.cvArt, sweep: cv.sweep, blockPage: page(bs, k), coverPage: page(1 - bs, k) });
     e.drawTrim(lay.rects[1][0], y, h, RIBBON, Math.min(1, Math.max(0, (k - 0.55) * 2.6)));

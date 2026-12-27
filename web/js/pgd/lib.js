@@ -4,13 +4,16 @@
   'use strict';
   const L = window.Lumen, P = L.pgd, T = (en, tr) => L.i18n.t(en, tr), app = () => L.app, KEEP = 12;
   /** a page source for the 3D book, the viewer, search, study and the thumbnails: every page as its still picture, with real words */
-  P.source = async (d) => {
-    await P.need(); await P.text.fonts(d.doc); const D = P.draw, res = new D.Res(d), pg = d.doc.page, aspect = pg.w / pg.h, n = d.doc.pages.length;
+  P.source = async (d, o = {}) => {
+    const al = o.book && d.doc.album; await P.need(...(al ? ['album', 'albumtpl'] : [])); await P.text.fonts(d.doc); const bound = al && L.bookcover && L.bookcover.cfg.on;   // the 3D book of an album: its cover is on the boards, so inside there is an endpaper
+    const D = P.draw, res = new D.Res(d), pg = d.doc.page, aspect = pg.w / pg.h, n = d.doc.pages.length;
     const fit = (i) => { const [w, h] = D.sizeOf(d.doc, d.doc.pages[i]), k = Math.min(pg.w / w, pg.h / h); return { k, x: (pg.w - w * k) / 2 / pg.w, y: (pg.h - h * k) / 2 / pg.h, fx: w * k / pg.w, fy: h * k / pg.h }; }, toc = [];
     d.doc.pages.forEach((p, i) => { let any = false; for (const o of p.objs) if (o.type === 'text') { const f = res.frame(o), ps = o.flow ? d.doc.stories[o.flow] || [] : o.paras || []; const seen = new Set((f ? f.runs : []).filter((r) => r.pi >= 0 && !r.mark).map((r) => r.pi)); for (const k of seen) { const a = ps[k]; if (a && /^(title|h[1-3])$/.test(a.k)) { const s = P.text.textOf([a]).trim(); if (s && !toc.some((t) => t.src === a)) { toc.push({ title: s.slice(0, 200), page: i, depth: a.k === 'h2' ? 1 : a.k === 'h3' ? 2 : 0, src: a }); any = true; } } } } if (!any && p.name) toc.push({ title: p.name, page: i, depth: 0 }); });
-    return { type: 'pagae', aspect, count: n, title: d.title, pgd: d, toc: toc.map(({ title, page, depth }) => ({ title, page, depth })),
-      async render(i, targetH) { const h = Math.max(32, Math.round(targetH)), w = Math.max(1, Math.round(h * aspect)), f = fit(i), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { alpha: false }); g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); const im = await D.page(res, i, { k: h / pg.h * f.k, still: true, print: true }); g.drawImage(im, f.x * w, f.y * h, f.fx * w, f.fy * h); return c; },
-      async text(i) { return D.pageText(res, i); }, async words(i) { const f = fit(i); return D.words(res, i).map((w) => Object.assign(w, { x: f.x + w.x * f.fx, y: f.y + w.y * f.fy, w: w.w * f.fx, h: w.h * f.fy })); }, async close() { res.close(); } };
+    return { photoPaper: al ? [1.03, 1.056, 1.115] : null, binding: bound ? al.cover : null, board: bound ? (side, w, h) => P.album.board(d, side, w, h) : null, type: 'pagae', aspect, count: n, title: d.title, pgd: d, toc: toc.map(({ title, page, depth }) => ({ title, page, depth })),
+      async render(i, targetH) { const h = Math.max(32, Math.round(targetH)), w = Math.max(1, Math.round(h * aspect)), f = fit(i), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { alpha: false }); g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); if (bound && P.album.isEnd(d.doc, i)) { P.album.endpaper(g, d, i, w, h); return c; } const im = await D.page(res, i, { k: h / pg.h * f.k, still: true, print: true }); g.drawImage(im, f.x * w, f.y * h, f.fx * w, f.fy * h); return c; },
+      /** the films of page [i], for the layer that plays them on the paper (live.js); a turned one stays a picture */
+      live(i) { const p = d.doc.pages[i], f = p && fit(i), [w, h] = p ? D.sizeOf(d.doc, p) : [1, 1]; return !p || (bound && P.album.isEnd(d.doc, i)) ? [] : p.objs.filter((o) => o.type === 'video' && !o.hidden && !o.rot && o.a && (res.asset(o.a) || {}).blob).map((o) => ({ kind: 'film', id: o.id, o, blob: res.asset(o.a).blob, r: [f.x + o.x / w * f.fx, f.y + o.y / h * f.fy, o.w / w * f.fx, o.h / h * f.fy] })); },
+      async text(i) { if (bound && P.album.isEnd(d.doc, i)) return ''; return D.pageText(res, i); }, async words(i) { if (bound && P.album.isEnd(d.doc, i)) return []; const f = fit(i); return D.words(res, i).map((w) => Object.assign(w, { x: f.x + w.x * f.fx, y: f.y + w.y * f.fy, w: w.w * f.fx, h: w.h * f.fy })); }, async close() { res.close(); } };
   };
   /** the cover of a document: its first page */
   const cover = async (d, h) => {
@@ -22,15 +25,20 @@
     } finally { s.close(); }
   };
 
+  /** what the shelf says about an album, without opening it */
+  const albumOf = (doc) => { if (!doc.album) return null; const ph = new Set(), fi = new Set(); let from = 0, to = 0, geo = false; for (const p of doc.pages) for (const o of p.objs) { if (o.role === 'link') continue; if (o.type === 'image' && o.a) ph.add(o.a); else if (o.type === 'video' && o.a) fi.add(o.a); if (o.when) { if (!from || o.when < from) from = o.when; if (o.when > to) to = o.when; } if (o.geo || (o.type === 'map' && o.pts && o.pts.length)) geo = true; } return { tpl: doc.album.tpl, photos: ph.size, films: fi.size, from, to, geo, ar: doc.page.w / doc.page.h }; };
+  /** the cover of an album in its own shape */
+  const albumCover = async (d) => { const s = await P.source(d); try { return (await s.render(0, 440)).toDataURL('image/jpeg', 0.84); } finally { s.close(); } };
+
   /** writes document [d] over library record [rec]: the new file is read back before the old one is let go. Returns true when it is kept. */
   async function store(rec, d, o = {}) {
     const A = app(); d.modified = Date.now(); if (rec.title && !o.keepTitle) rec.title = d.title || rec.title; const old = await A.db.get(rec.id); if (!old) return false; const blob = await P.save(d, null, { keep: await kept(rec.id) }), held = Object.keys(d.assets);
-    const next = Object.assign({}, old, { title: d.title || old.title, blob, size: blob.size, count: d.doc.pages.length, modified: d.modified, rev: (old.rev || 0) + 1 }); if (o.cover) { next.thumb = await cover(d, 360).catch(() => old.thumb) || old.thumb; next.thumbHi = await cover(d, 600).catch(() => '') || old.thumbHi; }
+    const next = Object.assign({}, old, { title: d.title || old.title, blob, size: blob.size, count: d.doc.pages.length, modified: d.modified, rev: (old.rev || 0) + 1 }); if (o.cover) { next.thumb = await cover(d, 360).catch(() => old.thumb) || old.thumb; next.thumbHi = await cover(d, 600).catch(() => '') || old.thumbHi; if (d.doc.album) next.thumbA = await albumCover(d).catch(() => old.thumbA || ''); } next.album = albumOf(d.doc) || undefined;
     try { await A.db.put(next); const back = await A.db.get(rec.id); if (!back || !back.blob || back.blob.size !== blob.size) throw new Error('not kept'); await P._zip.zipRead(back.blob); Object.assign(rec, next); d.inFile = new Set(held); return true; } catch (e) { console.error(e); await A.db.put(old).catch(() => {}); return false; }
   }
   /** a new library record for document [d] */
   async function add(d, o = {}) {
-    const A = app(), blob = await P.save(d), id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), rec = { id, title: d.title || T('New document', 'Yeni belge'), type: 'pagae', count: d.doc.pages.length, last: 0, opened: Date.now(), added: Date.now(), size: blob.size, modified: Date.now(), locked: false, thumb: await cover(d, 360).catch(() => ''), thumbHi: await cover(d, 600).catch(() => ''), blob };
+    const A = app(), blob = await P.save(d), id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), rec = { id, title: d.title || T('New document', 'Yeni belge'), type: 'pagae', count: d.doc.pages.length, last: 0, opened: Date.now(), added: Date.now(), size: blob.size, modified: Date.now(), locked: false, thumb: await cover(d, 360).catch(() => ''), thumbHi: await cover(d, 600).catch(() => ''), blob }; if (d.doc.album) { rec.album = albumOf(d.doc); rec.thumbA = await albumCover(d).catch(() => ''); } Object.assign(rec, o.rec);
     try { await A.db.put(rec); const back = await A.db.get(id); if (!back || !back.blob || back.blob.size !== blob.size) throw new Error('not kept'); } catch (e) { await A.db.del(id).catch(() => {}); A.toast(T('Not enough storage to keep this document.', 'Bu belgeyi saklamak için yeterli depolama yok.'), 4200); return null; }
     if (!o.quiet) A.renderShelf(); return rec;
   }
@@ -64,22 +72,24 @@
   }
   /** opens a library record: in the player, or in the editor with opts.edit */
   async function open(rec, opts = {}) {
+    if (rec.sharedIn) { const s = await shared(); if (!(await s.check(rec)) || (opts.edit && !s.may(rec, 'edit'))) return null; }   // somebody else's album: is it still shared, and may it be changed?
     const A = app(), slow = setTimeout(() => document.getElementById('loading') && document.getElementById('loading').classList.remove('hidden'), 250);
     try { const d = await load(rec); if (d.rescued) {
         if (await store(rec, d, { cover: true })) { await journal.drop(rec.id, d); A.toast(T('Changes that were not saved when the app closed have been restored.', 'Uygulama kapanırken kaydedilmemiş değişiklikler geri getirildi.') + (d.missing ? ' ' + T('{0} pictures could not be read and were left out.', '{0} resim okunamadı ve alınmadı.').replace('{0}', d.missing) : ''), 4200); }
         else A.toast(T('Changes from last time are shown but could not be saved yet. Free some storage and open the document again.', 'Geçen seferki değişiklikler gösteriliyor ama henüz kaydedilemedi. Biraz yer açıp belgeyi yeniden aç.'), 6000);
       } else if (d.fellBack) A.toast(T('This document was damaged. Its last good version was opened.', 'Bu belge hasar görmüş. Son sağlam sürümü açıldı.'), 6000);
-      else if (d.report.warn.includes('hash')) A.toast(T('This file is not as Pagae saved it. If something is missing, look under “Earlier versions”.', 'Bu dosya Pagae’nin kaydettiği gibi değil. Eksik bir şey varsa “Önceki sürümler”e bak.'), 6000); if (opts.edit) return await edit(rec, d, opts.page || 0); await P.need('view'); await P.view.open(rec, d, { page: opts.page !== undefined ? opts.page : rec.last || 0 }); }
+      else if (d.report.warn.includes('hash')) A.toast(T('This file is not as Pagae saved it. If something is missing, look under “Earlier versions”.', 'Bu dosya Pagae’nin kaydettiği gibi değil. Eksik bir şey varsa “Önceki sürümler”e bak.'), 6000); if (opts.edit) return await edit(rec, d, opts.page || 0); if (d.doc.album && opts.view !== 'flat' && A.store.get('albumView', 'book') === 'book') return await asBook(rec, d, 'book', opts.page !== undefined ? opts.page : rec.last || 0); await P.need('view'); await P.view.open(rec, d, { page: opts.page !== undefined ? opts.page : rec.last || 0 }); }
     catch (e) { console.error(e); A.toast(e.pgd || e.kind ? e.message : T('Could not open this file: ', 'Bu dosya açılamadı: ') + e.message, 5200); document.getElementById('library').classList.remove('hidden'); }
     finally { clearTimeout(slow); const l = document.getElementById('loading'); if (l) l.classList.add('hidden'); }
   }
-  async function asBook(rec, d, mode, page) { const src = await P.source(d); await app().openBook(rec, { src, mode, page }); }
-  async function edit(rec, d, page) { await P.need('view', 'edit'); return P.edit.open(rec, d || await load(rec), page || 0); }
+  async function asBook(rec, d, mode, page) { const src = await P.source(d, { book: mode === 'book' }); await app().openBook(rec, { src, mode, page }); }
+  const shared = async () => { await P.need('view', 'album', 'albumtpl', 'albumui', 'albumshare'); return P.albumshare; };
+  async function edit(rec, d, page) { if (rec && rec.sharedIn && !(await shared()).may(rec, 'edit')) return null; await P.need('view', 'edit'); return P.edit.open(rec, d || await load(rec), page || 0); }
   /** the first step of making a document */
   async function create(o = {}) { await P.need('view', 'edit'); return P.edit.start(o); }
   async function ask(rec, text, q) { await P.need('ai'); return P.ai.ask(rec, text, q); }
   /** share and export of a library record, or of one that is open */
-  async function exportSheet(rec, d, page) { await P.need('view', 'export'); return P.exportSheet(d || await load(rec), { rec, page: page || 0 }); }
+  async function exportSheet(rec, d, page) { if (rec.sharedIn && !(await shared()).may(rec, 'file')) return null; await P.need('view', 'export'); return P.exportSheet(d || await load(rec), { rec, page: page || 0 }); }
 
   // ---- the documents that come with the app ------------------------------------------------------------------------------------------------------
   const SAMPLES = () => [
@@ -98,14 +108,22 @@
     const get = async (f) => { const r = await fetch(P.file('samples/' + f)); if (!r.ok) throw new Error(f + ' ' + r.status); return r; }, d = await P.open(await (await get(name + '.pagae')).blob()); if ((document.documentElement.lang || '').slice(0, 2) !== 'tr') return d;
     const t = await (await get(name + '.tr.json')).json(); d.doc = P.check(t.doc, d.assets).doc; d.title = t.title; d.author = t.author; d.lang = t.lang; return d;
   }
-  /** the list of samples; opening one puts it on the shelf, where it can be changed like any other document */
+  const slang = () => ((document.documentElement.lang || '').slice(0, 2) === 'tr' ? 'tr' : 'en');
+  /** opens a sample: the copy on the shelf if there is one (also out of the bin), else a new one, which can be changed like any other document */
+  async function openSample(n) {
+    const A = app(), key = 'pgs.' + n + '.' + slang(), id = L.kv.getItem(key); let rec = id && await A.db.get(id);
+    if (rec && rec.deleted) { delete rec.deleted; await A.db.put(rec); } if (!rec) { rec = await add(await sample(n)); if (rec) L.kv.setItem(key, rec.id); } if (rec) await open(rec); return rec;
+  }
+  /** all samples as covers for the Home page; wide: every one in view, else a row to swipe */
+  const shelf = (wide) => { const A = app(), l = slang(); return `<div class="hb-smp${wide ? ' all' : ''}" role="group" aria-label="${A.esc(T('Sample documents', 'Örnek belgeler'))}">${SAMPLES().map(([n, t, d]) => `<button type="button" data-smp="${n}" title="${A.esc(d)}"><span${n === 'space' || n === 'business' ? ` class="wide" style="--c:url('${A.esc(P.file(`samples/${n}.${l}.webp`))}')"` : ''}><img alt="" loading="lazy" src="${A.esc(P.file(`samples/${n}.${l}.webp`))}"></span><b>${A.esc(t)}</b></button>`).join('')}</div>`; };
+  /** the list of samples, with what is in them */
   function samples() {
-    const A = app(), l = (document.documentElement.lang || '').slice(0, 2) === 'tr' ? 'tr' : 'en', s = document.createElement('div'); s.className = 'pgs'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true'); s.setAttribute('aria-label', T('Sample documents', 'Örnek belgeler'));
+    const A = app(), l = slang(), s = document.createElement('div'); s.className = 'pgs'; s.setAttribute('role', 'dialog'); s.setAttribute('aria-modal', 'true'); s.setAttribute('aria-label', T('Sample documents', 'Örnek belgeler'));
     s.innerHTML = `<div class="pgs-c"><header><h2>${A.esc(T('Sample documents', 'Örnek belgeler'))}</h2><button class="icon-btn" type="button" data-x aria-label="${A.esc(T('Close', 'Kapat'))}"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header><p>${A.esc(T('Tap, turn and play them, or change them as your own.', 'Dokun, çevir, oynat; istersen kendi belgen gibi değiştir.'))}</p>${SAMPLES().map(([n, t, d]) => `<button class="pgs-i" type="button" data-n="${n}"><img alt="" loading="lazy" src="${A.esc(P.file(`samples/${n}.${l}.webp`))}"><span><b>${A.esc(t)}</b><small>${A.esc(d)}</small></span></button>`).join('')}</div>`;
     const old = window.__lumenBack, close = () => { s.remove(); if (window.__lumenBack === back) window.__lumenBack = old; }, back = () => { close(); return true; }; window.__lumenBack = back; s.onclick = async (e) => {
       if (e.target === s || e.target.closest('[data-x]')) { close(); return; } const b = e.target.closest('[data-n]'); if (!b || s.dataset.busy) return; s.dataset.busy = '1'; b.classList.add('wait');
-      try { const n = b.dataset.n, id = L.kv.getItem('pgs.' + n + '.' + l), have = id && await A.db.get(id); let rec = have; if (!rec) { rec = await add(await sample(n)); if (rec) L.kv.setItem('pgs.' + n + '.' + l, rec.id); } if (rec) { close(); await open(rec); } } catch (x) { console.error(x); A.toast(T('This sample could not be opened.', 'Bu örnek açılamadı.'), 3600); } finally { delete s.dataset.busy; b.classList.remove('wait'); }
+      try { if (await openSample(b.dataset.n)) close(); } catch (x) { console.error(x); A.toast(T('This sample could not be opened.', 'Bu örnek açılamadı.'), 3600); } finally { delete s.dataset.busy; b.classList.remove('wait'); }
     }; document.body.append(s); s.querySelector('[data-n]').focus({ preventScroll: true });
   }
-  P.app = { samples, sample, exportSheet, open, asBook, edit, create, ask, add, store, load, cover, versions, snapshot, journal, kept };
+  P.app = { albumOf, albumCover, shared, samples, sample, openSample, shelf, exportSheet, open, asBook, edit, create, ask, add, store, load, cover, versions, snapshot, journal, kept };
 })();

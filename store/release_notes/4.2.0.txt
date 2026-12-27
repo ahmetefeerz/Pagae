@@ -1,0 +1,130 @@
+<en-US>
+Pagae now makes documents, too.
+• New Create tab: documents with text, tables, charts, video, 3D models and animation (.pagae)
+• Efai can prepare the pages from a topic
+• Ten sample documents, from engineering to sport
+• Export to PDF, Word, PowerPoint, MP4 or a web page
+• Simpler: 5 tabs, a 4-page welcome, a new Home, reader tools with icons
+• Books with their own cover keep it on the shelf
+• New black hole behind Efai, in two looks: monochrome and cinematic
+</en-US>
+<tr-TR>
+Pagae artık belge de yapıyor.
+• Yeni Oluştur sekmesi: yazı, tablo, grafik, video, 3D model ve animasyonlu belgeler (.pagae)
+• Efai bir konudan sayfaları hazırlayabilir
+• Mühendislikten spora on örnek belge
+• PDF, Word, PowerPoint, MP4 ya da web sayfası olarak dışa aktarma
+• Daha sade: 5 sekme, 4 sayfalık tanıtım, yeni ana sayfa, simgeli okuyucu araçları
+• Kendi kapağı olan kitap rafta kendi kapağıyla kalır
+• Efai’nin arkasında yeni kara delik, iki görünüm: monokrom ve sinematik
+</tr-TR>
+<de-DE>
+Pagae erstellt jetzt auch Dokumente.
+• Neuer Tab „Erstellen“: Text, Tabellen, Diagramme, Video, 3D-Modelle und Animation (.pagae)
+• Efai bereitet Seiten zu einem Thema vor
+• Zehn Beispieldokumente von Technik bis Sport
+• Export als PDF, Word, PowerPoint, MP4 oder Webseite
+• Einfacher: 5 Tabs, kurze Einführung, neue Startseite, Werkzeuge mit Symbolen
+• Bücher behalten ihr eigenes Cover im Regal
+• Neues Schwarzes Loch hinter Efai: monochrom oder filmisch
+</de-DE>
+<fr-FR>
+Pagae crée aussi des documents.
+• Nouvel onglet Créer : texte, tableaux, graphiques, vidéo, modèles 3D et animation (.pagae)
+• Efai peut préparer les pages à partir d'un sujet
+• Dix documents d’exemple, de l’ingénierie au sport
+• Export en PDF, Word, PowerPoint, MP4 ou page web
+• Plus simple : 5 onglets, accueil repensé, présentation courte, outils avec icônes
+• Les livres gardent leur propre couverture
+• Nouveau trou noir derrière Efai : monochrome ou cinéma
+</fr-FR>
+<es-ES>
+Pagae ahora también crea documentos.
+• Nueva pestaña Crear: texto, tablas, gráficos, vídeo, modelos 3D y animación (.pagae)
+• Efai puede preparar las páginas a partir de un tema
+• Diez documentos de ejemplo, de ingeniería a deporte
+• Exporta a PDF, Word, PowerPoint, MP4 o página web
+• Más sencillo: 5 pestañas, nuevo inicio, bienvenida breve, herramientas con iconos
+• Los libros conservan su propia portada
+• Nuevo agujero negro tras Efai: monocromo o cinematográfico
+</es-ES>
+<pt-BR>
+O Pagae agora também cria documentos.
+• Nova aba Criar: texto, tabelas, gráficos, vídeo, modelos 3D e animação (.pagae)
+• O Efai pode preparar as páginas a partir de um tema
+• Dez documentos de exemplo, da engenharia ao esporte
+• Exporte para PDF, Word, PowerPoint, MP4 ou página web
+• Mais simples: 5 abas, novo início, boas-vindas curtas, ferramentas com ícones
+• Os livros mantêm a própria capa na estante
+• Novo buraco negro atrás do Efai: monocromático ou de cinema
+</pt-BR>
+<it-IT>
+Ora Pagae crea anche documenti.
+• Nuova scheda Crea: testo, tabelle, grafici, video, modelli 3D e animazioni (.pagae)
+• Efai può preparare le pagine partendo da un argomento
+• Dieci documenti di esempio, dall'ingegneria allo sport
+• Esporta in PDF, Word, PowerPoint, MP4 o pagina web
+• Più semplice: 5 schede, nuova Home, introduzione breve, strumenti con icone
+• I libri mantengono la propria copertina
+• Nuovo buco nero dietro Efai: monocromo o cinematografico
+</it-IT>
+<ru-RU>
+Теперь Pagae создаёт и документы.
+• Новая вкладка «Создать»: текст, таблицы, диаграммы, видео, 3D-модели и анимация (.pagae)
+• Efai может подготовить страницы по теме
+• Десять примеров: от инженерии до спорта
+• Экспорт в PDF, Word, PowerPoint, MP4 или веб-страницу
+• Проще: 5 вкладок, новая главная, короткое знакомство, инструменты со значками
+• Книги сохраняют собственную обложку на полке
+• Новая чёрная дыра за Efai: монохром или кино
+</ru-RU>
+<ar>
+أصبح Pagae ينشئ المستندات أيضًا.
+• تبويب «إنشاء» الجديد: نصوص وجداول ومخططات وفيديو ونماذج ثلاثية الأبعاد وحركة (.pagae)
+• يمكن لـ Efai إعداد الصفحات من موضوع تختاره
+• عشرة مستندات نموذجية من الهندسة إلى الرياضة
+• التصدير إلى PDF وWord وPowerPoint وMP4 أو صفحة ويب
+• أبسط: 5 تبويبات وصفحة رئيسية جديدة وتعريف قصير
+• تحتفظ الكتب بأغلفتها على الرف
+• ثقب أسود جديد خلف Efai بمظهرين: أحادي اللون وسينمائي
+</ar>
+<zh-CN>
+Pagae 现在也能制作文档。
+• 全新“创建”标签页：文字、表格、图表、视频、3D 模型和动画（.pagae）
+• Efai 可根据主题准备页面
+• 十份示例文档，从工程到体育
+• 可导出为 PDF、Word、PowerPoint、MP4 或网页
+• 更简洁：5 个标签页、全新主页、简短的欢迎介绍、带图标的阅读工具
+• 自带封面的书在书架上保留原封面
+• Efai 背后全新的黑洞，两种风格：黑白与电影感
+</zh-CN>
+<ja-JP>
+Pagae で文書も作れるようになりました。
+• 新しい「作成」タブ：文章、表、グラフ、動画、3Dモデル、アニメーション（.pagae）
+• テーマから Efai がページを用意
+• 工学からスポーツまで10のサンプル文書
+• PDF、Word、PowerPoint、MP4、ウェブページに書き出し
+• よりシンプルに：タブは5つ、新しいホーム、短い紹介、アイコン付きツール
+• 表紙のある本は本棚でもその表紙のまま
+• Efai の背景に新しいブラックホール：モノクロとシネマの2種類
+</ja-JP>
+<ko-KR>
+이제 Pagae로 문서도 만들 수 있습니다.
+• 새로운 만들기 탭: 글, 표, 차트, 동영상, 3D 모델, 애니메이션(.pagae)
+• 주제를 주면 Efai가 페이지를 준비
+• 공학부터 스포츠까지 예시 문서 10개
+• PDF, Word, PowerPoint, MP4, 웹페이지로 내보내기
+• 더 간단하게: 탭 5개, 새로운 홈, 짧은 소개, 아이콘이 있는 읽기 도구
+• 표지가 있는 책은 책장에서도 그 표지를 유지
+• Efai 뒤의 새로운 블랙홀: 흑백과 시네마틱 두 가지
+</ko-KR>
+<hi-IN>
+Pagae अब दस्तावेज़ भी बनाता है।
+• नया 'बनाएँ' टैब: टेक्स्ट, टेबल, चार्ट, वीडियो, 3D मॉडल और ऐनिमेशन (.pagae)
+• Efai किसी विषय से पेज तैयार कर सकता है
+• इंजीनियरिंग से खेल तक दस नमूना दस्तावेज़
+• PDF, Word, PowerPoint, MP4 या वेब पेज में एक्सपोर्ट
+• और सरल: 5 टैब, नया होम, छोटा परिचय, आइकन वाले टूल
+• अपने कवर वाली किताबें शेल्फ़ पर वही कवर रखती हैं
+• Efai के पीछे नया ब्लैक होल, दो रूप: मोनोक्रोम और सिनेमाई
+</hi-IN>

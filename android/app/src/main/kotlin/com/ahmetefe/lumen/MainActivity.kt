@@ -695,7 +695,9 @@ class MainActivity : Activity() {
         val i = Intent(Intent.ACTION_GET_CONTENT).apply { addCategory(Intent.CATEGORY_OPENABLE) }
         val title: String
         if (img) {
-            i.type = "image/*"; if (p.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); title = "Choose photos"
+            // an album also takes videos: then both kinds are asked for
+            if (p.acceptTypes.any { it != null && it.startsWith("video") }) { i.type = "*/*"; i.putExtra(Intent.EXTRA_MIME_TYPES, arrayOf("image/*", "video/*")) } else i.type = "image/*"
+            if (p.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); title = "Choose photos"
         } else {
             // 2.1: a notebook attachment can be any file ("*/*" in accept): no type filter then
             val any = p.acceptTypes.any { it == "*/*" }

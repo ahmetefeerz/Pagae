@@ -479,7 +479,7 @@
      *  book opens where it was; without this the 3D book stayed black until the app was closed (3.1). */
     _regained() {
       const old = this.engine, src = this.src, page = this.pageNumber - 1, e = new L.Engine(this.canvas); this.lost = false;
-      for (const k of ['theme', 'edgeTone', 'grainMul', 'onTheme', 'lite']) e[k] = old[k];
+      for (const k of ['theme', 'edgeTone', 'grainMul', 'onTheme', 'lite', 'photoPaper', 'board', 'softBoard', 'cvMat']) e[k] = old[k];
       this.engine = e; this.tex.clear(); this.cvArt = null; this.curl.cancel(); this.slot = null; this.setQuality(this.requested || 'normal'); this.ev.regained && this.ev.regained();
       if (src) { this.src = null; this.open(src, page); }   // null: _reset() would close the document
     }

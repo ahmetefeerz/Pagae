@@ -49,7 +49,9 @@ test('page sound: silence when no page changes: let go, cancelled, first and las
   const v = await p.evaluate(async () => {
     const mk = (st) => { const s = new Lumen.PageSound(() => st), voices = []; let cur = null; Object.defineProperty(s, 'voice', { get: () => cur, set: (x) => { if (x) voices.push(x); cur = x; } }); return { s, voices }; };
     const a = mk({ on: false, volume: 1, style: 'auto' }), b = mk({ on: true, volume: 0, style: 'auto' }), c = mk({ on: true, volume: 0.2, style: 'auto' }), wait = (ms) => new Promise((r) => setTimeout(r, ms));
-    a.s.play({ dur: 0.3 }); b.s.play({ dur: 0.3 }); c.s.warm(); await wait(400); for (let i = 0; i < 6; i++) { c.s.play({ dur: 0.4, speed: 0.6, forward: true }); await wait(60); }
+    // the clock of the sound itself: on a busy computer it runs late, and a fade is only as far as this clock
+    const heard = async (ms) => { const t = c.s.ctx.currentTime + ms / 1000, end = performance.now() + 8000; while (c.s.ctx.currentTime < t && performance.now() < end) await wait(10); };
+    a.s.play({ dur: 0.3 }); b.s.play({ dur: 0.3 }); c.s.warm(); await wait(400); await heard(20); for (let i = 0; i < 6; i++) { c.s.play({ dur: 0.4, speed: 0.6, forward: true }); await heard(60); }
     const live = c.voices.filter((x) => x.out.gain.value > 0.5).length, n = c.voices.length; c.s.sleep(); await wait(150); return { off: a.voices.length, mute: b.voices.length, n, live, after: !!c.s.voice, ctx: c.s.ctx && c.s.ctx.state };
   });
   assert(v.off === 0 && v.mute === 0, 'switched off or at volume 0 nothing is played ' + JSON.stringify(v)); assert(v.n >= 1 && v.live <= 1 && !v.after, 'fast turns never sound over each other, and the background is silent ' + JSON.stringify(v));

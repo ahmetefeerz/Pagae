@@ -98,7 +98,7 @@
   /** the camera of the page: { x, y, s, r } - x and y move the view, so things move the other way */
   function camera(page, time, ev) { const list = schedule(page).by.get('@cam'), c = { x: 0, y: 0, s: 1, r: 0 }; if (list) for (const t of list) if (t.keys) { const q = progress(page, t, time, ev), a = keyed(t.keys, q.x); if (a.x) c.x += a.x; if (a.y) c.y += a.y; if (a.s !== undefined) c.s *= a.s; if (a.r) c.r += a.r; } return c; }
   /** does anything on the page move at this time (so frames are needed)? */
-  function moving(page, time, ev) { const S = schedule(page); if (page.objs.some((o) => (o.type === 'fx' && o.speed) || (o.type === 'model' && o.spin))) return true; for (const t of page.tracks) { const root = S.wait.get(t.id); if (root) { const t0 = ev && ev[root]; if (t0 !== undefined && (ev.now - t0 - S.at.get(t.id)) < whole(t)) return true; } else if (time < S.at.get(t.id) + whole(t)) return true; } return false; }
+  function moving(page, time, ev) { const S = schedule(page); if (page.objs.some((o) => (o.type === 'fx' && o.speed) || (o.type === 'model' && o.spin) || (o.type === 'gallery' && (o.items || []).length > 1))) return true; for (const t of page.tracks) { const root = S.wait.get(t.id); if (root) { const t0 = ev && ev[root]; if (t0 !== undefined && (ev.now - t0 - S.at.get(t.id)) < whole(t)) return true; } else if (time < S.at.get(t.id) + whole(t)) return true; } return false; }
 
   // ---- shapes as outlines, so that one can become another ---------------------------------------------------------------------------------
   function outline(shape, pts) {   // points in 0..1

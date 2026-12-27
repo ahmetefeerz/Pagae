@@ -52,6 +52,16 @@
     too_long: (x) => T('This text is too long (at most {0} characters).', 'Bu metin çok uzun (en fazla {0} karakter).').replace('{0}', x.max || ''),
     too_many: () => T('You cannot add any more.', 'Daha fazla ekleyemezsin.'),
     slow_down: (x) => T('Too many tries. Wait {0} min and try again.', 'Çok fazla deneme oldu. {0} dk bekleyip tekrar dene.').replace('{0}', min(x.wait)),
+    album_gone: () => T('This album is not shared any more, or the link is wrong. Ask the person who sent it.', 'Bu albüm artık paylaşılmıyor ya da bağlantı hatalı. Gönderen kişiye sor.'),
+    album_rights: () => T('The owner of the album does not allow this.', 'Albümün sahibi buna izin vermiyor.'), album_name: () => T('Write a name.', 'Bir ad yaz.'),
+    album_removed: () => T('A moderator has closed this shared album.', 'Bir moderatör bu paylaşılan albümü kapattı.'),
+    album_many: () => T('You have reached the number of shared albums. Delete one from the server first.', 'Paylaşılan albüm sayısı sınırına ulaştın. Önce birini sunucudan sil.'),
+    album_date: () => T('This date is already over.', 'Bu tarih geçmiş.'),
+    album_big: (x) => T('The album is too large for a link (at most {0} MB). Choose smaller photos, or send it as a file.', 'Albüm bağlantı için çok büyük (en fazla {0} MB). Daha küçük fotoğraf seç ya da dosya olarak gönder.').replace('{0}', x.max || 100),
+    album_quota: (x) => T('Your space on the server is full ({0} MB). Delete a shared album first.', 'Sunucudaki alanın doldu ({0} MB). Önce paylaşılan bir albümü sil.').replace('{0}', x.max || 400),
+    album_full: () => T('The server has no room just now. Send the album as a file, or try later.', 'Sunucuda şu an yer yok. Albümü dosya olarak gönder ya da sonra dene.'),
+    album_part: () => T('A piece of the album did not arrive. Try again.', 'Albümün bir parçası ulaşmadı. Yeniden dene.'), album_bad: () => T('The album arrived damaged. Try again.', 'Albüm bozuk geldi. Yeniden dene.'),
+    newer: () => T('Somebody has sent a newer version.', 'Biri daha yeni bir sürüm gönderdi.'),
     image_bad: () => T('This image could not be opened.', 'Bu görsel açılamadı.'), image_big: () => T('This picture is too large.', 'Bu görsel çok büyük.'),
   };
   function fail(id, more) { const e = new Error((TEXT[id] || TEXT.server)(more || {})); e.id = id; e.more = more || {}; return e; }

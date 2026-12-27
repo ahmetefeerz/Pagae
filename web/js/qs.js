@@ -10,7 +10,7 @@
   function paint() {
     const pdf = !!(A.current && A.current.type === 'pdf');
     sheet.classList.toggle('is-viewer', isViewer()); sheet.classList.toggle('is-pdf', pdf); sheet.classList.toggle('is-book', A.mode === 'book');
-    const doc = L.prefs.docScope();
+    album(); const doc = L.prefs.docScope();
     for (const b of document.querySelectorAll('#qs-scope button')) { const on = (b.dataset.s === 'doc') === doc; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }
     $('qs-mode-t').textContent = A.mode === 'viewer' ? T('Book view', 'Kitap görünümü') : T('PDF viewer', 'PDF görüntüleyici');
     const fsTile = sheet.querySelector('[data-q="full"]'); if (fsTile) fsTile.classList.toggle('on', !!(L.vview && L.vview.on));
@@ -29,6 +29,12 @@
     if (L.bookcover) { for (const b of document.querySelectorAll('#qs-mat button')) b.classList.toggle('on', b.dataset.m === L.bookcover.cfg.material); const sv = Math.round(L.bookcover.cfg.reflectK * 100); $('qs-shine').value = sv; $('qs-shv').textContent = sv + '%'; }
     if (L.bookcover) { const c = L.bookcover.cfg, v = Math.round((c.shaftK == null ? 0.5 : c.shaftK) * 100); $('qs-shafts').checked = c.shafts !== false; $('qs-shaftk').value = v; $('qs-shaftv').textContent = v + '%'; $('qs-shaft-row').classList.toggle('dim', c.shafts === false || !c.tilt); $('qs-shaftk').disabled = c.shafts === false || !c.tilt; }
     if (L.bookcover) { $('qs-cover').checked = L.bookcover.cfg.on; $('qs-refl').checked = L.bookcover.cfg.reflect; $('qs-tilt').checked = L.bookcover.cfg.tilt; }
+  }
+  /** 4.3: what can be done with a photo album while it lies open */
+  function album() {
+    const r = A.current, el = $('qs-alb'), on = !!(r && r.album && L.pgd); el.classList.toggle('hidden', !on); sheet.classList.toggle('is-album', on); if (!on) return; const row = (k, t, s) => `<button class="opt" data-al="${k}"><b>${A.esc(t)}</b>${s ? `<span>${A.esc(s)}</span>` : ''}</button>`;
+    el.innerHTML = `<h3 class="qs-h">${A.esc(T('Album', 'Albüm'))}</h3>` + row('views', T('How to look at it', 'Nasıl bakmak istersin'), T('3D, flat, presentation, cinematic, small pages', '3D, düz, sunum, sinematik, küçük sayfalar')) + row('jump', T('Chapters and dates', 'Bölümler ve tarihler')) + row('edit', T('Edit', 'Düzenle'), T('Photos, words, pages and cover', 'Fotoğraflar, yazılar, sayfalar ve kapak')) + row('design', T('Design and cover', 'Tasarım ve kapak'), T('Leather, cloth, matte, glossy or premium; hard or soft', 'Deri, kumaş, mat, parlak ya da premium; sert ya da yumuşak'));
+    el.onclick = async (e) => { const b = e.target.closest('[data-al]'); if (!b) return; hide(); await L.pgd.need('view', 'album', 'albumtpl', 'albumui'); L.pgd.albumui.fromBook(r, b.dataset.al); };
   }
   function open() {
     if (!A.current) return; for (const id of ['opts-sheet', 'view-sheet', 'paper-sheet']) { const s = $(id); if (s) s.classList.add('hidden'); }
@@ -53,10 +59,11 @@
     else if (q === 'reflow') { hide(); $('o-reflow').click(); }
     else if (q === 'rotate') { hide(); $('o-rotate').click(); }
     else if (q === 'closebook') { hide(); if (A.reader && A.reader.closeCover) { if (!L.bookcover.cfg.on) L.bookcover.set({ on: true }); A.reader.closeCover(A.reader.more ? 'front' : 'back'); } }
+    else if (q === 'share' && A.current.album) { hide(); L.pgd.need('view', 'album', 'albumtpl', 'albumui').then(() => L.pgd.albumui.fromBook(A.current, 'share')); }
     else if (q === 'share') { hide(); L.share.share(A.current); }   // in the book's own format (1.6: no longer always .cbz)
     else if (q === 'post') { hide(); L.social.fromPage(); }
     else if (q === 'print') { hide(); L.share.print(A.current); }
-    else if (q === 'export') { hide(); L.share.exportSheet(A.current); }   // 2.0: save to phone / save as / open in another app
+    else if (q === 'export') { hide(); if (A.current.album) L.pgd.app.exportSheet(A.current); else L.share.exportSheet(A.current); }   // 2.0: save to phone / save as / open in another app
   };
   $('qs-papers').onclick = (e) => { const b = e.target.closest('button'); if (b && L.paper) { L.paper.set({ paper: b.dataset.p }); paint(); } };
   $('qs-bright').oninput = (e) => { $('qs-bv').textContent = e.target.value + '%'; if (L.paper) L.paper.bright(+e.target.value); };

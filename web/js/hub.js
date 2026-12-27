@@ -10,7 +10,7 @@
   const books = async () => (known = (await A.db.all()).filter((b) => !b.deleted));
   const progress = (b) => (b.count > 1 ? Math.round(100 * (b.last || 0) / (b.count - 1)) : 0);
   /** pages without a tab of their own light the tab they belong to */
-  const UNDER = { notes: 'create', study: 'home' };
+  const UNDER = { notes: 'create', study: 'home', albums: 'create' };
   function lit(t) { const at = UNDER[t] || t; for (const b of nav.querySelectorAll('button')) { const on = b.dataset.t === at; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); } }
   /** the way back at the top of such a page */
   const backTo = (t) => { const p = UNDER[t]; return p ? `<button class="hb-back" data-tab="${p}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>${esc(p === 'create' ? T('Create', 'Oluştur') : T('Home', 'Ana sayfa'))}</span></button>` : ''; };
@@ -20,9 +20,12 @@
     $('library').classList.toggle('hub-on', t !== 'library'); hub.classList.toggle('hidden', t === 'library');
     if (L.efaiTab) { if (t === 'efai') L.efaiTab.enter(); else L.efaiTab.leave(); }
     if (L.social) { if (t === 'social') L.social.enter(); else L.social.leave(); } if (t === 'social') hub.innerHTML = '';
-    if (t === 'home') home(); else if (t === 'efai') efai(); else if (t === 'study') study(); else if (t === 'create') create(); else if (t === 'notes' && L.nbhub) L.nbhub.render();
+    if (t === 'home') home(); else if (t === 'efai') efai(); else if (t === 'study') study(); else if (t === 'create') create(); else if (t === 'notes' && L.nbhub) L.nbhub.render(); else if (t === 'albums') albums();
     hub.scrollTop = 0; try { A.store.set('tab', t); } catch (e) { /* ignore */ }
   }
+  /** 4.3: My Albums; its code comes with the first visit */
+  const albumUi = () => L.pgd.need('view', 'album', 'albumtpl', 'albumui').then(() => L.pgd.albumui);
+  async function albums() { if (!hub.querySelector('.ab-top')) hub.innerHTML = backTo('albums') + `<h1 class="hb-h1">${esc(T('My Albums', 'Albümlerim'))}</h1><p class="hb-note" role="status">${esc(T('Opening…', 'Açılıyor…'))}</p>`; try { await (await albumUi()).render(hub); } catch (e) { console.error(e); if (tab === 'albums') hub.innerHTML += `<p class="hb-note">${esc(T('The albums could not be opened. Please try again.', 'Albümler açılamadı. Lütfen yeniden dene.'))}</p>`; } }
   const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   const IC = {
     file: '<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M12.500 11.500v6M9.500 14.500h6"/>', doc: '<path d="M12.500 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6.500"/><path d="M9.500 14.500l.7-3L18 3.700l2.300 2.300-7.800 7.800z"/>',
@@ -46,8 +49,9 @@
     const all = await books(), recent = all.slice().sort((a, b) => (b.opened || 0) - (a.opened || 0)), going = recent.filter((b) => (b.last || 0) > 0 && progress(b) < 100), first = going[0] || recent[0], cont = going.filter((b) => b !== first).slice(0, 2), decks = (L.study ? await L.study.allDecks() : []).filter((d) => d.c.total > 0), due = decks.reduce((a, d) => a + d.c.due, 0);
     const ws = (L.library ? L.library.colls() : []).map((c) => ({ c, n: all.filter((b) => (b.colls || []).includes(c)).length }));
     let h = `<h1 class="hb-h1">${esc(greet())}</h1>`;
-    if (first) h += hero(first); else h += `<p class="hb-lead">${esc(T('Open a book of your own, make a document, or start with the sample book.', 'Kendi kitabını aç, bir belge yap ya da örnek kitapla başla.'))}</p>`;
+    if (first) h += hero(first); else h += `<p class="hb-lead">${esc(T('Open a book of your own, make a document, or start with a sample.', 'Kendi kitabını aç, bir belge yap ya da bir örnekle başla.'))}</p>`;
     h += `<div class="hb-acts" role="group" aria-label="${esc(T('Quick actions', 'Hızlı işlemler'))}">${act('go="file"', 'file', T('Open a file', 'Dosya aç'))}${act('tab="create"', 'doc', T('New document', 'Yeni belge'))}${act('go="scan"', 'scan', T('Scan', 'Tara'))}${act('tab="notes"', 'nb', T('Notebooks', 'Not defterleri'))}</div>`;
+    h += `<div class="hb-smph"><h2 class="hb-h2">${esc(T('Sample documents', 'Örnek belgeler'))}</h2><button type="button" data-go="samples">${esc(T('What is inside?', 'İçinde ne var?'))}</button></div>${L.pgd.app.shelf(!all.length)}`;
     if (!all.length && L.sampleBook) h += L.sampleBook.home();
     h += `<button class="hb-due" data-go="study">${decks.length ? `<b>${due}</b>` : `<i>${icon(IC.study)}</i>`}<span>${decks.length ? esc(due ? T('cards and questions are due for review today', 'kart ve soru bugün tekrar bekliyor') : T('Nothing to review today. Well done!', 'Bugün tekrar edilecek bir şey yok. Aferin!')) : `<strong>${esc(T('Study', 'Çalışma'))}</strong>${esc(T('Turn a book into questions and flashcards', 'Bir kitabı soru ve kartlara dönüştür'))}`}</span></button>`;
     if (cont.length) h += `<h2 class="hb-h2">${esc(T('Also reading', 'Bunlar da sürüyor'))}</h2><div class="hb-list">${cont.map(card).join('')}</div>`;
@@ -55,7 +59,7 @@
     if (added.length) h += `<h2 class="hb-h2">${esc(T('Recently added', 'Son eklenenler'))}</h2><div class="hb-list">${added.map(card).join('')}</div>`;
     if (all.length && L.sampleBook) h += L.sampleBook.home();
     if (all.length || ws.length) h += `<h2 class="hb-h2">${esc(T('Workspaces', 'Çalışma alanları'))}</h2><div class="hb-ws">${ws.map((w) => `<button data-ws="${esc(w.c)}"><b>${esc(w.c)}</b><em>${w.n} ${esc(T('files', 'dosya'))}</em></button>`).join('')}<button data-go="newws" class="add">+ ${esc(T('New workspace', 'Yeni çalışma alanı'))}</button></div>${ws.length ? '' : `<p class="hb-note">${esc(T('A workspace groups the files of one subject: Efai can answer from all of them and your study progress is shown together.', 'Çalışma alanı bir konunun dosyalarını bir araya getirir: Efai hepsinden yanıt verebilir, çalışma ilerlemen birlikte görünür.'))}</p>`}`;
-    if (tab === 'home') hub.innerHTML = h;
+    if (tab === 'home') { const s = hub.querySelector('.hb-smp'), at = s ? s.scrollLeft : 0; hub.innerHTML = h; if (at) hub.querySelector('.hb-smp').scrollLeft = at; }
   }
   /** everything that can be made, and what was made before */
   async function create() { if (!hub.querySelector('.cr-efai')) paintCreate(known); paintCreate(await books()); }
@@ -63,9 +67,10 @@
     const mine = all.filter((b) => b.type === 'pagae').sort((a, b) => (b.modified || b.opened || 0) - (a.modified || a.opened || 0)).slice(0, 6), nbs = all.filter((b) => b.type === 'notebook').length;
     const row = (go, ic, name, sub) => `<button class="cr-row" data-${go}><i>${icon(IC[ic])}</i><span><b>${esc(name)}</b><em>${esc(sub)}</em></span></button>`;
     let h = `<h1 class="hb-h1">${esc(T('Create', 'Oluştur'))}</h1><button class="cr-efai" data-new="efai"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#efai-mark"/></svg><span><b>${esc(T('Make it with Efai', 'Efai ile yap'))}</b><em>${esc(T('Say what you need. Efai writes and lays out the pages, you change what you like.', 'Ne istediğini söyle. Efai sayfaları yazıp düzenlesin, sen dilediğini değiştir.'))}</em></span></button>`;
+    h += `<div class="cr-rows cr-album">${row('go="album"', 'album', T('My Albums', 'Albümlerim'), T('3D photo books from photos, slides or Efai', 'Fotoğraf, sunum ya da Efai ile 3D albümler'))}</div>`;
     h += `<h2 class="hb-h2">${esc(T('New document', 'Yeni belge'))}</h2><div class="cr-kinds">${KINDS().map(([k, n, d]) => `<button data-new="${k}"><i>${kindIcon(k)}</i><b>${esc(n)}</b><em>${esc(d)}</em></button>`).join('')}</div>`;
     if (mine.length) h += `<h2 class="hb-h2">${esc(T('Your documents', 'Belgelerin'))}</h2><div class="hb-list">${mine.map((b) => `<button class="hb-book" data-open="${b.id}"><span class="hb-cover" style="background-image:url(${art(b)})"></span><span class="hb-meta"><b>${esc(b.title)}</b><em>${esc(T('{0} pages', '{0} sayfa').replace('{0}', b.count || 1))} · ${esc(new Date(b.modified || b.added || Date.now()).toLocaleDateString())}</em></span></button>`).join('')}</div>`;
-    h += `<h2 class="hb-h2">${esc(T('Notes and more', 'Notlar ve diğerleri'))}</h2><div class="cr-rows">${row('go="samples"', 'book', T('Sample documents', 'Örnek belgeler'), T('See what a Pagae document can do, then change it.', 'Bir Pagae belgesinin neler yapabildiğini gör, sonra değiştir.'))}${row('tab="notes"', 'nb', T('Notebooks', 'Not defterleri'), nbs ? T('{0} notebooks, pages, tags and search', '{0} not defteri, sayfalar, etiketler ve arama').replace('{0}', nbs) : T('Typed and handwritten notes, tags and search', 'Yazılı ve elle notlar, etiketler ve arama'))}${row('go="notebook"', 'blank', T('Notebook from a template', 'Şablondan not defteri'), T('Lecture, planner, reading journal and more', 'Ders, planlayıcı, okuma günlüğü ve daha fazlası'))}${row('go="quick"', 'quick', T('Quick note', 'Hızlı not'), T('Straight to an empty page', 'Doğrudan boş bir sayfaya'))}${row('go="scan"', 'scan', T('Scan a document', 'Belge tara'), T('Use the camera to make a clean PDF.', 'Kamerayla temiz bir PDF yap.'))}${row('go="album"', 'album', T('Photo album', 'Fotoğraf albümü'), T('Your photos as a book with turning pages', 'Fotoğrafların, sayfaları çevrilen bir kitap olsun'))}${row('tab="study"', 'study', T('Study cards', 'Çalışma kartları'), T('Turn a book into questions and flashcards', 'Bir kitabı soru ve kartlara dönüştür'))}</div>`;
+    h += `<h2 class="hb-h2">${esc(T('Notes and more', 'Notlar ve diğerleri'))}</h2><div class="cr-rows">${row('go="samples"', 'book', T('Sample documents', 'Örnek belgeler'), T('See what a Pagae document can do, then change it.', 'Bir Pagae belgesinin neler yapabildiğini gör, sonra değiştir.'))}${row('tab="notes"', 'nb', T('Notebooks', 'Not defterleri'), nbs ? T('{0} notebooks, pages, tags and search', '{0} not defteri, sayfalar, etiketler ve arama').replace('{0}', nbs) : T('Typed and handwritten notes, tags and search', 'Yazılı ve elle notlar, etiketler ve arama'))}${row('go="notebook"', 'blank', T('Notebook from a template', 'Şablondan not defteri'), T('Lecture, planner, reading journal and more', 'Ders, planlayıcı, okuma günlüğü ve daha fazlası'))}${row('go="quick"', 'quick', T('Quick note', 'Hızlı not'), T('Straight to an empty page', 'Doğrudan boş bir sayfaya'))}${row('go="scan"', 'scan', T('Scan a document', 'Belge tara'), T('Use the camera to make a clean PDF.', 'Kamerayla temiz bir PDF yap.'))}${row('tab="study"', 'study', T('Study cards', 'Çalışma kartları'), T('Turn a book into questions and flashcards', 'Bir kitabı soru ve kartlara dönüştür'))}</div>`;
     if (tab === 'create' && !(hub.querySelector('.cr-efai') && drawn === h)) { hub.innerHTML = h; drawn = h; }
   }
   const greet = () => { const hr = new Date().getHours(), n = (A.store.get('profile', {}) || {}).name; const g = hr < 6 ? T('Good night', 'İyi geceler') : hr < 12 ? T('Good morning', 'Günaydın') : hr < 18 ? T('Good afternoon', 'İyi günler') : T('Good evening', 'İyi akşamlar'); return n ? g + ', ' + n : g; };
@@ -107,6 +112,7 @@
   const TEXT = ['pdf', 'epub', 'docx', 'pptx', 'xlsx', 'pagae'];
   async function askWorkspace(c) { const ids = (await books()).filter((b) => (b.colls || []).includes(c) && TEXT.includes(b.type) && !b.comic && !b.locked).map((b) => b.id).slice(0, 5); if (ids.length < 2) { A.toast(T('Put at least 2 files in this workspace first.', 'Önce bu çalışma alanına en az 2 dosya koy.')); return; } return askAcross(ids); }
   hub.addEventListener('click', async (e) => {
+    if (tab === 'albums' && e.target.closest('[data-ab]')) { (await albumUi()).onClick(e); return; }
     const o = e.target.closest('[data-open]'); if (o) return A.openFromLibrary(o.dataset.open);
     const d = e.target.closest('[data-deck]'); if (d) return openBookThen(d.dataset.deck, () => L.study.open());
     const w = e.target.closest('[data-ws]'); if (w) { setTab('library'); L.library.setView(w.dataset.ws); return; }
@@ -114,12 +120,14 @@
     const tb = e.target.closest('[data-tab]'); if (tb) return setTab(tb.dataset.tab);
     const nd = e.target.closest('[data-new]'); if (nd) return newDoc(nd.dataset.new);
     const g = e.target.closest('[data-go]'); if (!g) return; const go = g.dataset.go;
-    if (go === 'add') $('btn-add').click(); else if (go === 'file') $('picker').click(); else if (go === 'scan') $('btn-scan').click(); else if (go === 'album') L.album.create();
+    if (go === 'add') $('btn-add').click(); else if (go === 'file') $('picker').click(); else if (go === 'scan') $('btn-scan').click(); else if (go === 'album') setTab('albums');
     else if (go === 'notebook') L.nbhub.createSheet(); else if (go === 'quick') quickNote(); else if (go === 'sample') L.sampleBook.open(); else if (go === 'samples') L.pgd.app.samples();
     else if (go === 'studysample') { const id = await quietly(() => L.sampleBook.open()); if (id) openBookThen(id, () => L.study.open()); } else if (go === 'study') setTab('study');
     else if (go === 'multi') { const ok = await L.multidoc.pick(null); if (ok) askAcross(L.multidoc.chosen); }
     else if (go === 'newws') { const n = await L.promptSheet(T('Name of the workspace', 'Çalışma alanının adı'), '', T('Create', 'Oluştur')); if (!n) return; const c = L.library.colls(); if (!c.includes(n)) { c.push(n); A.store.set('collections', c); } A.toast(T('Workspace created. Add files to it from the ⋮ menu of a book.', 'Çalışma alanı oluşturuldu. Bir kitabın ⋮ menüsünden dosya ekle.'), 3600); home(); }
   });
+  // a cover of a sample, on Home or on the empty shelf
+  document.addEventListener('click', async (e) => { const b = e.target.closest('.hb-smp [data-smp]'); if (!b) return; const row = b.parentElement; if (row.dataset.busy) return; row.dataset.busy = '1'; b.classList.add('wait'); try { await L.pgd.app.openSample(b.dataset.smp); } catch (x) { console.error(x); A.toast(T('This sample could not be opened.', 'Bu örnek açılamadı.'), 3600); } finally { delete row.dataset.busy; b.classList.remove('wait'); } });
   nav.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setTab(b.dataset.t); });
   // a workspace bar over the shelf when a collection is selected
   L.onShelf = (all) => paintWs(all);
@@ -131,11 +139,13 @@
       if (b.dataset.wsa === 'ask') { if (ids.length < 2) { if (ids.length === 1) return openBookThen(ids[0], () => A.chat.open({ kind: 'doc' })); A.toast(T('Add files to this workspace first.', 'Önce bu çalışma alanına dosya ekle.')); return; } askAcross(ids.slice(0, 5)); }
       else { tab = 'study'; lit('study'); $('library').classList.add('hub-on'); hub.classList.remove('hidden'); study(mine.map((x) => x.id), v); } };
   }
-  const pc = A.hooks.closed; A.hooks.closed = (...a) => { if (pc) pc(...a); if (tab === 'home') home(); else if (tab === 'study') study(); else if (tab === 'create') create(); };
-  document.addEventListener('lumen-lang', () => { if (!A.current && ['home', 'create', 'study', 'notes'].includes(tab)) setTab(tab); if (L.library) L.library.setView(L.library.view); });   // drawn with T(): drawn again in the new language
+  const pc = A.hooks.closed; A.hooks.closed = (...a) => { if (pc) pc(...a); refresh(); };
+  /** the page behind a document that was just closed, with what has changed */
+  function refresh() { if (tab === 'home') home(); else if (tab === 'study') study(); else if (tab === 'create') create(); else if (tab === 'albums') albums(); }
+  document.addEventListener('lumen-lang', () => { if (!A.current && ['home', 'create', 'study', 'notes', 'albums'].includes(tab)) setTab(tab); if (L.library) L.library.setView(L.library.view); });   // drawn with T(): drawn again in the new language
   const ob = window.__lumenBack; window.__lumenBack = () => { if (ob && ob()) return true; if (!A.current && tab !== 'library' && $('library') && !$('library').classList.contains('hidden')) { setTab(UNDER[tab] || 'library'); return true; } return false; };
   // searching from another tab: the shelf is where the results are
   $('lib-q').addEventListener('input', (e) => { if (tab !== 'library' && e.target.value.trim()) setTab('library'); });
-  L.hub = { setTab, askAcross, askWorkspace, get tab() { return tab; }, home, study, efai, create, newDoc, quickNote, KINDS, kindIcon, backTo };
+  L.hub = { setTab, refresh, askAcross, askWorkspace, get tab() { return tab; }, home, study, efai, create, newDoc, quickNote, KINDS, kindIcon, backTo };
   setTab('library');
 })();

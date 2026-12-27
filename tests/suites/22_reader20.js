@@ -30,9 +30,11 @@ test('Library 2.0: a deleted book can be taken back from the message (Undo)', as
   assert(!errors.length, errors.join(' | ')); await ctx.close();
 });
 
-test('About shows the real version (4.2.0), not the old 1.0 placeholder', async ({ boot }) => {
+// the one place that knows the version is native.js; build.gradle must say the same
+const VERSION = /L\.VERSION = '([\d.]+)'/.exec(require('fs').readFileSync(require('path').join(__dirname, '../../web/js/native.js'), 'utf8'))[1];
+test('About shows the real version, not the old 1.0 placeholder', async ({ boot }) => {
   const { ctx, p, errors } = await boot({ lang: 'en' });
   const v = await p.evaluate(() => [document.getElementById('about-ver').textContent, Lumen.VERSION]);
-  assert(v[0] === 'Pagae · v' + v[1] && v[1] === '4.2.0', 'about ' + JSON.stringify(v));
+  assert(v[0] === 'Pagae · v' + v[1] && v[1] === VERSION, 'about ' + JSON.stringify(v));
   assert(!errors.length, errors.join(' | ')); await ctx.close();
 });

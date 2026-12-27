@@ -60,6 +60,8 @@ Back up `pagae.sqlite`, `pagae-media/` and `pagae.key` together. Without the key
 | `pg_reports` | reports and copyright notices | yes |
 | `pg_rate` | counters with daily changing address hashes | expire |
 
+Shared albums have tables of their own (`_album.php`) and files under `pagae-media/`; see `ALBUMS.md`. All of it is deleted with the account.
+
 Book files, file names and paths are never sent. Pictures are decoded and written again on the server, so nothing of the original file or its metadata remains.
 
 ## Rules enforced on the server
