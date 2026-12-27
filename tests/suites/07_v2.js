@@ -22,7 +22,7 @@ test('"Close the book" in reading settings, cover switch, Ultra quality', async 
   await p.waitForFunction(() => !Lumen.app.reader.cv, null, { timeout: 25000 });
   await p.evaluate(() => { const r = Lumen.app.reader; r.jump ? r.jump(2) : r.goTo(2); }); await p.waitForTimeout(1200);
   await p.evaluate(() => Lumen.qs.open()); assert(await p.isVisible('#qs-tiles [data-q="closebook"]'), 'tile visible in book mode');
-  await p.click('#qs-tiles [data-q="closebook"]'); await p.waitForFunction(() => Lumen.app.reader.cv && Lumen.app.reader.cv.t < 0.01, null, { timeout: 20000 });
+  await p.click('#qs-tiles [data-q="closebook"]'); await p.waitForFunction(() => Lumen.app.reader.cv && Lumen.app.reader.cv.t === 0, null, { timeout: 20000 });
   let c = await cv(p); assert(c && c.t < 0.01, 'closed from the middle: ' + JSON.stringify(c));
   const box = await p.evaluate(() => { const b = Lumen.app.reader.canvas.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
   await p.mouse.click(box.x, box.y); await p.waitForFunction(() => !Lumen.app.reader.cv, null, { timeout: 20000 });

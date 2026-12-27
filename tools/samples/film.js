@@ -1,0 +1,4 @@
+/* Contact sheet of a film: node film.js anatomy.mp4 → media/look/_film.jpg */
+'use strict';
+const path = require('path'), { use, put, MEDIA } = require('./page.js');
+use(async (p) => put(path.join(MEDIA, 'look', '_film.jpg'), await p.evaluate(async (n) => { const v = document.createElement('video'); v.muted = true; v.src = URL.createObjectURL(await media(n)); await new Promise((r, j) => { v.onloadeddata = r; v.onerror = () => j(new Error('cannot play')); }); const c = document.createElement('canvas'); c.width = 1284; c.height = 480; const x = c.getContext('2d'); for (let i = 0; i < 6; i++) { v.currentTime = (v.duration - 0.05) * i / 5; await new Promise((r) => { v.onseeked = r; }); x.drawImage(v, (i % 3) * 428, (i / 3 | 0) * 240, 426, 238); } return c.toDataURL('image/jpeg', 0.9).split(',')[1]; }, process.argv[2]))).catch((e) => { console.error(e); process.exit(1); });

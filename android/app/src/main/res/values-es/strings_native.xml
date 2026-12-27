@@ -878,4 +878,10 @@
     <string name="sc_open_with">Abrir en otra app</string>
     <string name="sc_lib_vs_phone">Está en tu biblioteca de Pagae. Para tener también una copia en los archivos del teléfono, usa Guardar en Descargas o Guardar como.</string>
     <string name="sc_more_from">Otro PDF con estas páginas</string>
+    <string name="tw_read_t">Léelo como un libro de verdad</string>
+    <string name="tw_read_d">PDF, EPUB, cómics y archivos de Office se abren con páginas que pasan de verdad. También puedes desplazarte por ellas.</string>
+    <string name="tw_efai_t">Entiéndelo con Efai</string>
+    <string name="tw_efai_d">Pregunta sobre una página o todo el libro: la respuesta muestra de qué página sale. Efai también lo convierte en tarjetas y pruebas.</string>
+    <string name="tw_create_t">Crea lo tuyo</string>
+    <string name="tw_create_d">Cuadernos, documentos con imágenes, dibujos y movimiento, y escaneos limpios con la cámara.</string>
 </resources>

@@ -1,5 +1,59 @@
 # Pagae — Değişiklik günlüğü
 
+## 4.1.0 (versionCode 92) — Kitabını tanıyan kapak
+
+4.0.0 yayımlanmadı; içindeki her şey bu sürümde.
+
+### Beş yeni örnek belge
+- Her dal için bir tane: Köprüler Nasıl Ayakta Durur? (mühendislik, 3D köprü), Kalbin Elektriği (tıp, EKG okuma), DNA: Yaşamın Yazısı (bilim, 3D çift sarmal), Maddenin Halleri (fen, deney sayfalı), Sporun Bilimi (spor, gerçek zamanlı yarış).
+- Türkçe ve İngilizce; hepsi hareketli, testli ve kaynakçalı. Kendi belgen gibi değiştirebilirsin.
+
+### Efai kapakları
+- Eklediğin PDF'ye, kitabın konusuna göre kendiliğinden bir kapak hazırlanır. İlk seferde bir kez izin sorulur, sonra bir şey yapman gerekmez.
+- Üç ayrı tasarım yaklaşımı var: Yayınevi, Sinematik, Minimal. En uygunu rafa konur, diğerlerini istersen hazırlatırsın.
+- Başlık ve yazar resme çizdirilmez; Pagae gerçek yazı tipiyle dizer. Türkçe harfler ve uzun başlıklar doğru çıkar.
+- İnternet kesilirse ya da uygulama kapanırsa kaldığı yerden sürer. Aynı kitabın başka bir dosyası için yeniden çizilmez.
+- Kitap menüsünde “Kapak”: orijinal, telefonda yapılan ve Efai tasarımları arasında geçiş, yeniden tasarlama, resim olarak kaydetme. Senin seçtiğin kapağın üstüne yazılmaz.
+- PDF dosyası gönderilmez. Şifreli dosyalar ve fatura gibi kişisel görünen belgeler atlanır.
+- Hizmet sunucuda açılana kadar kapaklar eskisi gibi telefonda yapılır.
+- Düzeltme: kendi kapağı olan kitap (Kara Delikler örnek kitabı gibi) artık rafta ve ana sayfada kendi kapağıyla kalır. Kapağı daha önce kendiliğinden değişmiş kitaplara bir kez geri verilir; senin seçtiğin kapağa dokunulmaz.
+- Düzeltme: telefon tam kayıt sırasında kapanırsa bir kitabın bilgisi bozulabiliyor ve bütün raf boş görünüyordu. Artık yalnız o kitap dosyasından yeniden hazırlanır, diğerleri ve notlar yerinde kalır. Kayıtlar diske yazılmadan tamamlanmış sayılmaz.
+- Düzeltme: kitap metin tanımaya hazırlanırken “Durdur”a basılırsa tanıma artık hiç başlamaz; eskiden arka planda sürüyordu.
+- Düzeltme: telefon bir an takılırken çekilen sayfa artık parmağı izler; bazen uzun basma sanılıyordu.
+
+## 4.0.0 (versionCode 88) — Kendi belgeni yap: .pagae
+
+### Yeni belge biçimi: `.pagae`
+- Tek dosyada yazı, resim, tablo, grafik, şekil, çizim, video, ses, 3D model, animasyon, bilgi noktası, form ve test. Biçim herkese açık yazıldı: `docs/PAGAE_FORMAT.md`.
+- Dosyadaki hiçbir şey kod çalıştıramaz. SVG çizimleri yeniden kurulur, bağlantılar sorulmadan açılmaz, bozuk ya da daha yeni sürüm dosyalar açıklamasıyla karşılanır.
+- Uygulama kaydederken kapanırsa son yazdıkların geri gelir. Eski sürümlere dönebilirsin.
+
+### Düzenleyici
+- Üç bölüm: Belge, Hareket, Önizleme. Alt çubuk seçtiğin şeye göre değişir.
+- Metin sayfadan sayfaya akar; başlık, liste, tablo, dipnot, kaynakça, üst ve alt bilgi, sayfa numarası var.
+- Zaman çizelgesi, 18 hareket türü, anahtar kareler, yol çizme, sayfa geçişleri.
+- PDF, Word, PowerPoint, resim, video, ses ve başka `.pagae` dosyaları içeri alınır.
+
+### Efai ile üretim
+- Konuyu yaz; Efai sayfaları hazırlasın. Seçtiğin bir şeyi sözle değiştirebilirsin; önce önizleme görürsün, istemezsen geri alırsın.
+
+### Dışa aktarma
+- PDF (sabit ya da medya ekli), Word, PowerPoint, MP4, tek dosyalık web sayfası, resimler. Neyin kaybolacağı önceden yazılır.
+
+### Örnek belgeler
+- Kara Delikler, İnsan Vücudu (3D katmanlar), Işığın Yolculuğu, Solmera One (kurgusal şirket), Fotosentez.
+
+### Arayüz
+- Tanıtım 11 sayfadan 4’e indi. Alt menü 7 sekmeden 5’e: Ana sayfa, Kitaplık, Efai, Oluştur, Pejo. Profil sol üstte.
+- Ana sayfada kaldığın kitap ve hızlı düğmeler var. “Nasıl okumak istersin?” yalnız bir kez sorulur.
+- Okuyucu araçları simgeli bir ızgara. Kitaptaki Efai paneli, Efai sekmesiyle aynı kara delik görünümünde.
+
+### Düzeltilenler
+- Tanıtımda seçilen dil hemen uygulanır. Arapçada yazılar sağa yaslanır.
+- Başka uygulamadan gönderilen dosya, Pagae daha açılırken gelirse de alınır.
+- Açılışta kitaplar yüklenirken “Rafın boş” yazısı görünmez.
+- Açık temalarda gri yazıların karşıtlığı artırıldı; küçük düğmeler büyütüldü.
+
 ## 3.1.0 (versionCode 87) — Parmağın altında kalan sayfa, tek ses, ortak kara delik
 
 3.0.0 yayımlanmadı; içindeki her şey bu sürümde. Logo eski kitap ve yıldızdır, tazelendi: arka plandaki iç çerçeve izi gitti, yıldız keskinleşti, çizim ortalandı.

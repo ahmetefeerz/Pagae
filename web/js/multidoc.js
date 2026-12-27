@@ -15,7 +15,7 @@
   ];
   function pick(currentId) {
     return new Promise(async (res) => {
-      const all = (await A.db.all()).filter((b) => !b.deleted && ['pdf', 'epub', 'docx', 'pptx', 'xlsx'].includes(b.type) && !b.comic && !b.locked).sort((a, b) => (b.opened || 0) - (a.opened || 0));
+      const all = (await A.db.all()).filter((b) => !b.deleted && ['pdf', 'epub', 'docx', 'pptx', 'xlsx', 'pagae'].includes(b.type) && !b.comic && !b.locked).sort((a, b) => (b.opened || 0) - (a.opened || 0));
       if (!chosen.length && currentId) chosen = [currentId];
       $('md-list').innerHTML = all.length ? all.map((b) => `<label><input type="checkbox" value="${b.id}"${chosen.includes(b.id) ? ' checked' : ''}><span>${esc(b.title)}<small>${b.count || '?'} ${esc(T('pages', 'sayfa'))}</small></span></label>`).join('') : `<p class="note">${esc(T('There are no books with text in your library yet.', 'Kitaplığında henüz metin içeren kitap yok.'))}</p>`;
       const sheet = $('md-sheet'); sheet.classList.remove('hidden');

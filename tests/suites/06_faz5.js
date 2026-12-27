@@ -4,11 +4,11 @@ test('bottom navigation: home shows continue reading and workspaces; library tab
   const { ctx, p, errors, open } = await boot(); await open('Kuantum Fiziğine Giriş.pdf');
   await p.evaluate(() => { Lumen.app.viewer.goTo(3, false); }); await p.waitForTimeout(900); await p.evaluate(() => document.getElementById('v-back').click()); await p.waitForTimeout(800);
   assert(await p.isVisible('#bnav'), 'nav visible'); assert(await p.isVisible('#shelf'), 'library first');
-  await p.click('#bnav button[data-t="home"]'); await p.waitForSelector('.hb-book');
+  await p.click('#bnav button[data-t="home"]'); await p.waitForSelector('.hb-hero');
   assert(!(await p.isVisible('#shelf')), 'shelf hidden on home'); assert(/Kuantum/.test(await p.textContent('#hub')), 'continue reading');
   await p.click('#hub [data-go="newws"]'); await p.fill('#pr-in', 'Fizik'); await p.click('#pr-yes'); await p.waitForSelector('#hub [data-ws="Fizik"]');
   await p.click('#hub [data-ws="Fizik"]'); assert(await p.isVisible('#ws-bar'), 'workspace bar'); assert(/Fizik/.test(await p.textContent('#ws-bar')), 'name');
-  await p.click('#bnav button[data-t="study"]'); await p.waitForTimeout(400); assert(/Çalışma|Study/.test(await p.textContent('#hub h1')), 'study tab');
+  await p.click('#bnav button[data-t="home"]'); await p.click('#hub .hb-due'); await p.waitForTimeout(400); assert(/Çalışma|Study/.test(await p.textContent('#hub h1')), 'study tab');
   await p.click('#bnav button[data-t="library"]'); assert(await p.isVisible('#shelf'), 'back to library');
   assert(!errors.length, errors.join(' | ')); await ctx.close();
 });

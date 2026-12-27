@@ -878,4 +878,10 @@
     <string name="sc_open_with">在其他应用中打开</string>
     <string name="sc_lib_vs_phone">它已在你的 Pagae 资料库中。若要在手机文件中也保留一份，请使用“保存到下载”或“另存为”。</string>
     <string name="sc_more_from">用这些页面再做一个 PDF</string>
+    <string name="tw_read_t">像真正的书一样阅读</string>
+    <string name="tw_read_d">PDF、EPUB、漫画和 Office 文件都以真正可翻动的页面打开，也可以滚动阅读。</string>
+    <string name="tw_efai_t">用 Efai 理解内容</string>
+    <string name="tw_efai_d">就某一页或整本书提问：答案会标明来自哪一页。Efai 还能把内容变成卡片和测试。</string>
+    <string name="tw_create_t">创作自己的内容</string>
+    <string name="tw_create_d">笔记本、带图片、绘画和动效的文档，以及用相机拍出的清晰扫描件。</string>
 </resources>

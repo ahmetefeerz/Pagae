@@ -111,9 +111,10 @@
     const head = new Uint8Array(await blob.slice(0, 5).arrayBuffer());
     const sig = String.fromCharCode(...head);
     if (isPdf || sig.startsWith('%PDF')) return openPdf(blob);
+    if (head[0] === 0x50 && head[1] === 0x4b && L.pgd && await L.pgd.sniff(blob)) return L.pgd.source(await L.pgd.open(blob));   // 4.0: a Pagae document
     if (head[0] === 0x50 && head[1] === 0x4b) { const zip = await L.zipfs.open(blob); if (L.epub) { const ep = await L.epub.detect(blob, zip); if (ep) return ep; } if (L.nb) { const nb = await L.nb.detect(blob); if (nb) return nb; } if (L.album) { const a = await L.album.detect(blob); if (a) return a; } if (L.officeFormats && zip.has('[Content_Types].xml')) { const o = await L.officeFormats.detect(blob, name); if (o) return o; } return openCbz(blob, zip); }
     if (sig.startsWith('Rar!') || sig.startsWith('7z\xbc\xaf')) throw new Error(T('RAR and 7z comics (CBR, CB7) cannot be opened. Convert the file to CBZ or EPUB and add it again.', 'RAR ve 7z çizgi romanlar (CBR, CB7) açılamıyor. Dosyayı CBZ ya da EPUB yapıp yeniden ekle.'));
     if (head[0] === 0xd0 && head[1] === 0xcf && head[2] === 0x11 && head[3] === 0xe0) throw new Error(T('This is an old Office file (.doc, .xls or .ppt). Save it as .docx, .xlsx or .pptx, or as PDF, and open it again.', 'Bu eski bir Office dosyası (.doc, .xls ya da .ppt). .docx, .xlsx, .pptx ya da PDF olarak kaydedip yeniden aç.'));
-    const e = new Error(T('Unsupported file. Use PDF, EPUB, CBZ, DOCX, XLSX or PPTX.', 'Bu dosya türü desteklenmiyor. PDF, EPUB, CBZ, DOCX, XLSX ya da PPTX kullan.')); e.unsupported = true; throw e;
+    const e = new Error(T('Unsupported file. Use PAGAE, PDF, EPUB, CBZ, DOCX, XLSX or PPTX.', 'Bu dosya türü desteklenmiyor. PAGAE, PDF, EPUB, CBZ, DOCX, XLSX ya da PPTX kullan.')); e.unsupported = true; throw e;
   };
 })();

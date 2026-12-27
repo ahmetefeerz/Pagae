@@ -20,7 +20,7 @@
     const all = await notebooks(), ids = new Set(all.map((b) => b.id)), byId = new Map(all.map((b) => [b.id, b]));
     for (const b of all) if (!N.readIdx()[b.id]) await reindex(b); // notebooks restored from a backup get their search entry
     const focusQ = document.activeElement && document.activeElement.id === 'nh-q';
-    let h = `<h1 class="hb-h1">${esc(T('Notes', 'Notlar'))}</h1>`
+    let h = (L.hub.backTo ? L.hub.backTo('notes') : '') + `<h1 class="hb-h1">${esc(T('Notes', 'Notlar'))}</h1>`
       + `<label class="nh-search">${ICON.find}<input id="nh-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(T('Search titles, text, #tags and files', 'Başlık, metin, #etiket ve dosya ara'))}" value="${esc(st.q)}" aria-label="${esc(T('Search notes', 'Notlarda ara'))}"></label>`;
     if (st.q.trim()) { h += results(N.search(st.q, ids)); hub.innerHTML = h; keepFocus(focusQ); return; }
     h += `<div class="nh-quick"><button data-nh="new">${ICON.nb}<span>${esc(T('New notebook', 'Yeni not defteri'))}</span></button><button data-nh="quick">${ICON.quick}<span>${esc(T('Quick note', 'Hızlı not'))}</span></button><button data-nh="find">${ICON.find}<span>${esc(T('Search', 'Ara'))}</span></button><button data-nh="import">${ICON.imp}<span>${esc(T('Import', 'İçe aktar'))}</span></button></div>`;

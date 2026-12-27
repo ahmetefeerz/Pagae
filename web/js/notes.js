@@ -107,7 +107,7 @@
     const all = annots() ? annots().all() : [], list = filtered(), used = [...new Set(all.map((a) => a.color))];
     $('an-types').innerHTML = TYPES.map(([k, n]) => `<button data-k="${k}" class="${F.type === k ? 'on' : ''}">${n}</button>`).join('');
     $('an-cols').innerHTML = used.length > 1 || F.color ? used.map((c) => `<button data-c="${c}" class="${F.color === c ? 'on' : ''}" style="--c:${L.HL_COLORS[c] || '#ccc'}"><i></i>${esc(colorName(c))}</button>`).join('') : '';
-    $('an-count').textContent = list.length === all.length ? `${all.length} item${all.length === 1 ? '' : 's'}` : `${list.length} of ${all.length}`;
+    $('an-count').textContent = list.length === all.length ? L.i18n.t('Items: {0}', '{0} öğe').replace('{0}', all.length) : `${list.length} of ${all.length}`;
     $('an-empty').textContent = list.length ? '' : (all.length ? 'Nothing matches these filters.' : 'No annotations yet. In the PDF viewer, select text to highlight it, or open Tools → Draw & annotate for pens, shapes and sticky notes.');
     const groups = new Map(), keyOf = (a) => (F.group === 'color' ? colorName(a.color) : F.group === 'date' ? new Date(a.t || 0).toLocaleDateString() : 'Page ' + (a.page + 1));
     const ord = F.group === 'date' ? list.slice().sort((a, b) => (b.t || 0) - (a.t || 0)) : F.group === 'color' ? list.slice().sort((a, b) => (a.color < b.color ? -1 : a.color > b.color ? 1 : a.page - b.page)) : list;
@@ -163,7 +163,7 @@
   $('an-imp').onclick = () => $('an-file').click();
   $('an-file').onchange = async (e) => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    try { const j = JSON.parse(await f.text()); if (!j || !Array.isArray(j.items)) throw new Error('not a Pagae backup'); const src = A.viewer && A.mode === 'viewer' ? A.viewer.count : A.reader && A.reader.count; const n = annots().merge(j.items, src || 0); A.toast(n ? `Imported ${n} annotation${n === 1 ? '' : 's'}.` : 'Nothing new to import.'); }
+    try { const j = JSON.parse(await f.text()); if (!j || !Array.isArray(j.items)) throw new Error('not a Pagae backup'); const src = A.viewer && A.mode === 'viewer' ? A.viewer.count : A.reader && A.reader.count; const n = annots().merge(j.items, src || 0); A.toast(n ? L.i18n.t('Notes and highlights imported: {0}', 'İçe aktarılan not ve vurgu: {0}').replace('{0}', n) : 'Nothing new to import.'); }
     catch (err) { A.toast('Could not read that file: ' + err.message, 3600); }
   };
   // pasting a backup as text is not supported; the backup is shared as text from "Export" and saved as a .json file by the user.

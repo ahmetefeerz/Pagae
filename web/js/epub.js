@@ -465,6 +465,7 @@
       async words(i) { const p = set.pages[i]; return p ? p.words : []; },
       /** where pictures lie on page i, as fractions [x0, y0, x1, y1] */
       photos(i) { const p = set.pages[i]; return p ? p.ops.filter((o) => o.k === 'img').map((o) => [o.x / PW, o.y / PH, (o.x + o.w) / PW, (o.y + o.h) / PH]) : null; },
+      hasCover: !!pkg.cover,
       async coverPhoto(maxW) { if (!pkg.cover) return null; return bitmap(pkg.cover, maxW || 720); },
       /** where page i starts in the text (keeps the place when the look changes) */
       offsetOf(i) { const p = set.pages[Math.max(0, Math.min(set.pages.length - 1, i))]; return p ? p.off : 0; },
@@ -482,5 +483,7 @@
     return src;
   }
   async function detect(blob, zip) { zip = zip || await L.zipfs.open(blob); return (await isEpub(zip)) ? open(blob, zip) : null; }
-  L.epub = { detect, open, look, setLook, THEMES, FONTS, _test: { blocksOf, parseChapter, typeset, imgSize, pieces } };
+  /** has the book a cover picture of its own? Reads the package file only, no page */
+  const hasCover = async (blob) => { const zip = await L.zipfs.open(blob); return !!(await readPackage(zip)).cover; };
+  L.epub = { detect, open, hasCover, look, setLook, THEMES, FONTS, _test: { blocksOf, parseChapter, typeset, imgSize, pieces } };
 })();

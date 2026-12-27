@@ -1,0 +1,25 @@
+'use strict';
+/* Pagae 4.0: making a document - writing, undo, autosave, what happens when the app is ended, and earlier versions. */
+const { test, assert } = require('../run.js');
+const G = (p) => p.evaluate(() => { const E = Lumen.pgd.edit.state; return { sel: E.sel, i: E.i, n: E.d.doc.pages.length, objs: E.d.doc.pages[E.i].objs.map((o) => [o.id, o.type, o.x, o.y]), tracks: E.d.doc.pages[E.i].tracks.length, undo: E.undo.length }; });
+const saved = (p) => p.evaluate(async () => { const r = (await Lumen.app.db.all()).filter((x) => x.type === 'pagae')[0], d = await Lumen.pgd.app.load(r); return { text: JSON.stringify(d.doc), pages: d.doc.pages.length, rescued: !!d.rescued, versions: (await Lumen.pgd.app.versions(r.id)).length }; });
+
+test('PAGAE editor: a new page, an object added, undo and redo, an animation; everything is saved by itself', async ({ boot }) => {
+  const { ctx, p, errors } = await boot(); p.setDefaultTimeout(12000); await p.evaluate(() => Lumen.pgd.app.create({ kind: 'slides' })); await p.waitForSelector('#pgd-ed .pgd-page'); const a = await G(p); await p.evaluate(() => Lumen.pgd.edit.insert('shape', { shape: 'star', x: 50, y: 60, w: 80, h: 80 })); let g = await G(p); assert(g.objs.length === a.objs.length + 1 && g.sel.length === 1, JSON.stringify(g));
+  await p.click('#pgd-ed [data-a=undo]'); assert((await G(p)).objs.length === a.objs.length, 'undo'); await p.click('#pgd-ed [data-a=redo]'); assert((await G(p)).objs.length === a.objs.length + 1, 'redo');
+  await p.evaluate(() => { const E = Lumen.pgd.edit; E.select([E.state.d.doc.pages[0].objs.slice(-1)[0].id]); }); await p.click('[data-m=motion]'); await p.click('.pe-bar [data-a=tladd]'); await p.click('.tl-gal .a-scale'); await p.waitForTimeout(500); g = await G(p); assert(g.tracks >= 1, 'an animation was added');
+  await p.waitForTimeout(2600); const s = await saved(p); assert(/"star"/.test(s.text) && /"kind":"scale"/.test(s.text), 'saved without a button'); assert(!errors.length, errors.join()); await ctx.close();
+});
+
+test('PAGAE editor: what was typed just before the app was ended is there at the next start, and earlier versions can be brought back', async ({ boot }) => {
+  const { ctx, p, errors } = await boot(); p.setDefaultTimeout(12000); await p.evaluate(async () => { const P = Lumen.pgd, d = P.create('Kept'); d.doc.pages = P.check({ pages: [{ id: 'p1', objs: [{ id: 'a', type: 'text', x: 20, y: 20, w: 300, h: 60, paras: [{ k: 'p', r: [{ t: 'first words' }] }] }], tracks: [] }] }, {}).doc.pages; const rec = await P.app.add(d); await P.app.snapshot(rec.id, d, 'one'); d.doc.pages[0].objs[0].paras[0].r[0].t = 'typed but not saved'; await new Promise((r) => setTimeout(r, 20)); await P.app.journal.put(rec.id, d); });
+  await p.reload(); await p.waitForFunction(() => window.Lumen && Lumen.app && Lumen.kv && Lumen.pgd && Lumen.pgd.app); await p.evaluate(() => Lumen.kv.ready); const s = await saved(p); assert(s.rescued && /typed but not saved/.test(s.text), 'given back'); assert(s.versions === 1, 'one earlier version ' + s.versions);
+  const v = await p.evaluate(async () => { const r = (await Lumen.app.db.all())[0]; await Lumen.app.openFromLibrary(r.id); const x = (await Lumen.pgd.app.versions(r.id))[0]; return [x.json, JSON.stringify((await Lumen.pgd.open((await Lumen.app.db.get(r.id)).blob)).doc)]; }); assert(/first words/.test(v[0]) && /typed but not saved/.test(v[1]), 'the file itself has them after opening'); assert(!errors.length, errors.join()); await ctx.close();
+});
+
+test('PAGAE editor: long text flows over new pages, and a pasted web page brings its shape but no code', async ({ boot }) => {
+  const { ctx, p, errors } = await boot(); p.setDefaultTimeout(12000); await p.evaluate(() => Lumen.pgd.app.create({ kind: 'book' })); await p.waitForSelector('#pgd-ed .pgd-page'); const r = await p.evaluate(async () => {
+    const P = Lumen.pgd, E = P.edit.state, s = Object.keys(E.d.doc.stories)[0], n0 = E.d.doc.pages.length; await P.need('write'); E.d.doc.stories[s] = P.check({ pages: [], stories: { x: Array.from({ length: 160 }, (_, i) => ({ k: i % 20 ? 'p' : 'h1', r: [{ t: 'Paragraph ' + i + ' '.concat('with enough words to fill the line and go on to another one. '.repeat(3)) }] })) } }, {}).doc.stories.x; P.edit.reflow(); const f = P.text.flows(E.d.doc), n1 = E.d.doc.pages.length; E.d.doc.stories[s] = E.d.doc.stories[s].slice(0, 3); P.edit.reflow();
+    const ps = P.write.fromHtml('<h1 onclick="x()">Title</h1><script>window.__owned=1</script><p>One <b>bold</b> <a href="javascript:alert(1)">bad</a> <a href="https://a.org">good</a></p><ul><li>a<ul><li>b</li></ul></li></ul><table><tr><th>x</th><td><i>y</i></td></tr></table><img src=x onerror="window.__owned=1">'); return [n0, n1, f.over[s], E.d.doc.pages.length, ps.map((x) => x.k), JSON.stringify(ps), window.__owned]; });
+  assert(r[1] > 20 && !r[2] && r[3] <= r[0] + 1, JSON.stringify(r.slice(0, 4))); assert(r[4].join() === 'h1,p,li,li,tbl' && !/javascript/.test(r[5]) && /https:\/\/a\.org/.test(r[5]) && r[6] === undefined, r[5]); assert(!errors.length, errors.join()); await ctx.close();
+});

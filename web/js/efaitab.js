@@ -202,7 +202,7 @@
     else if (k === 'del') { if (await L.confirmSheet(T('Delete this conversation?', 'Bu sohbet silinsin mi?'), T('Delete', 'Sil'))) { W.convs.remove(c.id); if (st.conv && st.conv.id === c.id) fresh(); } }
     else if (k === 'clear') { if (await L.confirmSheet(L.chatSync && L.chatSync.on() ? T('Delete all conversations on all your devices?', 'Tüm cihazlarındaki bütün sohbetler silinsin mi?') : T('Delete all conversations on this phone?', 'Bu telefondaki tüm sohbetler silinsin mi?'), T('Delete', 'Sil'))) { W.convs.clear(); fresh(); } }
   }
-  const TXT = ['pdf', 'epub', 'docx', 'pptx', 'xlsx'];
+  const TXT = ['pdf', 'epub', 'docx', 'pptx', 'xlsx', 'pagae'];
   /** several books at once; with fewer than two that can be read it says what is missing instead of hiding the way in */
   async function several() {
     const n = (await A.db.all()).filter((b) => !b.deleted && TXT.includes(b.type) && b.type !== 'epub' && !b.locked && !b.comic).length; if (n < 2) { A.toast(T('Add at least two PDF or Office files to your library first.', 'Önce kitaplığına en az iki PDF ya da Office dosyası ekle.'), 4200); return; }

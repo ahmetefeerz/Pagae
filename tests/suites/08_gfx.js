@@ -43,8 +43,9 @@ test('cover opening hands over to the reading frame without a visible jump', asy
   assert(!errors.length, errors.join(' | ')); await ctx.close();
 });
 test('the lamp follows the phone: leaning moves the light on the page and desk; with the setting off nothing moves', async ({ boot }) => {
-  const { ctx, p, open, errors } = await boot({ mode: 'book' }); await open('Kuantum Fiziğine Giriş.pdf'); await p.waitForFunction(() => Lumen.app.reader && Lumen.app.reader.src && !Lumen.app.reader.cv, null, { timeout: 40000 });
-  await p.evaluate(() => { localStorage.setItem('lumen.tips', '{"all":1}'); Lumen.app.reader.setQuality('high'); }); await p.waitForTimeout(1500);
+  const { ctx, p, open, errors } = await boot({ mode: 'book' }); await p.evaluate(() => localStorage.setItem('lumen.tips', '{"off":1}'));   // before the book opens: a tip that fades out over the page would change the pictures
+  await open('Kuantum Fiziğine Giriş.pdf'); await p.waitForFunction(() => Lumen.app.reader && Lumen.app.reader.src && !Lumen.app.reader.cv, null, { timeout: 40000 });
+  await p.evaluate(() => Lumen.app.reader.setQuality('high')); await p.waitForTimeout(1500);
   const clip = { x: 20, y: 240, width: 300, height: 200 };                 // paper only: no buttons, no tips
   const pose = async (x, y, on) => { await p.evaluate(([x, y, on]) => { const t = Lumen.bookcover.tilt; t.have = true; t.x = t.tx = x; t.y = t.ty = y; Lumen.bookcover.cfg.tilt = on; Lumen.app.reader.requestFrame(); }, [x, y, on]); await p.waitForTimeout(500); return (await p.screenshot({ clip })).toString('base64'); };
   assert(await p.evaluate(() => Lumen.gfxLamp.on()), 'the moving light is on in the High preset');

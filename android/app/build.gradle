@@ -26,9 +26,9 @@ android {
         applicationId = 'com.ahmetefe.pagae'
         minSdk = 24
         targetSdk = 36
-        versionCode = 87
+        versionCode = 92
         testInstrumentationRunner = 'androidx.test.runner.AndroidJUnitRunner'
-        versionName = '3.1.0'
+        versionName = '4.1.0'
         ndk { debugSymbolLevel = 'SYMBOL_TABLE' }
         manifestPlaceholders = [admobAppId: adApp, appLabel: dev ? 'Pagae Dev' : 'Pagae']
         buildConfigField 'String', 'AD_REWARDED', '"' + adRewarded + '"'
@@ -127,7 +127,7 @@ dependencies {
 // The app's web interface lives in web/ (the browser tests run it there). Every build copies it into the assets first, so an
 // APK or AAB can never ship an older copy of the interface than the one that was tested (v1.4-v1.5 did: the copy was manual).
 def syncWebAssets = tasks.register('syncWebAssets', Sync) {
-    from(rootProject.file('../web'))
+    from(rootProject.file('../web')) { exclude 'img/tour/**' }   // the pictures of the old tour: 4.0 draws its own
     into(layout.projectDirectory.dir('src/main/assets'))
 }
 tasks.named('preBuild') { dependsOn(syncWebAssets) }

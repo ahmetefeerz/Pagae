@@ -1,0 +1,108 @@
+{
+ "text-only.pagae": {
+  "opens": true,
+  "pages": 3
+ },
+ "images-tables.pagae": {
+  "opens": true,
+  "pages": 2
+ },
+ "gif-webp.pagae": {
+  "opens": true,
+  "pages": 1
+ },
+ "video-audio.pagae": {
+  "opens": true,
+  "pages": 1
+ },
+ "many-animations.pagae": {
+  "opens": true,
+  "pages": 1,
+  "tracks": 300
+ },
+ "model-3d.pagae": {
+  "opens": true,
+  "pages": 1
+ },
+ "interactive.pagae": {
+  "opens": true,
+  "pages": 2
+ },
+ "big-300-pages.pagae": {
+  "opens": true,
+  "pages": 300
+ },
+ "bad-media-missing.pagae": {
+  "opens": true,
+  "pages": 1,
+  "lost": 1
+ },
+ "bad-media-wrong-type.pagae": {
+  "opens": true,
+  "pages": 1,
+  "lost": 1,
+  "why": "a web page that says it is a PNG"
+ },
+ "bad-media-garbage.pagae": {
+  "opens": true,
+  "pages": 1,
+  "lost": 0,
+  "why": "correct first bytes, then noise: the picture, the video and the model cannot be decoded"
+ },
+ "newer-reader-needed.pagae": {
+  "opens": false,
+  "kind": "newer"
+ },
+ "newer-but-readable.pagae": {
+  "opens": true,
+  "pages": 1,
+  "unknown": [
+   "hologram"
+  ],
+  "newer": true
+ },
+ "unsafe-zip-slip.pagae": {
+  "opens": false,
+  "kind": "unsafe"
+ },
+ "unsafe-absolute-name.pagae": {
+  "opens": false,
+  "kind": "unsafe"
+ },
+ "unsafe-backslash-name.pagae": {
+  "opens": false,
+  "kind": "unsafe"
+ },
+ "unsafe-double-name.pagae": {
+  "opens": false,
+  "kind": "unsafe"
+ },
+ "unsafe-json-bomb.pagae": {
+  "opens": false,
+  "kind": "unsafe",
+  "why": "document.json unpacks to 40 MB of spaces; the limit is 32 MB"
+ },
+ "unsafe-svg.pagae": {
+  "opens": true,
+  "pages": 1,
+  "why": "script, onload, a foreign object, an outside picture and an outside address must not run or load; window.__owned stays undefined"
+ },
+ "unsafe-actions.pagae": {
+  "opens": true,
+  "pages": 1,
+  "acts": 0,
+  "why": "actions and addresses that are not on the list are dropped"
+ },
+ "damaged-cut-short.pagae": {
+  "opens": false,
+  "kind": "damaged"
+ },
+ "damaged-not-a-zip.pagae": {
+  "opens": false,
+  "kind": "damaged"
+ },
+ "damaged-json.pagae": {
+  "opens": false,
+  "kind": "damaged"
+ }
+}

@@ -878,4 +878,10 @@
     <string name="sc_open_with">दूसरे ऐप में खोलें</string>
     <string name="sc_lib_vs_phone">यह आपकी Pagae लाइब्रेरी में है। फ़ोन की फ़ाइलों में भी कॉपी के लिए \'डाउनलोड में सेव करें\' या \'इस रूप में सेव करें\' चुनें।</string>
     <string name="sc_more_from">इन्हीं पन्नों से दूसरा PDF बनाएँ</string>
+    <string name="tw_read_t">असली किताब की तरह पढ़ें</string>
+    <string name="tw_read_d">PDF, EPUB, कॉमिक और Office फ़ाइलें सचमुच पलटने वाले पन्नों के साथ खुलती हैं। आप उन्हें स्क्रोल भी कर सकते हैं।</string>
+    <string name="tw_efai_t">Efai के साथ समझें</string>
+    <string name="tw_efai_d">किसी पन्ने या पूरी किताब के बारे में पूछें: उत्तर दिखाता है कि वह किस पन्ने से आया। Efai उससे कार्ड और टेस्ट भी बनाता है।</string>
+    <string name="tw_create_t">अपना कुछ बनाएँ</string>
+    <string name="tw_create_d">नोटबुक, तस्वीरों, चित्रों और गति वाले दस्तावेज़, और कैमरे से साफ़ स्कैन।</string>
 </resources>

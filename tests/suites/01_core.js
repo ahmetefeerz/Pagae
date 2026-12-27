@@ -52,7 +52,7 @@ test('library export and import round trip', async ({ boot }) => {
   const ctx2 = await p.context().browser().newContext({ viewport: { width: 360, height: 640 } }); const q = await ctx2.newPage();
   await q.addInitScript(() => { localStorage.setItem('lumen.onboard', '{"v":1,"done":true}'); localStorage.setItem('lumen.defpdf', '1'); localStorage.setItem('lumen.guide', '1'); });
   await q.goto(p.url()); await q.waitForFunction(() => window.Lumen && Lumen.backup); await q.evaluate(() => Lumen.kv.ready);
-  await q.setInputFiles('#bk-file', { name: 'b.zip', mimeType: 'application/zip', buffer: buf }); await q.waitForTimeout(3500); await q.waitForFunction(() => window.Lumen && Lumen.kv); await q.evaluate(() => Lumen.kv.ready);
+  await q.setInputFiles('#bk-file', { name: 'b.zip', mimeType: 'application/zip', buffer: buf }); await q.waitForTimeout(3500); await q.waitForFunction(() => window.Lumen && Lumen.app && Lumen.app.db && Lumen.kv); await q.evaluate(() => Lumen.kv.ready);
   const r = await q.evaluate(async () => { const all = await Lumen.app.db.all(); const id = all[0] && all[0].id; const full = id ? await Lumen.app.db.get(id) : null; return { n: all.length, blob: !!(all[0] && all[0].hasFile && full && full.blob && full.blob.size > 50000), note: id ? Lumen.kv.getItem('lumen.hl.' + id) : null }; });
   assert(r.n === 1 && r.blob, 'book restored'); assert(r.note && r.note.includes('yedek notu'), 'note restored'); await ctx2.close(); await ctx.close();
 });

@@ -6,7 +6,7 @@ const typeIn = async (p, sel, text) => { await p.click(sel); await p.keyboard.ty
 
 test('Notebook: Notes tab empty state, create from the sheet with a template, classic editor opens', async ({ boot }) => {
   const { ctx, p, errors } = await boot({ lang: 'en' });
-  await p.click('#bnav [data-t="notes"]'); await p.waitForTimeout(300);
+  await p.click('#bnav [data-t="create"]'); await p.click('#hub [data-tab="notes"]'); await p.waitForTimeout(300);
   assert(await p.evaluate(() => !!document.querySelector('#hub .nh-empty [data-nh="sample"]')), 'empty state with sample');
   await p.click('#hub .nh-quick [data-nh="new"]'); await p.waitForTimeout(200);
   await p.fill('#nc-t', 'Biology'); await p.click('#ls-body [data-tp="meeting"]'); await p.click('#nc-ok'); await p.waitForTimeout(700);
@@ -56,7 +56,7 @@ test('Notebook: search finds title, text, tag and file name and jumps to the pag
   const { ctx, p, errors } = await boot({ lang: 'en' });
   await mk(p, { title: 'Chemistry' }); await p.waitForTimeout(300);
   await p.evaluate(async () => { const E = Lumen.nbedit, s = E.state, pg = s.nb.pages[0]; pg.title = 'Atoms'; pg.blocks[0].x = 'Electrons orbit the nucleus'; pg.tags = ['quiz']; const q = E.addPage(null, 'Bonds'); q.blocks[0].x = 'Covalent'; E.addFiles([new File(['hello'], 'periodic-table.txt', { type: 'text/plain' })], 0); await new Promise((r) => setTimeout(r, 100)); await E.save(); await E.close(); });
-  await p.click('#bnav [data-t="notes"]'); await p.waitForTimeout(300);
+  await p.click('#bnav [data-t="create"]'); await p.click('#hub [data-tab="notes"]'); await p.waitForTimeout(300);
   for (const [q, want] of [['nucleus', 'text'], ['#quiz', 'tag'], ['bonds', 'title'], ['periodic', 'file']]) {
     await p.fill('#nh-q', q); await p.waitForTimeout(350);
     const res = await p.evaluate(() => [...document.querySelectorAll('#hub .nh-page em')].map((e) => e.textContent));
@@ -128,7 +128,7 @@ test('Notebook: 3D default view opens the book directly; settings switch back to
 
 test('Notebook: voice recording without a microphone fails honestly; quick note adds a page', async ({ boot }) => {
   const { ctx, p, errors } = await boot({ lang: 'en' });
-  await p.click('#bnav [data-t="notes"]'); await p.click('#hub [data-nh="quick"]'); await p.waitForFunction(() => Lumen.nbedit.state && Lumen.nbedit.state.rec && Lumen.nbedit.state.nb); await p.waitForTimeout(300);
+  await p.click('#bnav [data-t="create"]'); await p.click('#hub [data-tab="notes"]'); await p.click('#hub [data-nh="quick"]'); await p.waitForFunction(() => Lumen.nbedit.state && Lumen.nbedit.state.rec && Lumen.nbedit.state.nb); await p.waitForTimeout(300);
   const q = await p.evaluate(() => ({ t: Lumen.nbedit.state.rec.title, n: Lumen.nb.live(Lumen.nbedit.state.nb).length, quick: Lumen.nbedit.state.rec.nbQuick }));
   assert(q.t === 'Quick notes' && q.n === 2 && q.quick, 'quick ' + JSON.stringify(q));
   await p.evaluate(() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(Object.assign(new Error('no'), { name: 'NotAllowedError' })); });

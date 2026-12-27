@@ -5,7 +5,7 @@
   const L = window.Lumen, A = L.app, $ = (id) => document.getElementById(id), T = (en, tr) => L.i18n.t(en, tr);
   const MARK = 'pagae-backup.json';
   const msg = (t) => { $('bk-msg').textContent = t || ''; };
-  const KEEP = ['pagae.efai.convs', 'pagae.comic', 'pagae.nbookAuto', 'pagae.tooluse'];   // never the sign-in or the keys of this phone
+  const KEEP = ['pagae.efai.convs', 'pagae.comic', 'pagae.nbookAuto', 'pagae.tooluse', 'pagae.toollast'];   // never the sign-in or the keys of this phone
   const settings = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && (k.startsWith('lumen.') || KEEP.includes(k))) o[k] = localStorage.getItem(k); } } catch (e) { /* ignore */ } return o; };
   let busy = false;
   async function exportLib() {

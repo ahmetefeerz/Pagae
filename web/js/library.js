@@ -15,13 +15,13 @@
   L.confirmSheet = (msg, ok = 'OK') => new Promise((res) => {
     const prev = $('ls-body').innerHTML, t = $('ls-title').textContent; $('ls-title').textContent = 'Please confirm';
     $('ls-body').innerHTML = `<p style="margin:10px 2px 16px;font-size:16px;line-height:1.45">${esc(msg)}</p><div class="nt-actions"><button class="btn ghost" id="cf-no" style="margin-top:0">Cancel</button><button class="btn primary" id="cf-yes" style="margin-top:0">${esc(ok)}</button></div>`;
-    show('lib-sheet'); const done = (v) => { hide('lib-sheet'); $('ls-title').textContent = t; $('ls-body').innerHTML = prev; res(v); };
+    show('lib-sheet'); const done = (v) => { S.cancelConfirm = null; hide('lib-sheet'); $('ls-title').textContent = t; $('ls-body').innerHTML = prev; res(v); };
     $('cf-yes').onclick = () => done(true); $('cf-no').onclick = () => done(false); S.cancelConfirm = () => done(false);
   });
   L.promptSheet = (title, value = '', ok = 'OK') => new Promise((res) => {
     const prev = $('ls-body').innerHTML, t = $('ls-title').textContent; $('ls-title').textContent = title;
     $('ls-body').innerHTML = `<input id="pr-in" class="pt-in" type="text" maxlength="60" autocomplete="off" value="${esc(value)}" style="margin:8px 0 14px"><div class="nt-actions"><button class="btn ghost" id="pr-no" style="margin-top:0">Cancel</button><button class="btn primary" id="pr-yes" style="margin-top:0">${esc(ok)}</button></div>`;
-    show('lib-sheet'); const done = (v) => { hide('lib-sheet'); $('ls-title').textContent = t; $('ls-body').innerHTML = prev; res(v); };
+    show('lib-sheet'); const done = (v) => { S.cancelConfirm = null; hide('lib-sheet'); $('ls-title').textContent = t; $('ls-body').innerHTML = prev; res(v); };
     $('pr-yes').onclick = () => done($('pr-in').value.trim() || null); $('pr-no').onclick = () => done(null); $('pr-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('pr-yes').click(); }); S.cancelConfirm = () => done(null); setTimeout(() => { const pi = $('pr-in'); if (pi) { pi.focus(); pi.select(); } }, 120);
   });
   let pwRes = null;
@@ -30,7 +30,7 @@
   $('pw-cancel').onclick = () => { hide('pw-sheet'); const r = pwRes; pwRes = null; r && r(null); };
 
   // ---- shelf -------------------------------------------------------------------------------------
-  const typeLabel = (b) => (b.type === 'album' ? L.i18n.t('Album', 'Albüm').toUpperCase() : b.type === 'notebook' ? L.i18n.t('Notebook', 'Not defteri').toLocaleUpperCase(L.i18n.code()) : b.type.toUpperCase());
+  const typeLabel = (b) => (b.type === 'album' ? L.i18n.t('Album', 'Albüm').toUpperCase() : b.type === 'notebook' ? L.i18n.t('Notebook', 'Not defteri').toLocaleUpperCase(L.i18n.code()) : b.type === 'pagae' ? 'PAGAE' : b.type.toUpperCase());
   const inView = (b) => (S.view === 'trash' ? !!b.deleted : !b.deleted && (S.view === 'all' || (S.view === 'fav' ? b.fav : S.view === '__toread' ? b.toRead : S.view === '__albums' ? b.type === 'album' : (b.colls || []).includes(S.view))));
   const sorters = { opened: (a, b) => (b.opened || 0) - (a.opened || 0), name: (a, b) => a.title.localeCompare(b.title, undefined, { numeric: true, sensitivity: 'base' }), added: (a, b) => (b.added || b.opened || 0) - (a.added || a.opened || 0), size: (a, b) => (b.size || (b.blob && b.blob.size) || 0) - (a.size || (a.blob && a.blob.size) || 0) };
   function chips(all) {
@@ -47,7 +47,7 @@
     S.books = all; $('shelf').after(foot); chips(all); $('lib-sort').value = S.sort;
     const list = all.filter((b) => inView(b) && hit(b)).sort(sorters[S.sort] || sorters.opened);
     const live = all.filter((b) => !b.deleted).length;
-    $('empty').classList.toggle('hidden', live > 0 || S.view === 'trash'); $('lib-tools').classList.toggle('hidden', all.length === 0);
+    $('empty').classList.toggle('hidden', live > 0 || S.view === 'trash'); $('lib-tools').classList.toggle('hidden', all.length === 0); $('library').classList.toggle('no-books', !live);
     // every book is in Recently deleted: the empty shelf says so and offers the way back, instead of a second message underneath it
     { const nT = all.length - live, eb = $('empty-trash'); if (eb) { eb.classList.toggle('hidden', !(nT && !live)); eb.textContent = L.i18n.t('Recently deleted') + ' · ' + nT; eb.onclick = () => { S.view = 'trash'; render(S.books); }; } }
     if (!live && all.length && S.view !== 'trash') { $('shelf').innerHTML = ''; if (L.onShelf) L.onShelf(all); return; }
@@ -55,7 +55,7 @@
     const trash = S.view === 'trash';
     $('shelf').innerHTML = (trash ? `<div class="trash-note"><span>Deleted books stay here for ${TRASH_DAYS} days.</span><button id="trash-empty" class="sbtn danger">Empty</button></div>` : '') + list.map((b) => {
       const pct = b.count > 1 ? Math.round(100 * (b.last || 0) / (b.count - 1)) : 0, on = S.sel.has(b.id);
-      return `<div class="card${on ? ' sel' : ''}" data-id="${b.id}"><div class="cover" style="background-image:url(${A.coverUrl ? A.coverUrl(b) : b.thumbHi || b.thumb || ''})">${b.coverMode === 'design' ? `<span class="dsgb" title="${esc(L.i18n.t('Pagae design', 'Pagae tasarımı'))}" aria-label="${esc(L.i18n.t('Pagae design', 'Pagae tasarımı'))}">✦</span>` : ''}${b.locked ? '<span class="lockb" aria-label="Password protected"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>' : ''}${b.fav ? '<span class="starb" aria-label="Favorite">★</span>' : ''}<span class="chk">${on ? '✓' : ''}</span></div>
+      return `<div class="card${on ? ' sel' : ''}" data-id="${b.id}"><div class="cover" style="background-image:url(${A.coverUrl ? A.coverUrl(b) : b.thumbHi || b.thumb || ''})">${b.coverMode === 'design' ? `<span class="dsgb" title="${esc(L.i18n.t('Pagae design', 'Pagae tasarımı'))}" aria-label="${esc(L.i18n.t('Pagae design', 'Pagae tasarımı'))}">✦</span>` : ''}${b.locked ? '<span class="lockb" aria-label="Password protected"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>' : ''}${b.fav ? '<span class="starb" aria-label="Favorite">★</span>' : ''}${L.covers && !trash ? L.covers.badge(b) : ''}<span class="chk">${on ? '✓' : ''}</span></div>
         <button class="kebab" data-menu="${b.id}" aria-label="Options for ${esc(b.title)}"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></button>
         <div class="meta"><b>${esc(b.title)}</b><span>${typeLabel(b)} · ${b.type === 'notebook' ? L.i18n.t('{0} pages', '{0} sayfa').replace('{0}', b.nbPages || b.count || 1) : b.type === 'xlsx' ? L.i18n.t('{0} sheets', '{0} sayfa (tablo)').replace('{0}', b.count) : b.type === 'pptx' ? L.i18n.t('{0} slides', '{0} slayt').replace('{0}', b.count) : b.type === 'docx' ? L.i18n.t('{0} sections', '{0} bölüm').replace('{0}', b.count) : b.type === 'album' ? L.i18n.t('{0} photos', '{0} fotoğraf').replace('{0}', b.count) : L.i18n.t('{0} pages').replace('{0}', b.count)}${pct ? ' · ' + pct + '%' : ''}</span><div class="bar-prog"><i style="width:${pct}%"></i></div></div></div>`;
     }).join('');
@@ -82,7 +82,7 @@
     sharpT = setTimeout(step, 2500);
   }
   A.hooks.shelf = render;
-  L.library = { get view() { return S.view; }, setView(v) { S.view = v || 'all'; exitSelect(); render(S.books); }, colls, get books() { return S.books; } };
+  L.library = { typeLabel, get view() { return S.view; }, setView(v) { S.view = v || 'all'; exitSelect(); render(S.books); }, colls, get books() { return S.books; } };
   const reload = () => A.renderShelf();
 
   // ---- toolbar -----------------------------------------------------------------------------------
@@ -116,7 +116,7 @@
   async function patch(ids, fn) { for (const id of ids) { const b = await A.db.get(id); if (b) { fn(b); await A.db.put(b); } } }
   $('sel-fav').onclick = async () => { const ids = [...S.sel], all = ids.every((id) => (S.books.find((b) => b.id === id) || {}).fav); await patch(ids, (b) => { b.fav = !all; }); A.toast(all ? 'Removed from favorites' : 'Added to favorites', 1300); exitSelect(); reload(); };
   $('sel-col').onclick = () => collectSheet([...S.sel]);
-  $('sel-del').onclick = async () => { const ids = [...S.sel]; if (!ids.length) return; if (S.view === 'trash') { await patch(ids, (b) => { delete b.deleted; }); A.toast('Restored', 1300); } else { await patch(ids, (b) => { b.deleted = Date.now(); }); A.toast(`${ids.length} book${ids.length === 1 ? '' : 's'} moved to Recently deleted`, 5000, undoDel(ids)); } exitSelect(); reload(); };
+  $('sel-del').onclick = async () => { const ids = [...S.sel]; if (!ids.length) return; if (S.view === 'trash') { await patch(ids, (b) => { delete b.deleted; }); A.toast('Restored', 1300); } else { await patch(ids, (b) => { b.deleted = Date.now(); }); A.toast(L.i18n.t('Moved to Recently deleted: {0}', 'Son Silinenlere taşındı: {0} kitap').replace('{0}', ids.length), 5000, undoDel(ids)); } exitSelect(); reload(); };
 
   // ---- per-book menu ---------------------------------------------------------------------------------
   let cur = null;
@@ -133,6 +133,7 @@
       ${b.type !== 'notebook' && b.type !== 'album' ? `<button class="opt" data-a="toread"><b>${esc(b.toRead ? L.i18n.t('Remove from To read', 'Okunacaklardan çıkar') : L.i18n.t('Add to To read', 'Okunacaklara ekle'))}</b></button>` : ''}
       <button class="opt" data-a="coll"><b>Collections</b><span>${(b.colls || []).length ? esc(b.colls.join(', ')) : 'Group books in your own folders.'}</span></button>
       ${b.type === 'album' ? `<button class="opt" data-a="aedit"><b>${esc(L.i18n.t('Edit album', 'Albümü düzenle'))}</b><span>${esc(L.i18n.t('Add or remove photos, change the order, the cover and captions.', 'Fotoğraf ekle veya çıkar; sırayı, kapağı ve açıklamaları değiştir.'))}</span></button>` : ''}
+      ${b.type !== 'notebook' && b.type !== 'album' && !b.locked && L.covers ? `<button class="opt" data-a="cover"><b>${esc(L.i18n.t('Cover', 'Kapak'))}</b><span>${esc(L.i18n.t('The original, the one Efai designed, other designs, save as picture.', 'Orijinali, Efai’nin tasarladığı, diğer tasarımlar, resim olarak kaydet.'))}</span></button>` : ''}
       ${b.type !== 'notebook' && b.type !== 'album' && !b.locked && L.studio ? `<button class="opt" data-a="studio"><b>${esc(L.i18n.t('Edit cover (Book Studio)', 'Kapağı düzenle (Kitap Stüdyosu)'))}</b><span>${esc(b.coverMode === 'design' ? L.i18n.t('Pagae design on the shelf. The original cover is kept.', 'Rafta Pagae tasarımı var. Orijinal kapak saklanıyor.') : L.i18n.t('Front, back, spine, colours, pictures and the design assistant.', 'Ön, arka, sırt, renkler, resimler ve tasarım asistanı.'))}</span></button>` : ''}
       ${officeOpts(b)}<button class="opt" data-a="rename"><b>Rename</b></button>
       <button class="opt" data-a="info"><b>File information</b><span>Size, pages, dates, document details.</span></button>
@@ -148,6 +149,7 @@
     else if (a === 'fav') { await patch([b.id], (x) => { x.fav = !x.fav; }); hide('lib-sheet'); reload(); }
     else if (a === 'coll') collectSheet([b.id]);
     else if (a === 'rename') renameSheet(b);
+    else if (a === 'cover') L.covers.openSheet(b.id);
     else if (a === 'studio') { hide('lib-sheet'); L.studio.open(b.id); }
     else if (a === 'aedit') { hide('lib-sheet'); L.album.edit(b); }
     else if (a === 'ostudio' || a === 'oedit') { hide('lib-sheet'); const N = L.nativeShell, ok = await (a === 'oedit' ? N.officeEdit(b) : N.officeStudio(b)).catch(() => false); if (!ok) A.toast(L.i18n.t(a === 'oedit' ? 'The text correction screen could not open this file.' : 'The editor could not open this file.')); }
@@ -160,7 +162,7 @@
     else if (a === 'forever') { if (await L.confirmSheet(`Delete “${b.title}” forever? Its highlights and notes are removed too.`, 'Delete forever')) { await purge(b.id); reload(); } }
   });
   async function purge(id) { await A.db.del(id); L.Annots.drop(id); if (L.nb) L.nb.unindex(id); if (L.kv) await L.kv.dropBook(id); try { localStorage.removeItem('lumen.bm.' + id); localStorage.removeItem('lumen.rot.' + id); } catch (e) { /* ignore */ } }
-  async function emptyTrash() { const n = S.books.filter((b) => b.deleted).length; if (n && await L.confirmSheet(`Delete ${n} book${n === 1 ? '' : 's'} forever?`, 'Delete forever')) { for (const b of S.books.filter((x) => x.deleted)) await purge(b.id); reload(); } }
+  async function emptyTrash() { const n = S.books.filter((b) => b.deleted).length; if (n && await L.confirmSheet(L.i18n.t('Delete the books in Recently deleted forever? ({0})', 'Son Silinenlerdeki kitaplar kalıcı olarak silinsin mi? ({0})').replace('{0}', n), 'Delete forever')) { for (const b of S.books.filter((x) => x.deleted)) await purge(b.id); reload(); } }
 
   function renameSheet(b) {
     $('ls-title').textContent = 'Rename'; $('ls-body').innerHTML = `<form id="rn-form" class="sr-form"><input id="rn-in" value="${esc(b.title)}" maxlength="120" aria-label="Book title"><button class="btn small" type="submit">Save</button></form>`;

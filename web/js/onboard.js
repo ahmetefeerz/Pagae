@@ -1,4 +1,5 @@
-/* Onboarding: an animated first-launch tour (skippable, steppable, only the features you pick) and one-time tips that appear
+/* Onboarding: four welcome pages at the first start (4.0), the full tour with only the features you pick (from Settings and the
+   profile), and one-time tips that appear
    next to the real controls the first time they matter. Progress is saved; Settings can replay everything. */
 (() => {
   const L = window.Lumen, A = L.app, $ = (id) => document.getElementById(id), T = (en) => L.i18n.t(en), esc = A.esc;
@@ -16,24 +17,37 @@
     { id: 'notes', img: 'notes', t: 'Notes that stay with the page', d: 'Highlight, underline, draw and add sticky notes, then find them all in one list.' },
   ];
   let root = null, steps = [], at = 0, picked = new Set(F.map((f) => f.id));
-  const finish = (how) => { if (root) { root.classList.add('out'); const r = root; setTimeout(() => r.remove(), 260); root = null; } wr(KEY, { v: 1, done: how === 'done', skipped: how === 'skip', at: Date.now(), features: [...picked] }); document.body.classList.remove('tour-on'); if (how === 'guide' && L.guide) L.guide.open(true); };
+  const finish = (how) => { if (root) { root.classList.add('out'); const r = root; setTimeout(() => r.remove(), 260); root = null; } wr(KEY, { v: 1, done: how === 'done', skipped: how === 'skip', at: Date.now(), features: [...picked] }); document.body.classList.remove('tour-on'); if (before && before.isConnected && before.focus) before.focus({ preventScroll: true }); before = null; if (how === 'guide' && L.guide) L.guide.open(true); };
+  /** the four welcome pages: hello and the language, then what one can do here */
+  const SHORT = [
+    { kind: 'hello' },
+    { kind: 'art', art: 'read', t: 'Read it like a real book', d: 'PDF, EPUB, comics and Office files open with pages that really turn. You can also scroll them.' },
+    { kind: 'art', art: 'efai', t: 'Understand it with Efai', d: 'Ask about a page or the whole book: the answer shows the page it came from. Efai can also turn it into cards and tests.' },
+    { kind: 'last', art: 'create', t: 'Create your own', d: 'Notebooks, documents with pictures, drawings and motion, and clean scans from the camera.' },
+  ];
   function slide(s) {
+    if (s.kind === 'hello') return `<div class="tr-hero"><img src="icon.png" alt="" class="tr-logo"><h1>${T('Read. Understand. Create.')}</h1><p>${T('PDF, EPUB and comics become real books, and Efai, the assistant inside, helps you understand and remember what you read.')}</p><label class="tr-lang"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c3 2.500 3 14.500 0 17M12 3.500c-3 2.500-3 14.500 0 17"/></svg><select data-lang aria-label="${T('Language')}">${L.i18n.LANGS.map(([c, n]) => `<option value="${c}"${c === L.i18n.code() ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label></div>`;
+    if (s.kind === 'art' || s.kind === 'last') return `${L.tourArt.svg(s.art)}<h2>${T(s.t)}</h2><p class="tr-sub">${T(s.d)}</p>${s.kind === 'last' ? `<div class="tr-end"><button class="btn primary" data-go="done">${T('Start reading')}</button><button class="btn ghost" data-go="guide">${T('Open the welcome guide')}</button></div>` : ''}`;
     if (s.kind === 'welcome') return `<div class="tr-hero"><img src="icon.png" alt="" class="tr-logo"><h1>${T('Read. Understand. Create.')}</h1><p>${T('PDF, EPUB and comics become real books, and Efai, the assistant inside, helps you understand and remember what you read.')}</p></div>`;
     if (s.kind === 'pick') return `<h2>${T('What would you like to explore?')}</h2><p class="tr-sub">${T('Pick the features you care about. You can replay this any time from Settings.')}</p><div class="tr-chips" role="group">${F.map((f) => `<button class="tr-chip${picked.has(f.id) ? ' on' : ''}" data-f="${f.id}" aria-pressed="${picked.has(f.id)}">${T(f.t)}</button>`).join('')}</div>`;
-    if (s.kind === 'end') return `<div class="tr-hero"><div class="tr-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h1>${T('You are ready')}</h1><p>${T('Little tips will appear the first time you use a feature. Open Settings any time to replay the tour.')}</p><div class="tr-end"><button class="btn" data-go="done">${T('Start reading')}</button><button class="btn ghost" data-go="guide">${T('Open the welcome guide')}</button></div></div>`;
-    const f = s.f; return `<div class="tr-phone"><img src="img/tour/${f.img}.webp" alt="" loading="eager"></div><h2>${T(f.t)}</h2><p class="tr-sub">${T(f.d)}</p>`;
+    if (s.kind === 'end') return `<div class="tr-hero"><div class="tr-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h1>${T('You are ready')}</h1><p>${T('Little tips will appear the first time you use a feature. Open Settings any time to replay the tour.')}</p><div class="tr-end"><button class="btn primary" data-go="done">${T('Start reading')}</button><button class="btn ghost" data-go="guide">${T('Open the welcome guide')}</button></div></div>`;
+    const f = s.f; return `${L.tourArt.svg(f.id)}<h2>${T(f.t)}</h2><p class="tr-sub">${T(f.d)}</p>`;
   }
-  function plan() { steps = [{ kind: 'welcome' }, { kind: 'pick' }, ...F.filter((f) => picked.has(f.id)).map((f) => ({ kind: 'feat', f })), { kind: 'end' }]; }
+  let full = false;
+  function plan() { steps = !full ? SHORT.slice() : [{ kind: 'welcome' }, { kind: 'pick' }, ...F.filter((f) => picked.has(f.id)).map((f) => ({ kind: 'feat', f })), { kind: 'end' }]; }
   function paint(dir) {
     const s = steps[at], last = at === steps.length - 1, body = root.querySelector('.tr-body');
     body.className = 'tr-body ' + (dir > 0 ? 'in-r' : dir < 0 ? 'in-l' : ''); body.innerHTML = slide(s); void body.offsetWidth; body.classList.add('go');
-    root.querySelector('.tr-dots').innerHTML = steps.map((_, i) => `<button class="${i === at ? 'on' : ''}" data-dot="${i}" aria-label="${T('Step')} ${i + 1}"></button>`).join('');
-    root.querySelector('.tr-count').textContent = (at + 1) + ' / ' + steps.length;
-    root.querySelector('.tr-hint').classList.toggle('show', at === 1 || (at === 2 && !swiped));
-    root.querySelector('[data-n="back"]').style.visibility = at ? 'visible' : 'hidden'; const nx = root.querySelector('[data-n="next"]'); nx.style.visibility = last ? 'hidden' : 'visible'; nx.textContent = at === 0 ? T('Start tour') : T('Next');
+    count();
+    root.querySelector('.tr-hint').classList.toggle('show', !swiped && at < 2 && !last);
+    root.querySelector('[data-n="back"]').style.visibility = at ? 'visible' : 'hidden'; const nx = root.querySelector('[data-n="next"]'); nx.style.visibility = last ? 'hidden' : 'visible'; nx.textContent = at === 0 && full ? T('Start tour') : T('Next');
     root.querySelector('.tr-skip').style.visibility = last ? 'hidden' : 'visible';
   }
-  let swiped = false, sliding = false;
+  function count() {
+    root.querySelector('.tr-dots').innerHTML = steps.map((_, i) => `<button class="${i === at ? 'on' : ''}" data-dot="${i}" tabindex="-1" aria-label="${T('Step')} ${i + 1}"></button>`).join('');
+    root.querySelector('.tr-count').textContent = (at + 1) + ' / ' + steps.length;
+  }
+  let swiped = false, sliding = false, before = null;
   /** go one step with the slide leaving in the swipe direction */
   function move(dir, fromDx) {
     if (sliding || !root) return; const to = at + dir; if (to < 0 || to > steps.length - 1) { snap(); return; }
@@ -48,35 +62,37 @@
   function swipe(el) {
     el.addEventListener('click', (e) => { if (performance.now() - dragEnd < 350) { e.stopPropagation(); e.preventDefault(); } }, true); // a drag that starts on a chip must not toggle it
     let x0 = 0, y0 = 0, t0 = 0, dx = 0, on = false, horiz = null, id = null;
-    el.addEventListener('pointerdown', (e) => { if (sliding || e.target.closest('.tr-foot, .tr-skip, .tr-dots, a, input')) return; on = true; horiz = null; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); dx = 0; });
+    el.addEventListener('pointerdown', (e) => { if (sliding || e.target.closest('.tr-foot, .tr-skip, .tr-dots, a, input, select')) return; on = true; horiz = null; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); dx = 0; });
     el.addEventListener('pointermove', (e) => {
       if (!on || e.pointerId !== id) return; const mx = e.clientX - x0, my = e.clientY - y0;
       if (horiz === null && Math.hypot(mx, my) > 8) { horiz = Math.abs(mx) > Math.abs(my); if (horiz) try { el.setPointerCapture(id); } catch (er) { /* ignore */ } }
       if (!horiz) return; dx = mx; const edge = (dx > 0 && at === 0) || (dx < 0 && at === steps.length - 1), d = edge ? dx * 0.3 : dx;
       const body = el.querySelector('.tr-body'); body.style.transition = 'none'; body.style.transform = `translateX(${d}px) rotate(${d / 90}deg)`; body.style.opacity = String(1 - Math.min(0.55, Math.abs(d) / innerWidth));
-      const ph = body.querySelector('.tr-phone'); if (ph) ph.style.transform = `translateX(${d * 0.15}px)`;
+      const ph = body.querySelector('.tr-art'); if (ph) ph.style.transform = `translateX(${d * 0.15}px)`;
     });
     const end = (e) => {
       if (!on || (e && e.pointerId !== id)) return; on = false; if (!horiz) return; const v = Math.abs(dx) / Math.max(1, performance.now() - t0);
-      const ph = el.querySelector('.tr-phone'); if (ph) ph.style.transform = '';
+      const ph = el.querySelector('.tr-art'); if (ph) ph.style.transform = '';
       if (Math.abs(dx) > 10) { dragEnd = performance.now(); }
       if (Math.abs(dx) > innerWidth * 0.22 || (v > 0.45 && Math.abs(dx) > 30)) { swiped = true; move(dx < 0 ? 1 : -1, dx); } else snap();
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
   }
   /** the native tour when the app has it: what was picked and how it ended come back to nativeTourBack */
-  function startNative() { try { const N = window.LumenNative; return !!(N && N.nativeTour && N.nativeTour(document.documentElement.lang || 'en')); } catch (e) { return false; } }
+  /** "-x-full" (a private-use language subtag) asks the native screen for the full tour */
+  function startNative() { try { const N = window.LumenNative; return !!(N && N.nativeTour && N.nativeTour((document.documentElement.lang || 'en') + (full ? '-x-full' : ''))); } catch (e) { return false; } }
   L.nativeTourBack = (json) => { let o = null; try { o = JSON.parse(json); } catch (e) { o = null; } if (!o || typeof o !== 'object') return 0; const ids = F.map((f) => f.id);
     if (typeof o.lang === 'string' && L.i18n && L.i18n.LANGS.some((x) => x[0] === o.lang) && o.lang !== L.i18n.code()) L.i18n.set(o.lang); picked = new Set((Array.isArray(o.features) ? o.features : []).filter((x) => ids.includes(x))); if (!picked.size) picked = new Set(ids); const how = ['done', 'skip', 'guide'].includes(o.how) ? o.how : 'skip';
     wr(KEY, { v: 1, done: how === 'done', skipped: how === 'skip', at: Date.now(), features: [...picked], native: 1 }); if (how === 'guide' && L.guide) L.guide.open(true); return 1; };
-  function start(replay) {
-    if (root) return; if (startNative()) return; picked = new Set(F.map((f) => f.id)); plan(); at = 0; document.body.classList.add('tour-on');
-    root = document.createElement('div'); root.id = 'tour'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', T('Welcome tour'));
-    root.innerHTML = `<button class="tr-skip" aria-label="${T('Skip the tour')}">${T('Skip')}</button><div class="tr-body"></div><div class="tr-foot"><button class="btn ghost" data-n="back">${T('Back')}</button><div class="tr-dots" aria-hidden="true"></div><button class="btn" data-n="next">${T('Next')}</button></div>`;
+  function start(whole) {
+    if (root) return; full = !!whole; if (startNative()) return; picked = new Set(F.map((f) => f.id)); plan(); at = 0; document.body.classList.add('tour-on');
+    before = document.activeElement; root = document.createElement('div'); root.id = 'tour'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', T('Welcome tour'));
+    root.innerHTML = `<button class="tr-skip" aria-label="${T('Skip the tour')}">${T('Skip')}</button><div class="tr-body"></div><div class="tr-foot"><button class="btn ghost" data-n="back">${T('Back')}</button><div class="tr-dots" aria-hidden="true"></div><button class="btn primary" data-n="next">${T('Next')}</button></div>`;
     root.insertAdjacentHTML('beforeend', `<p class="tr-hint" aria-hidden="true"><span class="tr-hand"></span>${T('Swipe to move between pages')}</p><span class="tr-count" aria-live="polite"></span>`);
-    document.body.appendChild(root); paint(0); swipe(root);
+    document.body.appendChild(root); root.classList.toggle('short', !full); paint(0); swipe(root);
+    root.addEventListener('change', async (e) => { const s = e.target.closest('[data-lang]'); if (!s) return; await L.i18n.set(s.value); if (!root) return; root.querySelector('.tr-skip').textContent = T('Skip'); root.querySelector('[data-n="back"]').textContent = T('Back'); root.querySelector('.tr-hint').lastChild.textContent = T('Swipe to move between pages'); paint(0); });
     root.addEventListener('click', (e) => {
-      const c = e.target.closest('[data-f]'); if (c) { const id = c.dataset.f; if (picked.has(id)) { if (picked.size > 1) picked.delete(id); } else picked.add(id); plan(); c.classList.toggle('on', picked.has(id)); c.setAttribute('aria-pressed', String(picked.has(id))); root.querySelector('.tr-dots').innerHTML = steps.map((_, i) => `<i class="${i === at ? 'on' : ''}"></i>`).join(''); return; }
+      const c = e.target.closest('[data-f]'); if (c) { const id = c.dataset.f; if (picked.has(id)) { if (picked.size > 1) picked.delete(id); } else picked.add(id); plan(); c.classList.toggle('on', picked.has(id)); c.setAttribute('aria-pressed', String(picked.has(id))); count(); return; }
       const g = e.target.closest('[data-go]'); if (g) return finish(g.dataset.go === 'guide' ? 'guide' : 'done');
       if (e.target.closest('.tr-skip')) return finish('skip');
       const d = e.target.closest('[data-dot]'); if (d) { const i = +d.dataset.dot; if (i !== at) { const dir = i > at ? 1 : -1; at = i; paint(dir); } return; }
@@ -84,7 +100,7 @@
     });
     root.querySelector('[data-n="next"]').focus();
   }
-  document.addEventListener('keydown', (e) => { if (!root) return; if (e.key === 'Escape') finish('skip'); else if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1); });
+  document.addEventListener('keydown', (e) => { if (!root) return; if (e.key === 'Tab') { const f = [...root.querySelectorAll('button:not([tabindex="-1"]),select,a[href]')].filter((b) => b.offsetParent && getComputedStyle(b).visibility !== 'hidden'), k = f.indexOf(document.activeElement); if (f.length && (k < 0 || k === (e.shiftKey ? 0 : f.length - 1))) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); } return; } if (e.key === 'Escape') finish('skip'); else if (e.key === 'ArrowRight') move(1); else if (e.key === 'ArrowLeft') move(-1); });
   const ob = window.__lumenBack; window.__lumenBack = () => { if (root) { finish('skip'); return true; } if (bubble) { hideTip(); return true; } return ob ? ob() : false; };
 
   // ---- one-time tips next to the real controls --------------------------------------------------------------
@@ -116,8 +132,9 @@
   });
   for (const b of document.querySelectorAll('.js-draw')) b.addEventListener('click', () => setTimeout(() => { if (A.mode === 'viewer') tip('editor', '#dr-insert', T('Text boxes, pictures, signatures, extra pages and PDF export are in this row.'), 11000); }, 450));
   $('s-tour').onclick = () => { $('sheet').classList.add('hidden'); wr(TIPS, {}); start(true); };
-  // fresh install: run the tour; people updating from an older version only get the tips
+  { const b = $('pf-tour'); if (b) b.onclick = () => { $('prof-sheet').classList.add('hidden'); start(true); }; }
+  // fresh install: run the four welcome pages; people updating from an older version only get the tips
   const fresh = () => rd(KEY) === null && localStorage.getItem('lumen.guide') === null;
   setTimeout(async () => { if (!fresh()) return; try { const all = await A.db.all(); if (all && all.length) return; } catch (e) { return; } start(false); }, 450);
-  L.onboard = { start: () => start(true), tip, reset: () => { wr(TIPS, {}); wr(KEY, null); }, willRun: () => fresh() || !!root };
+  L.onboard = { start: () => start(true), welcome: () => start(false), tip, reset: () => { wr(TIPS, {}); wr(KEY, null); }, willRun: () => fresh() || !!root };
 })();

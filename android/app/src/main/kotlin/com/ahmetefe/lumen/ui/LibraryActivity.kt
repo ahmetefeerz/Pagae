@@ -155,7 +155,7 @@ fun LibraryScreen(ops: LibraryOps, onPick: (String) -> Unit, onFile: (android.ne
         Column(Modifier.safeDrawingPadding().padding(horizontal = 16.dp).focusRequester(rest).focusable()) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 Text(stringResource(R.string.lib_title), color = TextC, fontSize = 26.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).semantics { heading() })
-                TextButton(onClick = { picker.launch(arrayOf("application/pdf", "application/epub+zip", "application/zip", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "text/plain", "image/*", "application/octet-stream")) }) { Text("+ " + stringResource(R.string.lib_add)) }
+                TextButton(onClick = { picker.launch(arrayOf("application/pdf", "application/epub+zip", "application/vnd.pagae.document", "application/zip", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "text/plain", "image/*", "application/octet-stream")) }) { Text("+ " + stringResource(R.string.lib_add)) }
                 TextButton(onClick = onBack) { Text(stringResource(R.string.lib_back)) }
             }
             Text(stringResource(R.string.lib_preview), color = Dim, fontSize = 13.sp, modifier = Modifier.padding(bottom = 10.dp))

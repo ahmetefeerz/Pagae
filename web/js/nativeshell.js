@@ -558,6 +558,7 @@
   /** recognises [list] pages of the open book on the phone; [onPage](page, text) as each is read. Null when the app cannot (the web engine is used then). */
   async function ocrNative(list, lang, signal, onPage) {
     if (!has('ocrPages')) return null; const doc = await toolsDoc(); if (!doc) return null;
+    if (signal && signal.aborted) { L.nativeToolsBack(); return 0; }   // Stop was tapped while the book was being handed over: nothing is started
     return new Promise((res, rej) => {
       let id = ''; try { id = N().ocrPages(doc, JSON.stringify(list), lang); } catch (e) { id = ''; }
       if (!id) { L.nativeToolsBack(); res(null); return; }
@@ -571,7 +572,7 @@
     const dn = $('dvm-native'); if (dn && has('nativeOffice')) { dn.classList.remove('hidden'); dn.onclick = async () => { $('dv-sheet').classList.add('hidden'); if (!(await openOffice())) A.toast(T('The native viewer could not open this file.', 'Yerel görüntüleyici bu dosyayı açamadı.')); }; }
     const b = $('s-nbook'), l = $('s-nlib'), s = $('s-nset');
     const pn = $('pt-native'); if (pn && has('nativeTools')) { pn.classList.remove('hidden'); pn.onclick = async () => { pn.disabled = true; try { if (await openTools(L.pdftools && L.pdftools.st ? L.pdftools.st.act : '')) $('pt-sheet').classList.add('hidden'); } finally { pn.disabled = false; } }; }
-    const ce = $('ch-native'); if (ce && has('nativeEfai')) { ce.classList.remove('hidden'); ce.onclick = async () => { ce.disabled = true; try { if (await openEfai()) $('chat-sheet').classList.add('hidden'); } finally { ce.disabled = false; } }; }
+    const ce = $('ch-native'); if (ce && has('nativeEfai')) { ce.classList.remove('hidden'); ce.onclick = async () => { if (!A.current) { A.toast(T('Open a book first, then come back here.', 'Önce bir kitap aç, sonra buraya dön.'), 3200); return; } ce.disabled = true; try { if (await openEfai()) $('sheet').classList.add('hidden'); } finally { ce.disabled = false; } }; }
     const an = $('an-native'); if (an && has('nativeNotes')) { an.classList.remove('hidden'); an.onclick = () => { if (openNotes()) $('an-sheet').classList.add('hidden'); }; }
     const sd = $('s-nstudy'); if (sd && has('nativeStudy')) { sd.classList.remove('hidden'); sd.onclick = () => { openStudy(); }; }
     if (s && has('nativeSettings')) { s.classList.remove('hidden'); s.onclick = () => { openSettings(); }; }

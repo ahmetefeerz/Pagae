@@ -75,6 +75,8 @@
                 <data android:pathPattern=".*\\.docx"/>
                 <data android:pathPattern=".*\\.xlsx"/>
                 <data android:pathPattern=".*\\.pptx"/>
+                <data android:pathPattern=".*\\.epub"/>
+                <data android:pathPattern=".*\\.pagae"/>
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
@@ -99,6 +101,7 @@
                 <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/>
                 <data android:mimeType="application/vnd.openxmlformats-officedocument.presentationml.presentation"/>
                 <data android:mimeType="application/epub+zip"/>
+                <data android:mimeType="application/vnd.pagae.document"/>
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND"/>
@@ -107,6 +110,7 @@
                 <data android:mimeType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"/>
                 <data android:mimeType="application/vnd.openxmlformats-officedocument.presentationml.presentation"/>
                 <data android:mimeType="application/epub+zip"/>
+                <data android:mimeType="application/vnd.pagae.document"/>
             </intent-filter>
         </activity>
         <activity android:name=".ui.StudyActivity" android:exported="false" android:theme="@style/AppTheme" android:windowSoftInputMode="stateAlwaysHidden|adjustResize" />

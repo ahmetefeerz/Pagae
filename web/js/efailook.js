@@ -11,5 +11,23 @@
   function paint() { const box = $('e-av'); if (!box) return; box.innerHTML = LOOKS.map(([id, n, c]) => `<button type="button" role="radio" aria-checked="${id === cur}" aria-label="${A.esc(T(n))}" data-l="${id}" class="${id === cur ? 'on' : ''}">${MARK(id, c)}</button>`).join(''); }
   apply(cur); paint();
   if ($('e-av')) $('e-av').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; apply(b.dataset.l); try { localStorage.setItem(KEY, cur); } catch (e2) { /* ignore */ } paint(); };
-  L.efaiLook = { LOOKS, apply, get current() { return cur; } };
+  /** the black hole behind the Efai panel of the reader: the one of the Efai tab, smaller. It turns only on the welcome view and
+   *  while Efai works; without WebGL, or on a phone that is too slow, the drawn sky stays. It is given back 20 s after closing. */
+  function hole(canvas, sheet) {
+    let bh = null, on = false, busy = false, until = 0, failed = false, away = 0, q = 1.25, level = (navigator.deviceMemory || 4) >= 4 ? 'middle' : 'light';
+    const calm = () => document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const run = () => { if (!bh || bh.lost) return; bh.want = busy ? 1.25 : 1; bh.wantAct = busy ? 1 : 0; bh.fps = level === 'light' ? 20 : 30; const go = on && !document.hidden && !calm() && (busy || !sheet.classList.contains('talk') || performance.now() < until); if (go) { if (!bh.running) bh.start(); } else if (bh.running) { bh.stop(); bh.energy = 1; bh.act = bh.pulse = 0; bh.draw(); } };
+    function size() {
+      const box = canvas.parentElement, w = box.clientWidth, h = box.clientHeight, d = Math.min(devicePixelRatio || 1, q); if (!on || failed || !w || !h) return;
+      try {
+        if (!bh || bh.lost) { if (bh) { const n = document.createElement('canvas'); n.id = canvas.id; canvas.replaceWith(n); canvas = n; } const b = bh = new L.BlackHole(canvas, { cx: 0.5, cy: 0.3, r: 0.16 }, level); b.onrestore = run; b.onslow = () => { if (q > 0.7) { q = 0.7; size(); } else { failed = true; b.stop(); } }; b.ready.then((ok) => { if (b !== bh) return; if (ok) { sheet.classList.add('has-bh'); run(); } else if (!b.gone) { failed = true; b.destroy(); } }); }
+        const W = Math.round(w * d), H = Math.round(h * d); if (Math.abs(canvas.width - W) > 2 || Math.abs(canvas.height - H) > 2) { canvas.width = W; canvas.height = H; bh.resize(); } bh.draw(); run();
+      } catch (e) { failed = true; console.info('Efai: still background (' + e.message + ')'); }
+    }
+    document.addEventListener('visibilitychange', run);
+    return { sync: run, get running() { return !!(bh && bh.running); },
+      show(v) { if (v === on) return; on = v; clearTimeout(away); if (v) requestAnimationFrame(size); else { run(); away = setTimeout(() => { if (!on && bh) { sheet.classList.remove('has-bh'); bh.destroy(); } }, 20000); } },
+      feel(w) { busy = w === 'ask'; if (w === 'done' && bh && !bh.lost) { bh.flash(1); until = performance.now() + 1800; setTimeout(run, 1850); } run(); } };
+  }
+  L.efaiLook = { LOOKS, apply, hole, get current() { return cur; } };
 })();

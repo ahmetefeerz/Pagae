@@ -878,4 +878,10 @@
     <string name="sc_open_with">Открыть в другом приложении</string>
     <string name="sc_lib_vs_phone">Файл в вашей библиотеке Pagae. Чтобы копия была и в файлах телефона, используйте «Сохранить в Загрузки» или «Сохранить как».</string>
     <string name="sc_more_from">Ещё один PDF из этих страниц</string>
+    <string name="tw_read_t">Читайте как настоящую книгу</string>
+    <string name="tw_read_d">PDF, EPUB, комиксы и файлы Office открываются со страницами, которые по-настоящему листаются. Их можно и прокручивать.</string>
+    <string name="tw_efai_t">Понимайте вместе с Efai</string>
+    <string name="tw_efai_d">Спросите о странице или обо всей книге: в ответе видно, с какой он страницы. Efai также сделает карточки и тесты.</string>
+    <string name="tw_create_t">Создавайте своё</string>
+    <string name="tw_create_d">Блокноты, документы с картинками, рисунками и движением, а также чёткие сканы с камеры.</string>
 </resources>

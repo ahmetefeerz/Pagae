@@ -546,7 +546,11 @@
         if (e.pointerType === 'touch' && this.penSeen) { p.dead = true; return; } // a pen is in use: fingers only zoom / move
         p.pan = false; this._drawStart(e, p, px, py); return;
       }
-      if (this.src.words && !this.curl.busy) p.lp = setTimeout(() => this._longPress(p), 430);
+      if (this.src.words && !this.curl.busy) {
+        // a timer that fires late means the phone hung: the finger's moves are still queued and must be heard before this counts as a long press
+        const due = p.t0 + 430, press = () => { if (!p.late && performance.now() - due > 50) { p.late = true; p.lp = setTimeout(press, 120); } else this._longPress(p); };
+        p.lp = setTimeout(press, 430);
+      }
       if (p.pan || this.curl.busy) return;
       const lay = this.layout();
       // which outer edge is grabbable? landscape: both; portrait: the outer edge of the focused page

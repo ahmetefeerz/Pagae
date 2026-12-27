@@ -122,7 +122,8 @@
     if (!s || typeof s !== 'object') return d;
     if (STYLES.includes(s.style)) d.style = s.style; if (GENRES.includes(s.genre)) d.genre = s.genre; if (FONTS[s.font]) d.font = s.font;
     if (Number.isFinite(+s.seed)) d.seed = (+s.seed) >>> 0; if (Number.isFinite(+s.titleScale)) d.titleScale = Math.max(0.6, Math.min(1.6, +s.titleScale));
-    if (s.align === 'left' || s.align === 'center') d.align = s.align; if (['full', 'frame', 'top', 'none'].includes(s.imgLayout)) d.imgLayout = s.imgLayout;
+    if (s.align === 'left' || s.align === 'center') d.align = s.align; if (['full', 'frame', 'top', 'none', 'art'].includes(s.imgLayout)) d.imgLayout = s.imgLayout;
+    if (s.art || d.imgLayout === 'art') { const a = s.art || {}, w = (v) => String(v || '').replace(/[^a-z-]/gi, '').slice(0, 14); d.art = { kind: w(a.kind) || 'editorial', zone: a.zone === 'bottom' ? 'bottom' : 'top', genre: w(a.genre) || 'general', lang: w(a.lang) }; }
     const pal = (p, fb) => { if (!p || typeof p !== 'object') return fb; const o = Object.assign({}, fb || d.pal); for (const k of ['bg', 'bg2', 'ink', 'accent']) if (HEX.test(p[k] || '')) o[k] = p[k].toLowerCase(); return o; };
     d.pal = pal(s.pal, d.pal); d.backPal = s.backPal ? pal(s.backPal, d.pal) : (s.backPal === null ? null : d.backPal); d.spinePal = s.spinePal ? pal(s.spinePal, d.pal) : (s.spinePal === null ? null : d.spinePal);
     if (typeof s.backMinimal === 'boolean') d.backMinimal = s.backMinimal;
@@ -251,6 +252,7 @@
       return c;
     }
     // front
+    if (s.imgLayout === 'art' && photo && L.covers) { L.covers.front(g, W, H, s, photo); return c; }   // 4.1: a picture made for this book, with its type set on it
     motif(g, W, H, s, p, r, false);
     let full = false, textTop = 0.55;
     if (photo && s.imgLayout !== 'none') {
@@ -281,11 +283,11 @@
   const imgCache = new Map();
   async function loadImg(bookId, key) {
     if (!key) return null; const ck = bookId + '|' + key; if (imgCache.has(ck)) return imgCache.get(ck);
-    const url = L.kv ? await L.kv.big.get(imgKey(bookId, key)) : null; if (!url) return null;
+    const url = L.kv ? await L.kv.big.get(key[0] === '@' ? 'lumen.cvr.' + key.slice(1) : imgKey(bookId, key)) : null; if (!url) return null;   // '@': a picture that belongs to the book's content (covers.js), not to one copy of it
     const im = await new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = url; });
     if (im) { imgCache.set(ck, im); if (imgCache.size > 12) imgCache.delete(imgCache.keys().next().value); } return im;
   }
-  async function imgsOf(bookId, s) { return { front: await loadImg(bookId, s.img && s.img.front), back: await loadImg(bookId, s.img && s.img.back) }; }
+  async function imgsOf(bookId, s) { if (s.imgLayout === 'art' && L.covers) await L.covers.fonts(); return { front: await loadImg(bookId, s.img && s.img.front), back: await loadImg(bookId, s.img && s.img.back) }; }
   /** a picked photo, scaled down (at most 1400 px) and stored with the book; returns its key */
   async function storeImg(bookId, file) {
     const bmp = await createImageBitmap(file).catch(() => null); if (!bmp) throw new Error(T('This picture could not be read.', 'Bu resim okunamadı.'));
@@ -318,6 +320,20 @@
     try { if (src && src.text && src.count) { const t = await tmo(src.text(0), 600); if (t) h.text = String(t).slice(0, 1500); } } catch (e) { /* text is optional */ }
     if (!h.title) h.title = title; return h;
   }
+  /** is the first page a cover (a picture or a coloured board) and not a sheet of paper with words on it? */
+  async function isPicture(url) {
+    if (!url) return false; const im = await new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = url; }); if (!im) return false;
+    const c = document.createElement('canvas'); c.width = 40; c.height = 56; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, 40, 56); const d = g.getImageData(0, 0, 40, 56).data; let paper = 0; for (let i = 0; i < d.length; i += 4) if (Math.min(d[i], d[i + 1], d[i + 2]) > 178) paper++; return paper / 2240 < 0.4;
+  }
+  /** once per book from before 4.1: an automatic design that had taken the place of a real cover gives it back. What the reader chose stays */
+  async function giveBack() {
+    let n = 0; for (const b of await A.db.all()) {
+      if (b.ownCover !== undefined || !b.design || b.design.source !== 'auto' || b.coverPick || b.coverMode !== 'design' || (A.current && A.current.id === b.id)) continue; const rec = await A.db.get(b.id); if (!rec) continue;
+      const own = (rec.type === 'epub' && L.epub.hasCover ? await L.epub.hasCover(rec.blob).catch(() => false) : false) || await isPicture(rec.thumb), now = await A.db.get(b.id); if (!now || now.coverPick || (A.current && A.current.id === b.id)) continue;   // read again: the reader may have used it meanwhile
+      now.ownCover = own ? 1 : 0; if (own) { now.coverMode = 'original'; n++; } await A.db.put(now); await new Promise((r) => setTimeout(r, 30));
+    }
+    if (n && !A.current) { await A.renderShelf(); if (L.hub && L.hub.tab === 'home') L.hub.home(); } return n;
+  }
   /** called by the importer for a new book: a design when automatic covers are on (never for notebooks / albums / locked PDFs) */
   async function prepare(rec, src) {
     if (!autoOn() || !rec || rec.locked || rec.type === 'notebook' || rec.type === 'album') return false;
@@ -325,7 +341,8 @@
       const h = await hints(src, rec.title), s = L.studio.design(h);   // through the export so a failing generator can be tested
       let a = ASPECT; try { if (src && src.size) { const z = await src.size(0); if (z && z.w && z.h) a = Math.max(0.55, Math.min(0.85, z.w / z.h)); } } catch (e) { /* default aspect */ }
       s.aspect = a; s.meta = { title: h.title !== rec.title ? h.title : '', genre: s.genre };
-      await apply(rec, s, { hist: false }); return true;
+      const own = !!src.hasCover || await isPicture(rec.thumb); rec.ownCover = own ? 1 : 0;   // 4.1: a book with a cover of its own keeps it; the design waits in the cover sheet
+      await apply(rec, s, { hist: false, mode: !own }); if (own) rec.coverMode = 'original'; return true;
     } catch (e) { console.warn('auto cover', e); return false; }   // the original cover stays: never a blank one
   }
 
@@ -408,7 +425,7 @@
     el.querySelector('.bs-tabs').onclick = (e) => { const b = e.target.closest('[data-tb]'); if (b) { ui.tab = b.dataset.tb; panel(); } };
     const cmp = $('bs-cmp'), on = (v) => { ui.cmp = v; cmp.classList.toggle('on', v); paint(); };
     cmp.addEventListener('pointerdown', () => on(true)); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) cmp.addEventListener(ev, () => { if (ui.cmp) on(false); });
-    $('bs-orig').onclick = async () => { if (!ui.rec) return; ui.rec.coverMode = ui.rec.coverMode === 'original' ? 'design' : 'original'; if (ui.rec.coverMode === 'design' && !ui.rec.design) await apply(ui.rec, ui.s, { hist: false }); await A.db.put(ui.rec); A.toast(ui.rec.coverMode === 'original' ? T('The original cover is back on the shelf. Your design is kept.', 'Rafta yine orijinal kapak var. Tasarımın saklanıyor.') : T('The Pagae design is on the shelf.', 'Rafta Pagae tasarımı var.'), 2600); badge(); A.renderShelf(); };
+    $('bs-orig').onclick = async () => { if (!ui.rec) return; ui.rec.coverMode = ui.rec.coverMode === 'original' ? 'design' : 'original'; ui.rec.coverPick = 1; if (ui.rec.coverMode === 'design' && !ui.rec.design) await apply(ui.rec, ui.s, { hist: false }); await A.db.put(ui.rec); A.toast(ui.rec.coverMode === 'original' ? T('The original cover is back on the shelf. Your design is kept.', 'Rafta yine orijinal kapak var. Tasarımın saklanıyor.') : T('The Pagae design is on the shelf.', 'Rafta Pagae tasarımı var.'), 2600); badge(); A.renderShelf(); };
     $('bs-file').onchange = async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f || !ui.pick) return; const which = ui.pick; ui.pick = null; try { const k = await storeImg(ui.rec.id, f); change((s) => { s.img = Object.assign({}, s.img, { [which]: k }); if (s.imgLayout === 'none') s.imgLayout = 'frame'; }); await refreshImgs(); } catch (err) { A.toast(err.message, 3600); } };
   }
   const isOpen = () => !!$('studio') && !$('studio').classList.contains('hidden');
@@ -429,7 +446,7 @@
   }
   async function save() {
     if (!ui.rec || ui.busy) return; ui.busy = true; $('bs-save').disabled = true;
-    try { const rec = await A.db.get(ui.rec.id); if (!rec) throw new Error('gone'); if (ui.s.source === 'auto' && JSON.stringify(ui.s) !== ui.orig) ui.s.source = 'user';
+    try { const rec = await A.db.get(ui.rec.id); if (!rec) throw new Error('gone'); if (JSON.stringify(ui.s) !== ui.orig) { rec.coverPick = 1; if (ui.s.source === 'auto') ui.s.source = 'user'; }
       await apply(rec, Object.assign({}, ui.s, { created: Date.now() })); if (ui.s.title && ui.s.title !== rec.title && ui.titleEdited) rec.title = ui.s.title.slice(0, 120);
       await A.db.put(rec); await gcImgs(rec); ui.orig = JSON.stringify(ui.s); ui.rec = Object.assign(rec, { blob: undefined }); A.toast(T('Cover saved.', 'Kapak kaydedildi.'), 1600); A.renderShelf(); await close(true); }
     catch (e) { console.error(e); A.toast(T('The cover could not be saved. Free some storage and try again.', 'Kapak kaydedilemedi. Biraz yer açıp yeniden dene.'), 4200); }
@@ -459,7 +476,7 @@
         <label class="row switch"><div><strong>${esc(T('Automatic covers for new books', 'Yeni kitaplar için otomatik kapak'))}</strong><p>${esc(T('Made on this phone from the title and details. The original cover is always kept.', 'Ad ve bilgilerden bu telefonda yapılır. Orijinal kapak her zaman saklanır.'))}</p></div><input type="checkbox" id="bs-auto" ${autoOn() ? 'checked' : ''}></label>
         <button class="sbtn" id="bs-all">${esc(T('Design covers for all books without one', 'Tasarımı olmayan tüm kitaplara kapak yap'))}</button>`;
       requestAnimationFrame(() => pn.querySelectorAll('[data-thumb]').forEach((c) => { const t = Object.assign({}, s, { style: c.dataset.thumb, font: FONT_OF[c.dataset.thumb], img: { front: null, back: null } }); c.getContext('2d').drawImage(render(t, 'front', 84, 120, {}), 0, 0); }));
-      pn.querySelectorAll('[data-st]').forEach((b) => { b.onclick = () => { change((x) => { x.style = b.dataset.st; x.font = FONT_OF[x.style] || x.font; x.align = x.style === 'swiss' || x.style === 'tech' ? 'left' : 'center'; }); panel(); }; });
+      pn.querySelectorAll('[data-st]').forEach((b) => { b.onclick = () => { change((x) => { x.style = b.dataset.st; if (x.imgLayout === 'art') x.imgLayout = 'full'; x.font = FONT_OF[x.style] || x.font; x.align = x.style === 'swiss' || x.style === 'tech' ? 'left' : 'center'; }); panel(); }; });
       $('bs-shuffle').onclick = () => change((x) => { x.seed = (x.seed * 7 + 13) >>> 0; });
       $('bs-reauto').onclick = async () => { const rec = await A.db.get(ui.rec.id); let h = { title: rec.title }; try { const src = await L.openBook(rec.blob, rec.title + '.' + rec.type); h = await hints(src, rec.title); if (src.close) src.close(); } catch (e) { /* title only */ } const d = design(h); change((x) => { const keep = { img: x.img, aspect: x.aspect }; Object.keys(x).forEach((k) => delete x[k]); Object.assign(x, d, keep); }); panel(); };
       $('bs-efai').onclick = () => cloud(T('Design a professional, fitting cover for this book.', 'Bu kitaba uygun, profesyonel bir kapak tasarla.'));
@@ -490,7 +507,7 @@
       $('bs-ts').oninput = (e) => change((x) => { x.titleScale = (+e.target.value) / 100; });
     } else if (ui.tab === 'image') {
       const row = (k, n) => `<div class="bs-imgrow"><b>${esc(n)}</b><span>${s.img[k] ? esc(T('Picture set', 'Resim var')) : esc(T('No picture', 'Resim yok'))}</span><div class="bs-row"><button class="sbtn" data-ig="${k}">${esc(T('Gallery', 'Galeri'))}</button><button class="sbtn" data-cam="${k}">${esc(T('Camera', 'Kamera'))}</button>${k === 'front' ? `<button class="sbtn" data-pg="1">${esc(T('Original first page', 'Orijinal ilk sayfa'))}</button>` : ''}${s.img[k] ? `<button class="sbtn" data-rm="${k}">${esc(T('Remove', 'Kaldır'))}</button>` : ''}</div></div>`;
-      pn.innerHTML = row('front', T('Front picture', 'Ön kapak resmi')) + row('back', T('Back picture', 'Arka kapak resmi')) + `<div class="bs-lbl">${esc(T('Picture layout', 'Resim yerleşimi'))}</div><div class="bs-seg">${[['frame', T('Framed', 'Çerçeveli')], ['full', T('Full cover', 'Tam kapak')], ['top', T('Top half', 'Üst yarı')], ['none', T('Hidden', 'Gizli')]].map(([k, n]) => chip('lay', k, esc(n), s.imgLayout === k)).join('')}</div>
+      pn.innerHTML = row('front', T('Front picture', 'Ön kapak resmi')) + row('back', T('Back picture', 'Arka kapak resmi')) + `<div class="bs-lbl">${esc(T('Picture layout', 'Resim yerleşimi'))}</div><div class="bs-seg">${[['frame', T('Framed', 'Çerçeveli')], ['full', T('Full cover', 'Tam kapak')], ...(s.art ? [['art', T('Efai cover', 'Efai kapağı')]] : []), ['top', T('Top half', 'Üst yarı')], ['none', T('Hidden', 'Gizli')]].map(([k, n]) => chip('lay', k, esc(n), s.imgLayout === k)).join('')}</div>
         <p class="note">${esc(T('Pictures stay on this phone with the book. They are never sent anywhere.', 'Resimler kitapla birlikte bu telefonda kalır. Hiçbir yere gönderilmez.'))}</p>`;
       const pick = (which, cam) => { const f = $('bs-file'); ui.pick = which; if (cam) f.setAttribute('capture', 'environment'); else f.removeAttribute('capture'); f.click(); };
       pn.querySelectorAll('[data-ig]').forEach((b) => { b.onclick = () => pick(b.dataset.ig, false); }); pn.querySelectorAll('[data-cam]').forEach((b) => { b.onclick = () => pick(b.dataset.cam, true); });
@@ -534,5 +551,6 @@
 
   /** the cover the shelf shows for a book */
   A.coverUrl = (b, small) => (b && b.coverMode === 'design' && (small ? b.dThumb : b.dThumbHi || b.dThumb)) || (b ? (small ? b.thumb || b.thumbHi : b.thumbHi || b.thumb) || '' : '');
-  L.studio = { genreOf, design, sanitize, render, assist, assistCloud, prepare, apply, hints, art3d, open, close, save, designAll, storeImg, gcImgs, STYLES, GENRES, FONTS, PALS, readable, contrast, get isOpen() { return isOpen(); }, get state() { return ui; }, get auto() { return autoOn(); } };
+  L.studio = { isPicture, giveBack, genreOf, design, sanitize, render, assist, assistCloud, prepare, apply, hints, images: imgsOf, artImage: (k) => loadImg('', k), art3d, open, close, save, designAll, storeImg, gcImgs, STYLES, GENRES, FONTS, PALS, readable, contrast, get isOpen() { return isOpen(); }, get state() { return ui; }, get auto() { return autoOn(); } };
+  if (L.kv && L.kv.ready) L.kv.ready.then(() => setTimeout(() => giveBack().catch((e) => console.warn('covers', e)), 300));
 })();

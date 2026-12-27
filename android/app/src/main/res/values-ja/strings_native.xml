@@ -878,4 +878,10 @@
     <string name="sc_open_with">他のアプリで開く</string>
     <string name="sc_lib_vs_phone">Pagaeのライブラリに入っています。スマホのファイルにもコピーを残すには「ダウンロードに保存」か「名前を付けて保存」を使います。</string>
     <string name="sc_more_from">このページで別のPDFを作成</string>
+    <string name="tw_read_t">本物の本のように読む</string>
+    <string name="tw_read_d">PDF、EPUB、コミック、Office ファイルが、本当にめくれるページで開きます。スクロールでも読めます。</string>
+    <string name="tw_efai_t">Efai と理解する</string>
+    <string name="tw_efai_d">ページや本全体について質問すると、答えの元になったページが示されます。カードやテストにもできます。</string>
+    <string name="tw_create_t">自分で作る</string>
+    <string name="tw_create_d">ノート、画像や絵や動きのあるドキュメント、カメラでのきれいなスキャン。</string>
 </resources>

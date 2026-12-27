@@ -118,12 +118,14 @@ test('native screens (previews): hidden in a browser; with the Android side pres
   assert(await p.evaluate(() => !document.getElementById('s-nset').classList.contains('hidden') && Lumen.nativeShell.openSettings()), 'the settings door appears and opens');
   const sent = await p.evaluate(() => window.__ns.set[0]); assert(sent.languages.length === 13 && ['auto', 'low', 'normal', 'high', 'ultra'].includes(sent.preset) && sent.shaftK === 0.5 && sent.cover === true && typeof sent.nativePdfAvailable === 'boolean', 'current settings are handed over ' + JSON.stringify(sent).slice(0, 200));
   const nS = await p.evaluate(() => Lumen.nativeSettingsOps(JSON.stringify([{ k: 'lang', v: 'de' }, { k: 'tilt', v: false }, { k: 'shaftK', v: 1.2 }, { k: 'reflect', v: false }, { k: 'preset', v: 'low' }, { k: 'lang', v: 'klingon' }, { k: 'shaftK', v: 99 }, { k: 'cover', v: 'yes' }, { k: 'evil', v: 1 }, null])));
+  await p.waitForFunction(() => document.documentElement.lang === 'de');   // 4.0: the dictionary is fetched first
   const after = await p.evaluate(() => ({ lang: Lumen.i18n.pref(), doc: document.documentElement.lang, c: Lumen.bookcover.cfg, q: Lumen.nativeShell.chosenPreset() }));
   assert(nS === 5 && after.lang === 'de' && after.doc === 'de' && after.c.tilt === false && after.c.shaftK === 1.2 && after.c.reflect === false && after.c.on === true && after.q === 'low', 'valid changes are applied, invalid ones ignored ' + JSON.stringify([nS, after]));
   await p.evaluate(() => Lumen.nativeSettingsOps([{ k: 'lang', v: 'auto' }, { k: 'tilt', v: true }, { k: 'shaftK', v: 0.5 }, { k: 'reflect', v: true }, { k: 'preset', v: 'auto' }]));
   // native annotation list: the open book's marks go over without pen points; deletions and note edits come back and land as one undo step
   await p.evaluate(() => { window.LumenNative.nativeNotes = (d, lang) => { window.__ns.notes = [JSON.parse(d), lang]; return true; }; Lumen.nativeShell.wire(); document.querySelector('.js-hl').click(); });
   assert(await p.evaluate(() => !document.getElementById('an-native').classList.contains('hidden')), 'the door appears in the annotation list');
+  await p.waitForFunction(() => { const A = Lumen.app; return ((A.mode === 'viewer' ? A.viewer && A.viewer.count : A.reader && A.reader.count) || 0) >= 3; });   // the page count is known once the book is open
   await p.click('#an-native'); await p.waitForTimeout(200);
   const nd = await p.evaluate(() => ({ d: window.__ns.notes && window.__ns.notes[0], closed: document.getElementById('an-sheet').classList.contains('hidden') }));
   const ink = nd.d && nd.d.items.find((a) => a.type === 'ink'), pin = nd.d && nd.d.items.find((a) => a.type === 'note'), hl = nd.d && nd.d.items.find((a) => a.type === 'hl');
@@ -139,7 +141,7 @@ test('native screens (previews): hidden in a browser; with the Android side pres
   await p.evaluate((i) => { const st = window.__ns; st.efai = []; Lumen.kv.setItem('lumen.chat.' + i, JSON.stringify([{ role: 'user', text: 'eski soru' }, { role: 'bot', text: 'eski yanıt [p.1]', pages: [1], cited: [1] }]));
     Object.assign(window.LumenNative, { efaiBegin: () => { st.efai = []; return 'E1'; }, efaiChunk: (id, s) => { if (id !== 'E1') return false; st.efai.push(s); return true; }, nativeEfai: (id, lang) => { st.efaiLang = lang; return id === 'E1'; }, efaiTake: () => st.take || '' });
     Lumen.nativeShell.wire(); }, String(id));
-  assert(await p.evaluate(() => !document.getElementById('ch-native').classList.contains('hidden')), 'the door appears in Ask Efai');
+  assert(await p.evaluate(() => !document.getElementById('ch-native').classList.contains('hidden')), 'the door appears in Settings (4.0)');
   assert(await p.evaluate(() => Lumen.nativeShell.openEfai()) === true, 'native Efai opens');
   const ed = await p.evaluate(() => { const raw = window.__ns.efai.join(''); return { raw: raw.length, d: JSON.parse(raw), gsk: /gsk_/.test(raw) }; });
   const cnt = await p.evaluate(() => Lumen.app.active().src.count);
@@ -199,8 +201,10 @@ test('native screens (previews): hidden in a browser; with the Android side pres
   const got = await p.evaluate(async () => { const pages = {}; const n = await Lumen.nativeShell.ocrNative([0, 1], 'tur', null, (i, t) => { pages[i] = t; }); return { n, pages, call: window.__ns.ocr, closed: window.__ns.closed }; });
   assert(got.n === 1 && got.pages[0] === 'Birinci   sayfa\n\n\n\nmetni' && !(1 in got.pages) && got.call[0] === 'TD' && JSON.stringify(got.call[1]) === '[0,1]' && got.call[2] === 'tur' && got.closed.join() === 'TD', 'pages come back for the right job only; the copy is let go ' + JSON.stringify(got));
   await p.evaluate(() => { window.LumenNative.ocrPages = () => 'J2'; });
-  const stopped = await p.evaluate(async () => { const c = new AbortController(); const pr = Lumen.nativeShell.ocrNative([0], 'eng', c.signal, () => {}); await new Promise((r) => setTimeout(r, 20)); c.abort(); setTimeout(() => Lumen.nativeOcrDone('J2', 0, ''), 10); return [await pr, window.__ns.stopped]; });
+  const stopped = await p.evaluate(async () => { const c = new AbortController(); let begun; const on = new Promise((r) => { begun = r; }); window.LumenNative.ocrPages = () => { setTimeout(begun, 0); return 'J2'; }; const pr = Lumen.nativeShell.ocrNative([0], 'eng', c.signal, () => {}); await on; c.abort(); setTimeout(() => Lumen.nativeOcrDone('J2', 0, ''), 10); return [await pr, window.__ns.stopped]; });
   assert(stopped[0] === 0 && stopped[1] === 'J2', 'Stop reaches the phone ' + JSON.stringify(stopped));
+  const early = await p.evaluate(async () => { let started = 0; window.LumenNative.ocrPages = () => { started++; setTimeout(() => Lumen.nativeOcrDone('J3', 1, ''), 10); return 'J3'; }; const c = new AbortController(), pr = Lumen.nativeShell.ocrNative([0], 'eng', c.signal, () => {}); c.abort(); return [await pr, started]; });
+  assert(early[0] === 0 && early[1] === 0, 'Stop tapped while the book is handed over: nothing is started ' + JSON.stringify(early));
   await p.evaluate(() => { delete window.LumenNative.ocrPages; delete window.LumenNative.ocrStop; });
   // native reading mode: the reading-mode button opens it with settings, position, recognised text; what it hands back lands (settings checked)
   await p.evaluate((i) => { const st = window.__ns; st.closed = []; window.LumenNative.nativeReading = (d, lang) => { st.read = [JSON.parse(d), lang]; return true; };

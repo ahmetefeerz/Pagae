@@ -878,4 +878,10 @@
     <string name="sc_open_with">فتح في تطبيق آخر</string>
     <string name="sc_lib_vs_phone">الملف في مكتبة Pagae. لنسخة في ملفات الهاتف أيضًا، استخدم حفظ في التنزيلات أو حفظ باسم.</string>
     <string name="sc_more_from">PDF آخر من هذه الصفحات</string>
+    <string name="tw_read_t">اقرأه ككتاب حقيقي</string>
+    <string name="tw_read_d">تُفتح ملفات PDF وEPUB والقصص المصورة وملفات Office بصفحات تُقلَّب حقًا. ويمكنك تمريرها أيضًا.</string>
+    <string name="tw_efai_t">افهمه مع Efai</string>
+    <string name="tw_efai_d">اسأل عن صفحة أو عن الكتاب كله: تُظهر الإجابة الصفحة التي جاءت منها. ويحوّله Efai أيضًا إلى بطاقات واختبارات.</string>
+    <string name="tw_create_t">أنشئ ما يخصك</string>
+    <string name="tw_create_d">دفاتر، ومستندات فيها صور ورسوم وحركة، ومسح واضح بالكاميرا.</string>
 </resources>

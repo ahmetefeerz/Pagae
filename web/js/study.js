@@ -276,7 +276,7 @@
     else if (a === 'diff') { cfgSet({ diff: +v }); render(); }
     else if (a === 'topicgo') { S.topic = v; start('study'); }
     else if (a === 'mistakes') { const items = S.deck.items.filter((x) => (x.bad || 0) >= 2).slice(0, 15); if (items.length) { S.ses = { mode: 'study', items, i: 0, res: [], t0: Date.now(), limit: 0, picked: null, shown: false, retried: new Set() }; S.view = 'play'; render(); } }
-    else if (a === 'opendeck') { if (A.current && A.current.id === v) { S.view = 'home'; render(); return; } $('study-sheet').classList.add('hidden'); await A.openFromLibrary(v); setTimeout(open, 900); }
+    else if (a === 'opendeck') { if (A.current && A.current.id === v) { S.view = 'home'; render(); return; } $('study-sheet').classList.add('hidden'); A.noAsk = true; try { await A.openFromLibrary(v); } finally { A.noAsk = false; } setTimeout(open, 900); }
     else if (a === 'pick') pick(+v); else if (a === 'show') { S.ses.shown = true; render(); } else if (a === 'rate') rate(+v); else if (a === 'next') next();
     else if (a === 'end') { if (S.view === 'play' && S.ses.mode === 'exam' && S.ses.res.length) finish(); else endSession(); }
     else if (a === 'redo') { const ids = new Set(S.lastResult.wrong), items = S.deck.items.filter((x) => ids.has(x.id)); S.ses = { mode: 'study', items, i: 0, res: [], t0: Date.now(), limit: 0, picked: null, shown: false, retried: new Set() }; S.view = 'play'; render(); }
@@ -288,7 +288,7 @@
   });
   async function open() {
     const c = A.active(); if (!c || !c.src) return; const rec = A.current;
-    if (!['pdf', 'epub', 'docx', 'pptx'].includes(c.src.type) || c.src.comic) { A.toast(T('Study mode needs a book with text.', 'Çalışma modu için metinli bir kitap gerekir.')); return; }
+    if (!['pdf', 'epub', 'docx', 'pptx', 'pagae'].includes(c.src.type) || c.src.comic) { A.toast(T('Study mode needs a book with text.', 'Çalışma modu için metinli bir kitap gerekir.')); return; }
     if (S.rec !== rec || S.src !== c.src) { S.epoch++; if (S.gen) S.gen.ctl.abort(); S.gen = null; S.busy = ''; S.rec = rec; S.src = c.src; S.pages = null; S.ses = null; S.topic = ''; S.deck = load(); S.view = 'home'; }
     ['opts-sheet', 'efai-sheet'].forEach((id) => $(id).classList.add('hidden')); $('study-sheet').classList.remove('hidden');
     if (!S.deck) prepare(); else { if (S.view === 'prep') S.view = 'home'; render(); }

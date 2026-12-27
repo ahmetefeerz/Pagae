@@ -878,4 +878,10 @@
     <string name="sc_open_with">Başka uygulamada aç</string>
     <string name="sc_lib_vs_phone">Pagae kütüphanende. Telefonun dosyalarında da bir kopya için İndirilenler\'e kaydet ya da Farklı kaydet\'i kullan.</string>
     <string name="sc_more_from">Bu sayfalardan başka bir PDF yap</string>
+    <string name="tw_read_t">Gerçek bir kitap gibi oku</string>
+    <string name="tw_read_d">PDF, EPUB, çizgi roman ve Office dosyaları gerçekten çevrilen sayfalarla açılır. İstersen kaydırarak da okuyabilirsin.</string>
+    <string name="tw_efai_t">Efai ile anla</string>
+    <string name="tw_efai_d">Bir sayfayı ya da tüm kitabı sor: Yanıt hangi sayfadan geldiğini gösterir. Efai kitabı kart ve testlere de dönüştürür.</string>
+    <string name="tw_create_t">Kendin oluştur</string>
+    <string name="tw_create_d">Not defterleri; resimli, çizimli ve hareketli belgeler; kamerayla temiz taramalar.</string>
 </resources>

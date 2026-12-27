@@ -193,8 +193,8 @@
   const liveHtml = (t) => '<div class="md">' + L.efaimd.render(t.replace(/\[p\.?\s*\d+(?:\s*[,–-]\s*\d+)*\]/gi, '').replace(/\[(?:p\.?[\d,–\s-]*)?$/i, '')) + '</div>';
   function addMsg(role, html, cls) { const d = document.createElement('div'); d.className = 'msg ' + role + (cls ? ' ' + cls : ''); d.innerHTML = html; $('ch-msgs').appendChild(d); $('ch-msgs').scrollTop = $('ch-msgs').scrollHeight; return d; }
   function renderHist() {
-    $('ch-msgs').innerHTML = ''; { const cb = $('ch-cont'); if (cb) cb.classList.toggle('hidden', !st.hist.length || !L.efaiTab); }
-    if (!st.hist.length) addMsg('bot', '<p>' + (isComic() ? T('Ask me about this page. I look at the picture: the scene, the characters, the speech bubbles.', 'Bu sayfa hakkında sor. Resme bakarım: sahneye, karakterlere, konuşma balonlarına.') : T('Ask me anything about this book. I look up the relevant passages, then answer from them and show the pages I used.', 'Bu kitap hakkında istediğini sorabilirsin, Türkçe de olur. İlgili bölümleri bulur, onlara dayanarak yanıtlar ve kullandığım sayfaları gösteririm.')) + '</p>', 'hello');
+    $('ch-msgs').innerHTML = ''; { const cb = $('ch-cont'); if (cb) cb.classList.toggle('hidden', !st.hist.length || !L.efaiTab); } talk();
+    if (!st.hist.length) addMsg('bot', '<p>' + (isComic() ? T('Ask me about this page. I look at the picture: the scene, the characters, the speech bubbles.', 'Bu sayfa hakkında sor. Resme bakarım: sahneye, karakterlere, konuşma balonlarına.') : T('Ask me anything about this book. I look up the relevant passages, then answer from them and show the pages I used.', 'Bu kitap hakkında istediğini sor. İlgili bölümleri bulur, onlara dayanarak yanıtlar ve kullandığım sayfaları gösteririm.')) + '</p>', 'hello');
     for (const m of st.hist) { if (m.role === 'user') addMsg('user', '<p>' + esc(m.text) + '</p>'); else addMsg('bot', linkify(m.text, new Set(m.pages || [])) + sourcesHtml(m.pages || [], m.cited, m.offline)); }
   }
   const sourcesHtml = (pages, cited, offline) => (pages && pages.length ? `<div class="srcs"><span>${offline ? T('Closest pages', 'En yakın sayfalar') : T('Pages used', 'Kullanılan sayfalar')}:</span> ${pages.slice(0, 8).map((n) => `<button class="cite alt" data-p="${n - 1}">p.${n}</button>`).join('')}</div>` : '');
@@ -274,7 +274,7 @@
       if (epoch !== st.epoch) return;
       const allowed = new Set(pages), cited = [...out.matchAll(/p\.?\s*(\d+)/gi)].map((m) => +m[1]).filter((n) => allowed.has(n)), shown = [...new Set(cited.length ? cited : pages)];
       st.hist.push({ role: 'bot', text: out, pages: pages, cited: shown, tokens: sent }); saveHist(); bot.remove(); renderHist();
-      const last = $('ch-msgs').lastElementChild; if (last) { const f = document.createElement('div'); f.className = 'foot'; f.textContent = T(`About ${sent.toLocaleString()} tokens sent to ${cfg.mode === 'groq' ? 'Groq' : 'Claude'} · ${cfg.mode === 'groq' ? cfg.groqModel : cfg.model}`, `Yaklaşık ${sent.toLocaleString()} token ${cfg.mode === 'groq' ? 'Groq' : 'Claude'}’a gönderildi · ${cfg.mode === 'groq' ? cfg.groqModel : cfg.model}`); last.appendChild(f); }
+      const last = $('ch-msgs').lastElementChild; if (last) { const f = document.createElement('div'); f.className = 'foot'; f.textContent = T('Answered from {0} pages of this book', 'Bu kitabın {0} sayfasına bakarak yanıtladı').replace('{0}', new Set(pages).size); f.title = sent.toLocaleString() + ' tokens · ' + (cfg.mode === 'groq' ? cfg.groqModel : cfg.model); last.appendChild(f); }
     } catch (e) {
       if (e.scan) { st.hist.pop(); bot.remove(); const um = $('ch-msgs').querySelectorAll('.msg.user'); if (um.length) um[um.length - 1].remove(); setTimeout(() => visionAsk(q + '\nThis page has no text layer (it is a scan or a photo). Answer from what is visible on the page.', o.label || q), 0); return; }
       st.hist.pop(); if (e.name === 'AbortError' || epoch !== st.epoch) { bot.remove(); if (!$('ch-msgs').children.length) renderHist(); return; }
@@ -303,8 +303,14 @@
     st.hist.push({ role: 'bot', text: out, pages, cited: [...new Set(cited.length ? cited : pages)] }); saveHist(); bot.remove(); renderHist();
     if (st.lastAction === 'cards') offerCards(out, parts[0] ? parts[0].page : curPage());
   }
-  function setBusy(b) { const sh = $('ch-send').closest('.sheet'); if (sh) sh.classList.toggle('ch-busy', b); $('ch-send').textContent = b ? T('Stop', 'Durdur') : T('Send', 'Gönder'); $('ch-send').classList.toggle('stop', b); $('ch-in').disabled = false; }
+  function setBusy(b) { const sh = $('ch-send').closest('.sheet'); if (sh) sh.classList.toggle('ch-busy', b); $('ch-send').setAttribute('aria-label', b ? T('Stop', 'Durdur') : T('Send', 'Gönder')); feel(b ? 'ask' : 'done'); $('ch-send').classList.toggle('stop', b); $('ch-in').disabled = false; }
 
+  // 4.0: the same black hole as in the Efai tab (efailook.js draws it); it turns while Efai works and dims behind the conversation
+  let hole = null; const feel = (w) => { if (hole) hole.feel(w); };
+  const talk = () => { $('chat-sheet').classList.toggle('talk', !!st.hist.length); if (hole) hole.sync(); };
+  new MutationObserver(() => { const on = !$('chat-sheet').classList.contains('hidden'); if (on && !hole && L.efaiLook && L.efaiLook.hole) hole = L.efaiLook.hole($('ch-bh'), $('chat-sheet')); if (hole) hole.show(on); }).observe($('chat-sheet'), { attributes: true, attributeFilter: ['class'] });
+
+  const sentNote = (cfg) => (cfg.mode === 'claude' ? T('Only the parts needed for your question are sent to Claude, never the whole book.', 'Claude’a yalnızca soruna gereken bölümler gönderilir, kitabın tamamı asla.') : T('Only the parts needed for your question are sent to Efai, never the whole book.', 'Efai’ye yalnızca soruna gereken bölümler gönderilir, kitabın tamamı asla.'));
   // ---- open / close ----------------------------------------------------------------------------------
   async function open(o = {}) {
     const c = A.active(); if (!c || !c.src) return; const rec = A.current;
@@ -318,9 +324,9 @@
     $('ch-sub').textContent = rec.title.length > 34 ? rec.title.slice(0, 33) + '…' : rec.title;
     renderCtx();
     const cloud = (cfg.mode === 'groq' && cfg.groqKey) || (cfg.mode === 'claude' && cfg.key);
-    $('ch-note').textContent = cloud ? T(`Only the passages needed for each question are sent to ${cfg.mode === 'groq' ? 'Groq' : 'Claude'}, never the whole book.`, `Her soru için yalnızca gereken bölümler ${cfg.mode === 'groq' ? 'Groq' : 'Claude'}’a gönderilir, kitabın tamamı asla.`) : (cfg.mode === 'device' ? T('On-device mode: Efai shows the closest passages. Choose Groq Cloud in Settings for written answers.', 'Cihaz içi mod: Efai en yakın bölümleri gösterir. Yazılı yanıt için Ayarlar’dan Groq Cloud’u seç.') : T('Add your free Groq key in Settings → Efai for written answers. Until then you get the closest passages.', 'Yazılı yanıt için Ayarlar → Efai bölümüne Groq anahtarı ekle. O zamana kadar en yakın bölümler gösterilir.'));
+    $('ch-note').textContent = cloud ? sentNote(cfg) : (cfg.mode === 'device' ? T('On-device mode: Efai shows the closest passages. Choose Groq Cloud in Settings for written answers.', 'Cihaz içi mod: Efai en yakın bölümleri gösterir. Yazılı yanıt için Ayarlar’dan Groq Cloud’u seç.') : T('Add your free Groq key in Settings → Efai for written answers. Until then you get the closest passages.', 'Yazılı yanıt için Ayarlar → Efai bölümüne Groq anahtarı ekle. O zamana kadar en yakın bölümler gösterilir.'));
     if (isComic()) { $('ch-note').textContent = T('Efai looks at the picture of the page you are on. Nothing else is sent.', 'Efai, bulunduğun sayfanın resmine bakar. Başka bir şey gönderilmez.'); return; }
-    buildIndex().then((i) => { if (!st.busy) $('ch-note').textContent = (cloud ? T(`Only the passages needed for each question are sent to ${cfg.mode === 'groq' ? 'Groq' : 'Claude'}, never the whole book.`, `Her soru için yalnızca gereken bölümler ${cfg.mode === 'groq' ? 'Groq' : 'Claude'}’a gönderilir, kitabın tamamı asla.`) : $('ch-note').textContent.replace(/^Reading.*$/, '')) + (i.chunks.length ? '' : T(' This book has no readable text.', ' Bu kitapta okunabilir metin yok.')); }).catch(() => {});
+    buildIndex().then((i) => { if (!st.busy) $('ch-note').textContent = (cloud ? sentNote(cfg) : $('ch-note').textContent.replace(/^Reading.*$/, '')) + (i.chunks.length ? '' : T(' This book has no readable text.', ' Bu kitapta okunabilir metin yok.')); }).catch(() => {});
   }
   $('efai-chat').onclick = () => open({ kind: 'doc' });
   $('ch-ctx').addEventListener('click', async (e) => {
@@ -333,7 +339,7 @@
   $('ch-rgo').onclick = useRange; $('ch-rin').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); useRange(); } });
   { const hb = $('hl-efai'); if (hb) hb.onclick = () => { const t = (A.hlSelectionText && A.hlSelectionText()) || '', pg = A.hlSelectionPage ? A.hlSelectionPage() : null; const x = $('hl-x'); if (x) x.click(); open({ sel: t, kind: t ? 'sel' : 'page' }); if (pg != null && st.sel) st.sel.page = pg; }; }
   // the same conversation goes on in the Efai tab, with the book at hand
-  { const b = document.createElement('button'); b.id = 'ch-cont'; b.type = 'button'; b.className = 'btn ghost small hidden'; b.textContent = T('Continue in the Efai tab', 'Efai sekmesinde sürdür'); $('ch-note').after(b);
+  { const b = document.createElement('button'); b.id = 'ch-cont'; b.type = 'button'; b.className = 'icon-btn hidden'; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-8 8M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>'; b.title = T('Continue in the Efai tab', 'Efai sekmesinde sürdür'); b.setAttribute('aria-label', b.title); $('ch-clear').before(b);
     b.onclick = async () => { const id = st.rec && st.rec.id; if (!id || st.busy || !L.efaiTab) return; hide('chat-sheet'); A.closeReader(); L.hub.setTab('efai'); L.efaiTab.fromBook(id); }; }
   $('ch-close').onclick = () => hide('chat-sheet');
   $('chat-sheet').addEventListener('click', (e) => { if (e.target === $('chat-sheet')) hide('chat-sheet'); });

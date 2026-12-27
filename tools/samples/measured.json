@@ -1,0 +1,146 @@
+[
+ {
+  "file": "blackholes.tr.pagae",
+  "bytes": 24200,
+  "pages": 11,
+  "tracks": 75,
+  "openMs": 5,
+  "firstPageMs": 33
+ },
+ {
+  "file": "blackholes.en.pagae",
+  "bytes": 23989,
+  "pages": 11,
+  "tracks": 75,
+  "openMs": 5,
+  "firstPageMs": 32
+ },
+ {
+  "file": "anatomy.tr.pagae",
+  "bytes": 3284729,
+  "pages": 8,
+  "tracks": 40,
+  "openMs": 10,
+  "firstPageMs": 20
+ },
+ {
+  "file": "anatomy.en.pagae",
+  "bytes": 3284676,
+  "pages": 8,
+  "tracks": 40,
+  "openMs": 9,
+  "firstPageMs": 17
+ },
+ {
+  "file": "space.tr.pagae",
+  "bytes": 1843388,
+  "pages": 9,
+  "tracks": 75,
+  "openMs": 14,
+  "firstPageMs": 26
+ },
+ {
+  "file": "space.en.pagae",
+  "bytes": 1842985,
+  "pages": 9,
+  "tracks": 75,
+  "openMs": 11,
+  "firstPageMs": 21
+ },
+ {
+  "file": "business.tr.pagae",
+  "bytes": 467545,
+  "pages": 8,
+  "tracks": 66,
+  "openMs": 6,
+  "firstPageMs": 14
+ },
+ {
+  "file": "business.en.pagae",
+  "bytes": 467689,
+  "pages": 8,
+  "tracks": 66,
+  "openMs": 6,
+  "firstPageMs": 14
+ },
+ {
+  "file": "engineering.tr.pagae",
+  "bytes": 121405,
+  "pages": 10,
+  "tracks": 75,
+  "openMs": 5,
+  "firstPageMs": 6
+ },
+ {
+  "file": "engineering.en.pagae",
+  "bytes": 120029,
+  "pages": 10,
+  "tracks": 75,
+  "openMs": 3,
+  "firstPageMs": 4
+ },
+ {
+  "file": "medicine.tr.pagae",
+  "bytes": 26091,
+  "pages": 8,
+  "tracks": 62,
+  "openMs": 3,
+  "firstPageMs": 4
+ },
+ {
+  "file": "medicine.en.pagae",
+  "bytes": 26975,
+  "pages": 8,
+  "tracks": 62,
+  "openMs": 3,
+  "firstPageMs": 3
+ },
+ {
+  "file": "science.tr.pagae",
+  "bytes": 226531,
+  "pages": 8,
+  "tracks": 102,
+  "openMs": 4,
+  "firstPageMs": 15
+ },
+ {
+  "file": "science.en.pagae",
+  "bytes": 226690,
+  "pages": 8,
+  "tracks": 102,
+  "openMs": 3,
+  "firstPageMs": 13
+ },
+ {
+  "file": "nature.tr.pagae",
+  "bytes": 15941,
+  "pages": 8,
+  "tracks": 126,
+  "openMs": 3,
+  "firstPageMs": 5
+ },
+ {
+  "file": "nature.en.pagae",
+  "bytes": 16262,
+  "pages": 8,
+  "tracks": 126,
+  "openMs": 3,
+  "firstPageMs": 4
+ },
+ {
+  "file": "sport.tr.pagae",
+  "bytes": 13943,
+  "pages": 9,
+  "tracks": 57,
+  "openMs": 2,
+  "firstPageMs": 3
+ },
+ {
+  "file": "sport.en.pagae",
+  "bytes": 15365,
+  "pages": 9,
+  "tracks": 57,
+  "openMs": 2,
+  "firstPageMs": 3
+ }
+]

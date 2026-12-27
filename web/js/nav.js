@@ -78,8 +78,8 @@
     show('nav-sheet'); setTab(tab || 'toc', !tab);
   }
   async function loadToc(auto) {
-    if (src && src.type === 'epub' && outline === null) outline = (src.toc || []).filter((o) => o.page >= 0);
-    if (!src || (src.type !== 'pdf' && src.type !== 'epub')) { if (auto) return setTab('pages'); $('nv-toc').innerHTML = '<p class="note">Comics have no table of contents. Use Pages.</p>'; return; }
+    if (src && (src.type === 'epub' || src.type === 'pagae') && outline === null) outline = (src.toc || []).filter((o) => o.page >= 0);
+    if (!src || (src.type !== 'pdf' && src.type !== 'epub' && src.type !== 'pagae')) { if (auto) return setTab('pages'); $('nv-toc').innerHTML = '<p class="note">Comics have no table of contents. Use Pages.</p>'; return; }
     if (outline === null) { $('nv-toc').innerHTML = '<p class="note">Loading…</p>'; const s = src; const o = await L.loadOutline(s.pdf.doc); if (src !== s) return; outline = o; }
     if (!outline.length && auto) return setTab('pages');
     if (!outline.length) { $('nv-toc').innerHTML = '<p class="note">This book has no table of contents. Use Pages or Bookmarks.</p>'; return; }

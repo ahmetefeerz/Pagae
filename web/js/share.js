@@ -10,6 +10,7 @@
     epub: { ext: 'epub', mime: 'application/epub+zip', label: 'EPUB' },
     docx: { ext: 'docx', mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', label: 'Word' },
     xlsx: { ext: 'xlsx', mime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', label: 'Excel' },
+    pagae: { ext: 'pagae', mime: 'application/vnd.pagae.document', label: 'Pagae' },
     notebook: { ext: 'pagae-notebook', mime: 'application/x-pagae-notebook', label: 'Pagae' },
     pptx: { ext: 'pptx', mime: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', label: 'PowerPoint' },
   };
@@ -51,10 +52,12 @@
     return out;
   }
 
+  /** a Pagae document has its own export (PDF, Word, web page, video); without it, it goes out as the file it is */
+  const docSheet = (rec) => { const g = rec.type === 'pagae' && L.pgd && L.pgd.app; if (!g || !g.exportSheet) return false; Promise.resolve(g.exportSheet(rec)).catch(fail); return true; };
   const fail = (e) => { if (e && e.message) A.toast(e.message, 3600); };
   /** Share: the original right away when that is the only sensible choice, otherwise a short list that says what each choice sends */
   function share(rec) {
-    if (!rec) return; if (rec.type === 'notebook' && L.nbhub) { L.nbhub.exportSheet(rec); return; } const opts = options(rec);
+    if (!rec) return; if (rec.type === 'notebook' && L.nbhub) { L.nbhub.exportSheet(rec); return; } if (docSheet(rec)) return; const opts = options(rec);
     if (opts.length === 1) { Promise.resolve().then(() => opts[0].run('share')).catch(fail); return; }
     $('ls-title').textContent = T('Share', 'Paylaş');
     $('ls-body').innerHTML = `<p class="note sh-what">${A.esc(rec.title)}</p>` + opts.map((o, i) => `<button class="opt" data-sh="${i}"><b>${A.esc(o.title)}</b><span>${A.esc(o.sub)}</span></button>`).join('');
@@ -73,7 +76,7 @@
     return out;
   };
   function exportSheet(rec) {
-    if (!rec) return; if (rec.type === 'notebook' && L.nbhub) { L.nbhub.exportSheet(rec); return; } const fmts = saveable(rec); if (!fmts.length) { share(rec); return; }
+    if (!rec) return; if (rec.type === 'notebook' && L.nbhub) { L.nbhub.exportSheet(rec); return; } if (docSheet(rec)) return; const fmts = saveable(rec); if (!fmts.length) { share(rec); return; }
     let fmt = 0; const nat = L.native && L.native.android;
     const acts = [
       ['download', T('Save to phone'), nat ? T('Into Download/Pagae. You will see where it went.') : T('Downloads it in this browser.')],

@@ -1,35 +1,72 @@
-/* Pagae 1.3 - Faz 5: bottom navigation (Home / Library / Efai / Study / Profile) and workspaces.
+/* Bottom navigation and workspaces. Since 4.0 there are five tabs: Home, Library, Efai, Create and Pejo. The notes page belongs to
+ * Create and the study page to Home (each has a way back at its top); the profile is the picture at the top left.
  * A workspace is a collection seen as a project: its books, its study decks and an Efai that can answer about all of them.
  * Library stays exactly as before in its own tab. On wide screens (tablets) the bar becomes a side rail. */
 (() => {
   const L = window.Lumen, A = L.app, $ = (id) => document.getElementById(id), T = (en, tr) => L.i18n.t(en, tr), esc = A.esc;
   const hub = $('hub'), nav = $('bnav'); let tab = 'library';
   const pct = (x) => Math.round(x * 100) + '%';
-  const books = async () => (await A.db.all()).filter((b) => !b.deleted);
+  let drawn = '', known = [];   // the shelf as it was last read: a tab can be drawn at once and filled in
+  const books = async () => (known = (await A.db.all()).filter((b) => !b.deleted));
   const progress = (b) => (b.count > 1 ? Math.round(100 * (b.last || 0) / (b.count - 1)) : 0);
+  /** pages without a tab of their own light the tab they belong to */
+  const UNDER = { notes: 'create', study: 'home' };
+  function lit(t) { const at = UNDER[t] || t; for (const b of nav.querySelectorAll('button')) { const on = b.dataset.t === at; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); } }
+  /** the way back at the top of such a page */
+  const backTo = (t) => { const p = UNDER[t]; return p ? `<button class="hb-back" data-tab="${p}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>${esc(p === 'create' ? T('Create', 'Oluştur') : T('Home', 'Ana sayfa'))}</span></button>` : ''; };
   function setTab(t) {
     if (t === 'profile') { const pb = $('btn-profile'); if (pb) pb.click(); return; } // the profile keeps its own sheet
-    tab = t; for (const b of nav.querySelectorAll('button')) { const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); }
+    tab = t; lit(t);
     $('library').classList.toggle('hub-on', t !== 'library'); hub.classList.toggle('hidden', t === 'library');
     if (L.efaiTab) { if (t === 'efai') L.efaiTab.enter(); else L.efaiTab.leave(); }
     if (L.social) { if (t === 'social') L.social.enter(); else L.social.leave(); } if (t === 'social') hub.innerHTML = '';
-    if (t === 'home') home(); else if (t === 'efai') efai(); else if (t === 'study') study(); else if (t === 'notes' && L.nbhub) L.nbhub.render();
+    if (t === 'home') home(); else if (t === 'efai') efai(); else if (t === 'study') study(); else if (t === 'create') create(); else if (t === 'notes' && L.nbhub) L.nbhub.render();
     hub.scrollTop = 0; try { A.store.set('tab', t); } catch (e) { /* ignore */ }
   }
-  const card = (b) => `<button class="hb-book" data-open="${b.id}"><span class="hb-cover" style="background-image:url(${L.app && L.app.coverUrl ? L.app.coverUrl(b, true) : b.thumb || ''})"></span><span class="hb-meta"><b>${esc(b.title)}</b><em>${b.type.toUpperCase()} · ${progress(b)}%</em><i><u style="width:${progress(b)}%"></u></i></span></button>`;
+  const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const IC = {
+    file: '<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M12.500 11.500v6M9.500 14.500h6"/>', doc: '<path d="M12.500 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6.500"/><path d="M9.500 14.500l.7-3L18 3.700l2.300 2.300-7.800 7.800z"/>',
+    scan: '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M7 12h10"/>', nb: '<path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M6 3v18M9.500 8h6M9.500 12h6"/>',
+    study: '<path d="M3 9l9-4.500L21 9l-9 4.500z"/><path d="M7 11.500V16c2.500 2.300 7.500 2.300 10 0v-4.500M21 9v5"/>', quick: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>', album: '<rect x="3.500" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.600"/><path d="M4 17l5-4 3.500 2.500L16 12l4.500 4"/>',
+    blank: '<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/>', book: '<path d="M12 6.500C9.500 4.700 6.500 4.500 3.500 5v13.500c3-.5 6-.3 8.500 1.500 2.500-1.800 5.500-2 8.500-1.500V5c-3-.5-6-.3-8.500 1.500z"/><path d="M12 6.500V20"/>', slides: '<rect x="3" y="4.500" width="18" height="12" rx="1.500"/><path d="M12 16.500V20M8.500 20h7M8 12.500l2.500-2.500 2 2 3.500-3.500"/>',
+    lesson: '<path d="M4 4.500h16v11h-8L7.500 20v-4.500H4z"/><path d="M9 10l2 2 4-4"/>', film: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.200v5.600l4.800-2.800zM3 9h3M3 15h3M18 9h3M18 15h3"/>', import: '<path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 20h14"/>',
+  };
+  /** the documents that can be made; the same list on the Create tab and in the + sheet */
+  const KINDS = () => [['blank', T('Blank page', 'Boş sayfa'), T('Write, draw and place anything', 'Yaz, çiz, istediğini yerleştir')], ['book', T('Book', 'Kitap'), T('Text runs on from page to page', 'Metin sayfadan sayfaya akar')], ['slides', T('Slides', 'Slayt'), T('Wide pages that move', 'Hareketli, geniş sayfalar')],
+    ['lesson', T('Lesson', 'Ders'), T('Questions and answers on the page', 'Sorular ve yanıtlar sayfada')], ['film', T('Moving story', 'Hareketli anlatım'), T('Scenes that play like a film', 'Film gibi oynayan sahneler')], ['import', T('From a file', 'Dosyadan'), T('Start with a file you have', 'Elindeki bir dosyayla başla')]];
+  const kindIcon = (k) => icon(IC[k] || IC.blank);
+  async function newDoc(kind) { try { await L.pgd.app.create(kind ? { kind } : {}); } catch (e) { console.error(e); A.toast(T('The document editor could not be opened. Please try again.', 'Belge düzenleyici açılamadı. Lütfen yeniden dene.'), 3600); } }
+  const quickNote = () => L.nbedit.createNew({ title: T('Quick note', 'Hızlı not') + ' · ' + new Date().toLocaleDateString(), template: 'blank' });
+  const typeName = (b) => (L.library && L.library.typeLabel ? L.library.typeLabel(b) : b.type.toUpperCase()), art = (b, big) => (A.coverUrl ? A.coverUrl(b, !big) : (big && b.thumbHi) || b.thumb || '');
+  const card = (b) => `<button class="hb-book" data-open="${b.id}"><span class="hb-cover" style="background-image:url(${art(b)})"></span><span class="hb-meta"><b>${esc(b.title)}</b><em>${esc(typeName(b))} · ${progress(b)}%</em><i><u style="width:${progress(b)}%"></u></i></span></button>`;
+  /** the book to go on with, large */
+  const hero = (b) => { const pc = progress(b), on = (b.last || 0) > 0; return `<button class="hb-book hb-hero" data-open="${b.id}"><span class="hb-cover" style="background-image:url(${art(b, true)})"></span><span class="hb-meta"><em>${esc(on ? T('Continue reading', 'Okumaya devam et') : T('Ready to read', 'Okunmaya hazır'))}</em><b>${esc(b.title)}</b><em>${esc(b.count > 1 ? T('Page {0} of {1}', 'Sayfa {0} / {1}').replace('{0}', (b.last || 0) + 1).replace('{1}', b.count) : typeName(b))}</em><i><u style="width:${pc}%"></u></i><span class="hb-go">${esc(on ? T('Continue', 'Devam et') : T('Open', 'Aç'))}</span></span></button>`; };
+  const act = (go, ic, name) => `<button data-${go}><i>${icon(IC[ic])}</i><span>${esc(name)}</span></button>`;
   async function home() {
-    const all = await books(), recent = all.slice().sort((a, b) => (b.opened || 0) - (a.opened || 0)), cont = recent.filter((b) => (b.last || 0) > 0 && progress(b) < 100).slice(0, 3), decks = L.study ? await L.study.allDecks() : [], due = decks.reduce((a, d) => a + d.c.due, 0);
+    const all = await books(), recent = all.slice().sort((a, b) => (b.opened || 0) - (a.opened || 0)), going = recent.filter((b) => (b.last || 0) > 0 && progress(b) < 100), first = going[0] || recent[0], cont = going.filter((b) => b !== first).slice(0, 2), decks = (L.study ? await L.study.allDecks() : []).filter((d) => d.c.total > 0), due = decks.reduce((a, d) => a + d.c.due, 0);
     const ws = (L.library ? L.library.colls() : []).map((c) => ({ c, n: all.filter((b) => (b.colls || []).includes(c)).length }));
     let h = `<h1 class="hb-h1">${esc(greet())}</h1>`;
-    if (!all.length) h += `<div class="hb-empty"><p>${esc(T('Add your first book: PDF, EPUB, comic, Word, Excel or PowerPoint.', 'İlk kitabını ekle: PDF, EPUB, çizgi roman, Word, Excel ya da PowerPoint.'))}</p><button class="btn primary" data-go="add">${esc(T('Add a file', 'Dosya ekle'))}</button></div>`;
+    if (first) h += hero(first); else h += `<p class="hb-lead">${esc(T('Open a book of your own, make a document, or start with the sample book.', 'Kendi kitabını aç, bir belge yap ya da örnek kitapla başla.'))}</p>`;
+    h += `<div class="hb-acts" role="group" aria-label="${esc(T('Quick actions', 'Hızlı işlemler'))}">${act('go="file"', 'file', T('Open a file', 'Dosya aç'))}${act('tab="create"', 'doc', T('New document', 'Yeni belge'))}${act('go="scan"', 'scan', T('Scan', 'Tara'))}${act('tab="notes"', 'nb', T('Notebooks', 'Not defterleri'))}</div>`;
     if (!all.length && L.sampleBook) h += L.sampleBook.home();
-    if (cont.length) h += `<h2 class="hb-h2">${esc(T('Continue reading', 'Okumaya devam et'))}</h2><div class="hb-list">${cont.map(card).join('')}</div>`;
-    if (decks.length) h += `<button class="hb-due" data-go="study"><b>${due}</b><span>${esc(due ? T('cards and questions are due for review today', 'kart ve soru bugün tekrar bekliyor') : T('Nothing to review today. Well done!', 'Bugün tekrar edilecek bir şey yok. Aferin!'))}</span></button>`;
-    const added = all.filter((b) => !cont.includes(b)).sort((a, b) => (b.added || 0) - (a.added || 0)).slice(0, 4);
+    h += `<button class="hb-due" data-go="study">${decks.length ? `<b>${due}</b>` : `<i>${icon(IC.study)}</i>`}<span>${decks.length ? esc(due ? T('cards and questions are due for review today', 'kart ve soru bugün tekrar bekliyor') : T('Nothing to review today. Well done!', 'Bugün tekrar edilecek bir şey yok. Aferin!')) : `<strong>${esc(T('Study', 'Çalışma'))}</strong>${esc(T('Turn a book into questions and flashcards', 'Bir kitabı soru ve kartlara dönüştür'))}`}</span></button>`;
+    if (cont.length) h += `<h2 class="hb-h2">${esc(T('Also reading', 'Bunlar da sürüyor'))}</h2><div class="hb-list">${cont.map(card).join('')}</div>`;
+    const added = all.filter((b) => b !== first && !cont.includes(b)).sort((a, b) => (b.added || 0) - (a.added || 0)).slice(0, 4);
     if (added.length) h += `<h2 class="hb-h2">${esc(T('Recently added', 'Son eklenenler'))}</h2><div class="hb-list">${added.map(card).join('')}</div>`;
     if (all.length && L.sampleBook) h += L.sampleBook.home();
-    h += `<h2 class="hb-h2">${esc(T('Workspaces', 'Çalışma alanları'))}</h2><div class="hb-ws">${ws.map((w) => `<button data-ws="${esc(w.c)}"><b>${esc(w.c)}</b><em>${w.n} ${esc(T('files', 'dosya'))}</em></button>`).join('')}<button data-go="newws" class="add">+ ${esc(T('New workspace', 'Yeni çalışma alanı'))}</button></div>${ws.length ? '' : `<p class="hb-note">${esc(T('A workspace groups the files of one subject: Efai can answer from all of them and your study progress is shown together.', 'Çalışma alanı bir konunun dosyalarını bir araya getirir: Efai hepsinden yanıt verebilir, çalışma ilerlemen birlikte görünür.'))}</p>`}`;
-    hub.innerHTML = h;
+    if (all.length || ws.length) h += `<h2 class="hb-h2">${esc(T('Workspaces', 'Çalışma alanları'))}</h2><div class="hb-ws">${ws.map((w) => `<button data-ws="${esc(w.c)}"><b>${esc(w.c)}</b><em>${w.n} ${esc(T('files', 'dosya'))}</em></button>`).join('')}<button data-go="newws" class="add">+ ${esc(T('New workspace', 'Yeni çalışma alanı'))}</button></div>${ws.length ? '' : `<p class="hb-note">${esc(T('A workspace groups the files of one subject: Efai can answer from all of them and your study progress is shown together.', 'Çalışma alanı bir konunun dosyalarını bir araya getirir: Efai hepsinden yanıt verebilir, çalışma ilerlemen birlikte görünür.'))}</p>`}`;
+    if (tab === 'home') hub.innerHTML = h;
+  }
+  /** everything that can be made, and what was made before */
+  async function create() { if (!hub.querySelector('.cr-efai')) paintCreate(known); paintCreate(await books()); }
+  function paintCreate(all) {
+    const mine = all.filter((b) => b.type === 'pagae').sort((a, b) => (b.modified || b.opened || 0) - (a.modified || a.opened || 0)).slice(0, 6), nbs = all.filter((b) => b.type === 'notebook').length;
+    const row = (go, ic, name, sub) => `<button class="cr-row" data-${go}><i>${icon(IC[ic])}</i><span><b>${esc(name)}</b><em>${esc(sub)}</em></span></button>`;
+    let h = `<h1 class="hb-h1">${esc(T('Create', 'Oluştur'))}</h1><button class="cr-efai" data-new="efai"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#efai-mark"/></svg><span><b>${esc(T('Make it with Efai', 'Efai ile yap'))}</b><em>${esc(T('Say what you need. Efai writes and lays out the pages, you change what you like.', 'Ne istediğini söyle. Efai sayfaları yazıp düzenlesin, sen dilediğini değiştir.'))}</em></span></button>`;
+    h += `<h2 class="hb-h2">${esc(T('New document', 'Yeni belge'))}</h2><div class="cr-kinds">${KINDS().map(([k, n, d]) => `<button data-new="${k}"><i>${kindIcon(k)}</i><b>${esc(n)}</b><em>${esc(d)}</em></button>`).join('')}</div>`;
+    if (mine.length) h += `<h2 class="hb-h2">${esc(T('Your documents', 'Belgelerin'))}</h2><div class="hb-list">${mine.map((b) => `<button class="hb-book" data-open="${b.id}"><span class="hb-cover" style="background-image:url(${art(b)})"></span><span class="hb-meta"><b>${esc(b.title)}</b><em>${esc(T('{0} pages', '{0} sayfa').replace('{0}', b.count || 1))} · ${esc(new Date(b.modified || b.added || Date.now()).toLocaleDateString())}</em></span></button>`).join('')}</div>`;
+    h += `<h2 class="hb-h2">${esc(T('Notes and more', 'Notlar ve diğerleri'))}</h2><div class="cr-rows">${row('tab="notes"', 'nb', T('Notebooks', 'Not defterleri'), nbs ? T('{0} notebooks, pages, tags and search', '{0} not defteri, sayfalar, etiketler ve arama').replace('{0}', nbs) : T('Typed and handwritten notes, tags and search', 'Yazılı ve elle notlar, etiketler ve arama'))}${row('go="notebook"', 'blank', T('Notebook from a template', 'Şablondan not defteri'), T('Lecture, planner, reading journal and more', 'Ders, planlayıcı, okuma günlüğü ve daha fazlası'))}${row('go="quick"', 'quick', T('Quick note', 'Hızlı not'), T('Straight to an empty page', 'Doğrudan boş bir sayfaya'))}${row('go="scan"', 'scan', T('Scan a document', 'Belge tara'), T('Use the camera to make a clean PDF.', 'Kamerayla temiz bir PDF yap.'))}${row('go="album"', 'album', T('Photo album', 'Fotoğraf albümü'), T('Your photos as a book with turning pages', 'Fotoğrafların, sayfaları çevrilen bir kitap olsun'))}${row('tab="study"', 'study', T('Study cards', 'Çalışma kartları'), T('Turn a book into questions and flashcards', 'Bir kitabı soru ve kartlara dönüştür'))}</div>`;
+    if (tab === 'create' && !(hub.querySelector('.cr-efai') && drawn === h)) { hub.innerHTML = h; drawn = h; }
   }
   const greet = () => { const hr = new Date().getHours(), n = (A.store.get('profile', {}) || {}).name; const g = hr < 6 ? T('Good night', 'İyi geceler') : hr < 12 ? T('Good morning', 'Günaydın') : hr < 18 ? T('Good afternoon', 'İyi günler') : T('Good evening', 'İyi akşamlar'); return n ? g + ', ' + n : g; };
   /** 3.0: the Efai tab is a conversation now (efaitab.js); this older page stays as its fallback */
@@ -45,18 +82,21 @@
   async function study(onlyIds, title) {
     const decks = L.study ? await L.study.allDecks(onlyIds) : [], due = decks.reduce((a, d) => a + d.c.due, 0), tot = decks.reduce((a, d) => a + d.c.total, 0), mast = decks.reduce((a, d) => a + d.c.mastered, 0);
     if (!decks.length) {   // nothing yet: say what this is and start from a book that is already here
-      const near = onlyIds ? [] : (await books()).filter((b) => ['pdf', 'epub', 'docx', 'pptx'].includes(b.type) && !b.comic && !b.locked).sort((a, b) => (b.opened || 0) - (a.opened || 0)).slice(0, 4);
-      hub.innerHTML = `<h1 class="hb-h1">${esc(title || T('Study', 'Çalışma'))}</h1><p class="hb-lead">${esc(T('Turn a book into questions and flashcards. Pagae brings back what you are about to forget.', 'Bir kitabı soru ve kartlara dönüştür. Pagae, unutmak üzere olduklarını yeniden karşına getirir.'))}</p>`
-        + (near.length ? `<h2 class="hb-h2">${esc(T('Start with a book', 'Bir kitapla başla'))}</h2><div class="hb-list">${near.map((b) => card(b).replace('data-open=', 'data-deck=')).join('')}</div>` : onlyIds ? '' : `<button class="btn primary" data-go="add">${esc(T('Add a file', 'Dosya ekle'))}</button>`);
+      const near = onlyIds ? [] : (await books()).filter((b) => ['pdf', 'epub', 'docx', 'pptx', 'pagae'].includes(b.type) && !b.comic && !b.locked).sort((a, b) => (b.opened || 0) - (a.opened || 0)).slice(0, 4);
+      hub.innerHTML = (onlyIds ? '' : backTo('study')) + `<h1 class="hb-h1">${esc(title || T('Study', 'Çalışma'))}</h1><p class="hb-lead">${esc(T('Turn a book into questions and flashcards. Pagae brings back what you are about to forget.', 'Bir kitabı soru ve kartlara dönüştür. Pagae, unutmak üzere olduklarını yeniden karşına getirir.'))}</p>`
+        + (!near.length && !onlyIds && L.sampleBook ? `<button class="btn primary" data-go="studysample">${esc(T('Try it with the sample book', 'Örnek kitapla dene'))}</button><p class="hb-note hb-mid">${esc(T('An illustrated book about black holes. It is already on your phone.', 'Kara delikler üzerine resimli bir kitap. Zaten telefonunda.'))}</p>` : '') + (near.length ? `<h2 class="hb-h2">${esc(T('Start with a book', 'Bir kitapla başla'))}</h2><div class="hb-list">${near.map((b) => card(b).replace('data-open=', 'data-deck=')).join('')}</div>` : onlyIds ? '' : `<button class="btn ${L.sampleBook ? 'ghost' : 'primary'}" data-go="file">${esc(T('Use my own file', 'Kendi dosyamı kullan'))}</button>`)
+        + (near.length && L.sampleBook ? `<button class="btn ghost" data-go="studysample">${esc(T('Try it with the sample book', 'Örnek kitapla dene'))}</button>` : '');
       return;
     }
-    let h = `<h1 class="hb-h1">${esc(title || T('Study', 'Çalışma'))}</h1><div class="sd-stats"><div><b>${decks.length}</b><span>${esc(T('Decks', 'Deste'))}</span></div><div><b>${due}</b><span>${esc(T('Due now', 'Tekrar'))}</span></div><div><b>${tot ? pct(mast / tot) : '0%'}</b><span>${esc(T('Mastered', 'Öğrenildi'))}</span></div></div>`;
+    let h = (onlyIds ? '' : backTo('study')) + `<h1 class="hb-h1">${esc(title || T('Study', 'Çalışma'))}</h1><div class="sd-stats"><div><b>${decks.length}</b><span>${esc(T('Decks', 'Deste'))}</span></div><div><b>${due}</b><span>${esc(T('Due now', 'Tekrar'))}</span></div><div><b>${tot ? pct(mast / tot) : '0%'}</b><span>${esc(T('Mastered', 'Öğrenildi'))}</span></div></div>`;
     h += decks.map((d) => `<button class="sd-deck" data-deck="${d.id}"><span>${esc(d.title)}</span><em>${d.c.total} ${esc(T('items', 'öğe'))} · ${d.c.due} ${esc(T('due', 'tekrar'))} · ${d.acc == null ? '—' : pct(d.acc)} ${esc(T('correct', 'doğru'))}</em></button>`).join('');
-    hub.innerHTML = h;
+    if (tab === 'study' || onlyIds) hub.innerHTML = h;
   }
   /** open a book, then run fn once it is really on screen (not after a fixed delay: a slow phone or a big file takes longer) */
+  /** open a book for a task (study, ask Efai) without the question how to read it */
+  const quietly = async (fn) => { A.noAsk = true; try { return await fn(); } finally { A.noAsk = false; } };
   async function openBookThen(id, fn) {
-    await A.openFromLibrary(id); const t0 = Date.now(), ld = $('loading');
+    await quietly(() => A.openFromLibrary(id)); const t0 = Date.now(), ld = $('loading');
     while (Date.now() - t0 < 8000 && !(A.current && A.current.id === id && A.active() && A.active().src && (!ld || ld.classList.contains('hidden')))) await new Promise((r) => setTimeout(r, 120));
     await new Promise((r) => setTimeout(r, 450)); if (A.current && A.current.id === id && fn) fn();
   }
@@ -64,15 +104,19 @@
     if (!ids.length) return; L.multidoc.chosen = ids;
     await openBookThen(ids[0], () => { A.chat.open(); A.chat.state.ctx = { kind: 'multi' }; A.chat.renderCtx(); });
   }
-  const TEXT = ['pdf', 'epub', 'docx', 'pptx', 'xlsx'];
+  const TEXT = ['pdf', 'epub', 'docx', 'pptx', 'xlsx', 'pagae'];
   async function askWorkspace(c) { const ids = (await books()).filter((b) => (b.colls || []).includes(c) && TEXT.includes(b.type) && !b.comic && !b.locked).map((b) => b.id).slice(0, 5); if (ids.length < 2) { A.toast(T('Put at least 2 files in this workspace first.', 'Önce bu çalışma alanına en az 2 dosya koy.')); return; } return askAcross(ids); }
   hub.addEventListener('click', async (e) => {
     const o = e.target.closest('[data-open]'); if (o) return A.openFromLibrary(o.dataset.open);
     const d = e.target.closest('[data-deck]'); if (d) return openBookThen(d.dataset.deck, () => L.study.open());
     const w = e.target.closest('[data-ws]'); if (w) { setTab('library'); L.library.setView(w.dataset.ws); return; }
     const wa = e.target.closest('[data-wsask]'); if (wa) return askWorkspace(wa.dataset.wsask);
+    const tb = e.target.closest('[data-tab]'); if (tb) return setTab(tb.dataset.tab);
+    const nd = e.target.closest('[data-new]'); if (nd) return newDoc(nd.dataset.new);
     const g = e.target.closest('[data-go]'); if (!g) return; const go = g.dataset.go;
-    if (go === 'add') $('btn-add').click(); else if (go === 'study') setTab('study');
+    if (go === 'add') $('btn-add').click(); else if (go === 'file') $('picker').click(); else if (go === 'scan') $('btn-scan').click(); else if (go === 'album') L.album.create();
+    else if (go === 'notebook') L.nbhub.createSheet(); else if (go === 'quick') quickNote(); else if (go === 'sample') L.sampleBook.open(); else if (go === 'samples') L.pgd.app.samples();
+    else if (go === 'studysample') { const id = await quietly(() => L.sampleBook.open()); if (id) openBookThen(id, () => L.study.open()); } else if (go === 'study') setTab('study');
     else if (go === 'multi') { const ok = await L.multidoc.pick(null); if (ok) askAcross(L.multidoc.chosen); }
     else if (go === 'newws') { const n = await L.promptSheet(T('Name of the workspace', 'Çalışma alanının adı'), '', T('Create', 'Oluştur')); if (!n) return; const c = L.library.colls(); if (!c.includes(n)) { c.push(n); A.store.set('collections', c); } A.toast(T('Workspace created. Add files to it from the ⋮ menu of a book.', 'Çalışma alanı oluşturuldu. Bir kitabın ⋮ menüsünden dosya ekle.'), 3600); home(); }
   });
@@ -85,10 +129,13 @@
     bar.innerHTML = `<div><b>${esc(v)}</b><em>${mine.length} ${esc(T('files', 'dosya'))}</em></div><button class="sbtn" data-wsa="ask">${esc(T('Ask Efai', 'Efai’ye sor'))}</button><button class="sbtn" data-wsa="study">${esc(T('Study', 'Çalış'))}</button>`;
     bar.onclick = async (e) => { const b = e.target.closest('[data-wsa]'); if (!b) return; const ids = mine.filter((x) => TEXT.includes(x.type) && !x.comic && !x.locked).map((x) => x.id);
       if (b.dataset.wsa === 'ask') { if (ids.length < 2) { if (ids.length === 1) return openBookThen(ids[0], () => A.chat.open({ kind: 'doc' })); A.toast(T('Add files to this workspace first.', 'Önce bu çalışma alanına dosya ekle.')); return; } askAcross(ids.slice(0, 5)); }
-      else { tab = 'study'; for (const x of nav.querySelectorAll('button')) x.classList.toggle('on', x.dataset.t === 'study'); $('library').classList.add('hub-on'); hub.classList.remove('hidden'); study(mine.map((x) => x.id), v); } };
+      else { tab = 'study'; lit('study'); $('library').classList.add('hub-on'); hub.classList.remove('hidden'); study(mine.map((x) => x.id), v); } };
   }
-  const pc = A.hooks.closed; A.hooks.closed = (...a) => { if (pc) pc(...a); if (tab === 'home') home(); else if (tab === 'study') study(); };
-  const ob = window.__lumenBack; window.__lumenBack = () => { if (ob && ob()) return true; if (!A.current && tab !== 'library' && $('library') && !$('library').classList.contains('hidden')) { setTab('library'); return true; } return false; };
-  L.hub = { setTab, askAcross, askWorkspace, get tab() { return tab; }, home, study, efai };
+  const pc = A.hooks.closed; A.hooks.closed = (...a) => { if (pc) pc(...a); if (tab === 'home') home(); else if (tab === 'study') study(); else if (tab === 'create') create(); };
+  document.addEventListener('lumen-lang', () => { if (!A.current && ['home', 'create', 'study', 'notes'].includes(tab)) setTab(tab); if (L.library) L.library.setView(L.library.view); });   // drawn with T(): drawn again in the new language
+  const ob = window.__lumenBack; window.__lumenBack = () => { if (ob && ob()) return true; if (!A.current && tab !== 'library' && $('library') && !$('library').classList.contains('hidden')) { setTab(UNDER[tab] || 'library'); return true; } return false; };
+  // searching from another tab: the shelf is where the results are
+  $('lib-q').addEventListener('input', (e) => { if (tab !== 'library' && e.target.value.trim()) setTab('library'); });
+  L.hub = { setTab, askAcross, askWorkspace, get tab() { return tab; }, home, study, efai, create, newDoc, quickNote, KINDS, kindIcon, backTo };
   setTab('library');
 })();

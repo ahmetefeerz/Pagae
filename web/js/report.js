@@ -14,7 +14,7 @@
     setQueue(left); return !left.length;
   }
   const ICON = '<svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>';
-  function decorate(root) { for (const m of root.querySelectorAll('.msg.bot:not(.err)')) { if (m.querySelector('.rep-btn') || m.querySelector('.efai-think') || !m.textContent.trim()) continue; const b = document.createElement('button'); b.className = 'rep-btn'; b.type = 'button'; b.innerHTML = ICON + '<span>' + A.esc(T('Report', 'Bildir')) + '</span>'; m.appendChild(b); } }
+  function decorate(root) { for (const m of root.querySelectorAll('.msg.bot:not(.err):not(.hello)')) { if (m.querySelector('.rep-btn') || m.querySelector('.efai-think') || !m.textContent.trim()) continue; const b = document.createElement('button'); b.className = 'rep-btn'; b.type = 'button'; b.innerHTML = ICON + '<span>' + A.esc(T('Report', 'Bildir')) + '</span>'; m.appendChild(b); } }
   const msgs = $('ch-msgs');
   if (msgs) { new MutationObserver(() => decorate(msgs)).observe(msgs, { childList: true, subtree: true }); msgs.addEventListener('click', (e) => { const b = e.target.closest('.rep-btn'); if (!b) return; const m = b.closest('.msg'), c = m.cloneNode(true); c.querySelectorAll('button').forEach((x) => x.remove()); target = c.textContent.trim().slice(0, 600); $('rep-sheet').classList.remove('hidden'); }); }
   { const eb = $('efai-body'), copy = $('efai-copy'); if (eb && copy && copy.parentNode) { const b = document.createElement('button'); b.className = 'btn ghost small'; b.id = 'efai-report'; b.textContent = T('Report', 'Bildir'); copy.parentNode.insertBefore(b, copy.nextSibling); b.onclick = () => { target = eb.innerText.trim().slice(0, 600); if (target) $('rep-sheet').classList.remove('hidden'); }; } }

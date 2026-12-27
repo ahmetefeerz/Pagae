@@ -523,9 +523,9 @@ class MainActivity : Activity() {
         @JavascriptInterface fun hbFile(id: String?, offset: Double, len: Int): String? = com.ahmetefe.lumen.data.HandBack.file(this@MainActivity, id ?: "", offset.toLong(), len)
         @JavascriptInterface fun hbDone(ok: Boolean) { if (ok) com.ahmetefe.lumen.data.Store.markHandedBack(this@MainActivity) }
 
-        /** opens the native welcome tour */
+        /** opens the native welcome (four pages), or the full tour when the language ends in "-x-full" */
         @JavascriptInterface fun nativeTour(lang: String?): Boolean {
-            val l = (lang ?: "").take(12); com.ahmetefe.lumen.ui.TourActivity.pendingLang = if (Regex("[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*").matches(l)) l else null; com.ahmetefe.lumen.ui.TourActivity.stash = null
+            val full = (lang ?: "").endsWith("-x-full"); val l = (lang ?: "").removeSuffix("-x-full").take(12); com.ahmetefe.lumen.ui.TourActivity.full = full; com.ahmetefe.lumen.ui.TourActivity.pendingLang = if (Regex("[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*").matches(l)) l else null; com.ahmetefe.lumen.ui.TourActivity.stash = null
             // the welcome tour comes after the opening light, never under or over it
             runOnUiThread { val go = { try { startActivityForResult(Intent(this@MainActivity, com.ahmetefe.lumen.ui.TourActivity::class.java), REQ_TOUR) } catch (_: Exception) { } }; intro?.onGone(go) ?: go() }
             return true
@@ -945,7 +945,7 @@ class MainActivity : Activity() {
             "application/pdf", "application/zip", "application/x-cbz", "application/vnd.comicbook+zip", "application/octet-stream",
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/epub+zip",
+            "application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/epub+zip", "application/vnd.pagae.document",
             "text/plain", "text/markdown", "text/x-markdown")
     }
 }

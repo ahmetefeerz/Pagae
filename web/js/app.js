@@ -20,13 +20,35 @@
       r.onsuccess = () => ok(r);
       r.onerror = (e) => { if (e && e.preventDefault) e.preventDefault(); const r1 = indexedDB.open('lumen'); r1.onsuccess = () => ok(r1); r1.onerror = () => rej(r1.error); }; // could not upgrade: keep working the old way
     }));
-    const run = async (mode, fn) => { const d = await open(), names = split ? ['books', 'files'] : ['books']; return new Promise((res, rej) => { const t = d.transaction(names, mode), out = {}; fn(t.objectStore('books'), split ? t.objectStore('files') : null, out); t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('Storage is full.')); }); };
+    const run = async (mode, fn) => { const d = await open(), names = split ? ['books', 'files'] : ['books']; return new Promise((res, rej) => { const t = mode === 'readwrite' ? d.transaction(names, mode, { durability: 'strict' }) : d.transaction(names, mode), out = {}; /* strict: on the disk before it counts as saved, so a phone that dies a second later keeps it */ fn(t.objectStore('books'), split ? t.objectStore('files') : null, out); t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('Storage is full.')); }); };
     const req = (q, cb) => { q.onsuccess = () => cb(q.result); };
+    // 4.1: a phone that dies while it saves can leave one record that cannot be read, and then getAll() fails for the whole library.
+    // The records are read one by one instead, and the hurt one is made again from its file and the small facts remembered beside it.
+    const MEM = 'pagae.shelfmem', tried = new Set(); let memT = 0;
+    const facts = () => { try { return JSON.parse(localStorage.getItem(MEM)) || {}; } catch (e) { return {}; } };
+    const remember = (books) => { clearTimeout(memT); memT = setTimeout(() => { const m = {}; for (const r of books) { const o = m[r.id] = {}; for (const k in r) { if (/^(blob|design|dThumb|dThumbHi|thumb|thumbHi|coverMode|coverPick|coverOf|ownDesign|ownCover)$/.test(k)) continue; const v = r[k]; if (v != null && JSON.stringify(v).length < 300) o[k] = v; } } try { localStorage.setItem(MEM, JSON.stringify(m)); } catch (e) { /* only a help */ } }, 1500); };
+    async function oneByOne() {
+      const k = await run('readonly', (b, f, out) => { req(b.getAllKeys(), (v) => { out.ids = v; }); if (f) req(f.getAllKeys(), (v) => { out.keys = v; }); }), have = new Set(k.keys || []), known = facts(), books = [], hurt = [];
+      for (const id of k.ids || []) {
+        try { books.push((await run('readonly', (b, f, out) => { req(b.get(id), (v) => { out.rec = v; }); })).rec); }
+        catch (e) { console.warn('book record', id); if (have.has(id)) { books.push(Object.assign({ title: T('Untitled', 'Adsız'), type: 'pdf', count: 1, last: 0, thumb: '', thumbHi: '' }, known[id], { id })); if (!tried.has(id)) { tried.add(id); hurt.push(id); } } }
+      }
+      if (hurt.length) setTimeout(async () => { let n = 0; for (const id of hurt) if (await mend(id, known[id]).catch((e) => { console.warn('book record', e); return false; })) n++; if (n && !current) { await renderShelf(); if (L.hub && L.hub.tab === 'home') L.hub.home(); } }, 300);
+      return { books, keys: k.keys, hurt: true };
+    }
+    const mending = new Map(), mend = (id, was) => { if (!mending.has(id)) mending.set(id, make(id, was)); return mending.get(id); };
+    async function make(id, was) {
+      const blob = (await run('readonly', (b, f, out) => { req(f.get(id), (v) => { out.blob = v; }); })).blob; if (!blob) return false;
+      const h = new Uint8Array(await blob.slice(0, 5).arrayBuffer()), type = (was && was.type) || (String.fromCharCode(...h) === '%PDF-' ? 'pdf' : 'epub'), src = await L.openBook(blob, ((was && was.title) || 'x') + '.' + type);
+      const rec = Object.assign({ title: String(src.title || '').trim().slice(0, 200) || T('Untitled', 'Adsız'), last: 0, opened: Date.now(), added: Date.now(), modified: 0 }, was, { id, type: src.type, count: src.count, size: blob.size, locked: !!src.locked, thumb: src.locked ? '' : await thumbnail(src), thumbHi: src.locked ? '' : await thumbnail(src, 600) });
+      if (src.type === 'notebook') { rec.thumb = L.nb.cover(src.nb, 360); rec.thumbHi = L.nb.cover(src.nb, 600); } else if (L.studio && src.type !== 'pagae' && src.type !== 'album' && !src.comic && !rec.locked) await L.studio.prepare(rec, src).catch(() => false);
+      if (src.close) src.close(); await run('readwrite', (b) => { b.put(rec); }); return true;
+    }
     return {
       /** every record without its bytes; hasFile tells whether the bytes are stored */
-      all: async () => { const o = await run('readonly', (b, f, out) => { req(b.getAll(), (v) => { out.books = v; }); if (f) req(f.getAllKeys(), (k) => { out.keys = k; }); }); const keys = new Set(o.keys || []); return (o.books || []).map((r) => { const m = Object.assign({}, r); m.hasFile = !!r.blob || keys.has(r.id); delete m.blob; return m; }); },
+      all: async () => { const o = await run('readonly', (b, f, out) => { req(b.getAll(), (v) => { out.books = v; }); if (f) req(f.getAllKeys(), (k) => { out.keys = k; }); }).catch(() => oneByOne()); if (!o.hurt) remember(o.books || []); const keys = new Set(o.keys || []); return (o.books || []).map((r) => { const m = Object.assign({}, r); m.hasFile = !!r.blob || keys.has(r.id); delete m.blob; return m; }); },
       /** one record with its bytes as .blob */
-      get: async (id) => { const o = await run('readonly', (b, f, out) => { req(b.get(id), (v) => { out.rec = v; }); if (f) req(f.get(id), (v) => { out.blob = v; }); }); const r = o.rec; if (!r) return r; if (o.blob) { r.blob = o.blob; seen.set(id, o.blob); } return r; },
+      get: async (id) => { const read = () => run('readonly', (b, f, out) => { req(b.get(id), (v) => { out.rec = v; }); if (f) req(f.get(id), (v) => { out.blob = v; }); }), o = await read().catch(async (e) => { if (!split || mending.has(id) && !(await mending.get(id).catch(() => false))) throw e || new Error('not readable'); await mend(id, facts()[id]); return read(); }); const r = o.rec; if (!r) return r; if (o.blob) { r.blob = o.blob; seen.set(id, o.blob); } return r; },
       /** saves the record; the bytes are written only when they are new or have changed */
       put: async (rec) => {
         if (!split) { await run('readwrite', (b) => { b.put(rec); }); return; }
@@ -83,15 +105,18 @@
   // 1.6: what to add - a file, a new photo album or a scan - instead of going straight to the file picker
   $('btn-add').onclick = () => {
     if (!L.album) return $('picker').click();
-    $('ls-title').textContent = T('Add', 'Ekle');
-    $('ls-body').innerHTML = `<button class="opt" data-add="file"><b>${esc(T('A book or document', 'Kitap veya belge'))}</b><span>${esc(T('PDF, EPUB, comic (CBZ), Word, Excel or PowerPoint from your phone.', 'Telefonundan PDF, EPUB, çizgi roman (CBZ), Word, Excel veya PowerPoint.'))}</span></button>`
-      + `<button class="opt" data-add="album"><b>${esc(T('Photo album', 'Fotoğraf albümü'))}</b><span>${esc(T('Pick photos from your gallery and turn the pages like a real photo book.', 'Galerinden fotoğraf seç, sayfalarını gerçek bir fotoğraf kitabı gibi çevir.'))}</span></button>`
-      + (L.nbhub ? `<button class="opt" data-add="notebook"><b>${esc(T('New notebook', 'Yeni not defteri'))}</b><span>${esc(T('Typed notes, to-dos, pictures and voice recordings; write by hand in the 3D book.', 'Yazılı notlar, yapılacaklar, resimler ve ses kayıtları; 3B kitapta elle yaz.'))}</span></button>` : '')
-      + (L.nbedit ? `<button class="opt" data-add="quick"><b>${esc(T('Quick note', 'Hızlı not'))}</b><span>${esc(T('Opens straight to an empty page; saved as you type.', 'Doğrudan boş bir sayfa açar; yazdıkça kaydedilir.'))}</span></button>` : '')
-      + ($('btn-scan') ? `<button class="opt" data-add="scan"><b>${esc(T('Scan a document', 'Belge tara'))}</b><span>${esc(T('Use the camera to make a clean PDF.', 'Kamerayla temiz bir PDF yap.'))}</span></button>` : '')
-      + (L.sampleBook ? `<button class="opt" data-add="sample"><b>${esc(T('Sample book: Black Holes', 'Örnek kitap: Kara Delikler'))}</b><span>${esc(T('An illustrated book with moving pictures and questions for Efai. Works offline.', 'Hareketli resimleri ve Efai soruları olan resimli bir kitap. İnternetsiz okunur.'))}</span></button>` : '');
+    const H = L.hub, G = L.pgd && L.pgd.app, row = (k, t, d) => `<button class="opt" data-add="${k}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`;
+    $('ls-title').textContent = T('Add or create', 'Ekle ya da oluştur');
+    $('ls-body').innerHTML = row('file', T('A book or document', 'Kitap veya belge'), T('PDF, EPUB, comic (CBZ), Word, Excel, PowerPoint or Pagae document from your phone.', 'Telefonundan PDF, EPUB, çizgi roman (CBZ), Word, Excel, PowerPoint ya da Pagae belgesi.'))
+      + (G && H && H.KINDS ? `<h3 class="add-h">${esc(T('New document', 'Yeni belge'))}</h3><div class="add-kinds">${H.KINDS().filter((k) => k[0] !== 'import').map(([k, n]) => `<button data-add="doc:${k}">${H.kindIcon(k)}<span>${esc(n)}</span></button>`).join('')}<button data-add="doc:efai"><svg class="ef-mk" viewBox="0 0 100 100" aria-hidden="true"><use href="#efai-mark"/></svg><span>${esc(T('With Efai', 'Efai ile'))}</span></button></div>` : '')
+      + (L.nbhub ? row('notebook', T('New notebook', 'Yeni not defteri'), T('Typed notes, to-dos, pictures and voice recordings; write by hand in the 3D book.', 'Yazılı notlar, yapılacaklar, resimler ve ses kayıtları; 3B kitapta elle yaz.')) : '')
+      + (L.nbedit ? row('quick', T('Quick note', 'Hızlı not'), T('Opens straight to an empty page; saved as you type.', 'Doğrudan boş bir sayfa açar; yazdıkça kaydedilir.')) : '')
+      + ($('btn-scan') ? row('scan', T('Scan a document', 'Belge tara'), T('Use the camera to make a clean PDF.', 'Kamerayla temiz bir PDF yap.')) : '')
+      + row('album', T('Photo album', 'Fotoğraf albümü'), T('Pick photos from your gallery and turn the pages like a real photo book.', 'Galerinden fotoğraf seç, sayfalarını gerçek bir fotoğraf kitabı gibi çevir.'))
+      + (L.sampleBook ? row('sample', T('Sample book: Black Holes', 'Örnek kitap: Kara Delikler'), T('An illustrated book with moving pictures and questions for Efai. Works offline.', 'Hareketli resimleri ve Efai soruları olan resimli bir kitap. İnternetsiz okunur.')) : '')
+      + (G && G.samples ? row('samples', T('Sample documents', 'Örnek belgeler'), T('See what a Pagae document can do, then change it.', 'Bir Pagae belgesinin neler yapabildiğini gör, sonra değiştir.')) : '');
     $('lib-sheet').classList.remove('hidden');
-    $('ls-body').querySelectorAll('[data-add]').forEach((b) => { b.onclick = () => { $('lib-sheet').classList.add('hidden'); const a = b.dataset.add; if (a === 'file') $('picker').click(); else if (a === 'sample') L.sampleBook.open(); else if (a === 'album') L.album.create(); else if (a === 'notebook') L.nbhub.createSheet(); else if (a === 'quick') L.nbedit.createNew({ title: T('Quick note', 'Hızlı not') + ' · ' + new Date().toLocaleDateString(), template: 'blank' }); else $('btn-scan').click(); }; });
+    $('ls-body').querySelectorAll('[data-add]').forEach((b) => { b.onclick = () => { $('lib-sheet').classList.add('hidden'); const a = b.dataset.add; if (a === 'file') $('picker').click(); else if (a.startsWith('doc:')) H.newDoc(a.slice(4)); else if (a === 'samples') G.samples(); else if (a === 'sample') L.sampleBook.open(); else if (a === 'album') L.album.create(); else if (a === 'notebook') L.nbhub.createSheet(); else if (a === 'quick') H.quickNote(); else $('btn-scan').click(); }; });
   };
   $('picker').onchange = async () => {
     const fs = Array.from($('picker').files); $('picker').value = ''; if (!fs.length) return;
@@ -148,7 +173,7 @@
   }
   /** the book on the shelf that is this very file: the same size, the same beginning, middle and end */
   async function sameFile(ok, name) {
-    const type = (/\.(pdf|epub|cbz|docx|xlsx|pptx)$/i.exec(name || '') || [])[1]; if (!type || !ok.size) return null;
+    const type = (/\.(pdf|epub|cbz|docx|xlsx|pptx|pagae)$/i.exec(name || '') || [])[1]; if (!type || !ok.size) return null;
     const cut = (b) => { const s = b.size, k = 32768; return new Blob([b.slice(0, k), b.slice(Math.max(0, (s >> 1) - k), (s >> 1) + k), b.slice(Math.max(0, s - k))]).arrayBuffer(); }; let mine = null;
     for (const r of await db.all()) {
       if (r.deleted || r.size !== ok.size || r.type !== type.toLowerCase()) continue; const f = await db.get(r.id).catch(() => null); if (!f || !f.blob || f.blob.size !== ok.size) continue;
@@ -157,6 +182,7 @@
     return null;
   }
   async function importBlob(blob, name, o = {}) {
+    if (document.readyState === 'loading') await new Promise((r) => document.addEventListener('DOMContentLoaded', r, { once: true }));   // a file from another app can come while the later scripts are still being read
     if (L.album && o.open !== false && await L.album.isPhoto(blob).catch(() => false)) { L.album.create([blob instanceof File ? blob : new File([blob], name || 'photo.jpg', { type: blob.type })]); return null; }   // 1.6: a photo starts a photo album
     showLoading(true); let id = null;
     try {
@@ -164,11 +190,11 @@
       if (twin) { toast(T('This file is already in your library.', 'Bu dosya zaten kitaplığında.'), 2600); if (o.open !== false) await openFromLibrary(twin.id); return twin.id; }   // 3.1: no silent second copy
       if (L.nb && /\.(md|markdown|txt)$/i.test(name || '')) ok = await textNotebook(ok, name);   // 2.1: Markdown and text files become notebooks
       try { src = await L.openBook(ok.blob, name); } catch (e) { if (e && (e.name === 'InvalidPDFException' || e.name === 'FormatError')) throw importErr('damaged'); throw e; }
-      const title = src.type === 'notebook' && src.nb && src.nb.title ? src.nb.title : src.type === 'epub' && String(src.title || '').trim() ? String(src.title).trim().slice(0, 200) : name.replace(/\.(pdf|epub|cbz|zip|docx|xlsx|pptx|pagae-album|pagae-notebook|md|markdown|txt)$/i, '');
+      const title = src.type === 'notebook' && src.nb && src.nb.title ? src.nb.title : (src.type === 'epub' || src.type === 'pagae') && String(src.title || '').trim() ? String(src.title).trim().slice(0, 200) : name.replace(/\.(pdf|epub|cbz|zip|docx|xlsx|pptx|pagae|pagae-album|pagae-notebook|md|markdown|txt)$/i, '');
       id = 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       const rec = { id, title, type: src.type, count: src.count, last: 0, opened: Date.now(), added: Date.now(), size: ok.size, modified: blob.lastModified || 0, locked: !!src.locked, thumb: src.locked ? '' : await thumbnail(src), thumbHi: src.locked ? '' : await thumbnail(src, 600), blob: ok.blob };
       if (src.type === 'notebook') { rec.nbPages = L.nb.live(src.nb).length; rec.thumb = L.nb.cover(src.nb, 360); rec.thumbHi = L.nb.cover(src.nb, 600); if (o.folder) rec.nbFolder = o.folder; }
-      if (L.studio && src.type !== 'notebook' && src.type !== 'album' && !src.comic && !rec.locked) await L.studio.prepare(rec, src).catch(() => false);   // 2.2: a Pagae design beside the original cover
+      if (L.studio && src.type !== 'pagae' && src.type !== 'notebook' && src.type !== 'album' && !src.comic && !rec.locked) await L.studio.prepare(rec, src).catch(() => false);   // 2.2: a Pagae design beside the original cover
       if (src.comic) rec.comic = true;
       let stored = false;
       try { await db.put(rec); const back = await db.get(id); stored = !!(back && back.blob && back.blob.size === ok.size); if (!stored) await db.del(id).catch(() => {}); }
@@ -176,8 +202,8 @@
       if (!stored) toast(T('Not enough storage to keep this book; opening it once.', 'Bu kitabı saklamak için yeterli depolama yok; bir kereliğine açılıyor.'), 3600);
       if (src.cut) toast(T('This file seems to be cut short; Pagae opened the part that is there. If pages are missing, download it again.', 'Bu dosya yarım inmiş görünüyor; Pagae var olan bölümünü açtı. Sayfa eksikse dosyayı yeniden indir.'), 7000);
       if (src.type === 'notebook' && stored) L.nb.index(rec, src.nb);
-      if (src.close) src.close();
-      if (o.open !== false) await openBook(rec);
+      if (!(stored && L.covers && L.covers.take(rec, src)) && src.close) src.close();   // 4.1: the cover maker reads a few pages of it first, then closes it
+      if (o.open !== false) await openBook(rec, rec.type === 'pagae' && !stored ? { src: await L.openBook(ok.blob, name), mode: 'book' } : {});
       return stored ? rec.id : null;
     } catch (e) { if (!e.cancelled) { console.error(e); toast(e.kind ? e.message : T('Could not open this file: ', 'Bu dosya açılamadı: ') + e.message, e.kind ? 6500 : 4200); } } finally { showLoading(false); }
   }
@@ -190,6 +216,8 @@
     const title = name.replace(/\.(md|markdown|txt)$/i, ''), nb = /\.txt$/i.test(name) ? L.nb.fromText(text, title) : L.nb.fromMarkdown(text, title);
     const packed = await L.nb.pack(nb); return { blob: packed, size: packed.size };
   }
+  /** changes a few fields of a stored book and nothing else */
+  async function patchRec(id, o) { const r = await db.get(id); if (!r) return null; Object.assign(r, o); await db.put(r).catch(() => {}); return r; }
   const AT = 'lumen.at';
   /** the page a book was left at when the app ended before its record was written */
   async function applyPlace() { let v = null; try { v = JSON.parse(localStorage.getItem(AT) || 'null'); localStorage.removeItem(AT); } catch (e) { /* unreadable */ } if (!Array.isArray(v) || !(v[1] >= 0)) return; const r = await db.get(v[0]).catch(() => null); if (r && r.last !== v[1]) { r.last = v[1]; await db.put(r).catch(() => {}); } }
@@ -253,7 +281,7 @@
   /** Ask "Book or PDF viewer?" with example pictures. Resolves to 'book' | 'viewer' | null (dismissed). */
   function chooseMode(rec, withEdit) {
     return new Promise((resolve) => {
-      const sheet = $('mode-sheet'); $('mode-title').textContent = rec.title; $('mode-remember').checked = false; $('mode-edit').classList.toggle('hidden', !withEdit); sheet.classList.remove('hidden');
+      const sheet = $('mode-sheet'); $('mode-title').textContent = rec.title; $('mode-remember').checked = true; $('mode-edit').classList.toggle('hidden', !withEdit); sheet.classList.remove('hidden');
       const done = (m) => {
         sheet.classList.add('hidden'); sheet.onclick = null; $('mode-close').onclick = null; for (const b of sheet.querySelectorAll('.mode')) b.onclick = null;
         if (m && $('mode-remember').checked) store.set(withEdit ? 'officeMode' : 'pdfMode', m);
@@ -282,19 +310,20 @@
     finally { clearTimeout(slow); }
   }
   /** a book that can be read in the book and in the viewer (1.8: EPUB too, set into pages) */
-  const pdfLike = (rec) => !!rec && (rec.type === 'pdf' || rec.type === 'epub');
+  const pdfLike = (rec) => !!rec && (rec.type === 'pdf' || rec.type === 'epub' || rec.type === 'pagae');
   async function decideMode(rec) {
     if (rec.comic) return rec.comicMode || 'comic';   // a comic opens as one, until the reader picks another view for it
     if (!pdfLike(rec) && !pagesOf(rec)) return 'book';
     const dm = L.prefs && L.prefs.docValue('mode', rec.id); if (dm === 'book' || dm === 'viewer') return dm;
     const pref = store.get('pdfMode', 'ask'); if (pref === 'book' || pref === 'viewer') return pref;
-    return chooseMode(rec);
+    return L.app.noAsk ? 'viewer' : chooseMode(rec);   // 4.0: someone who came to study or to ask Efai is not asked how to read
   }
 
   /** opts: { mode, page } - mode omitted: use the setting / ask */
   async function openBook(rec, opts = {}) {
     if (L.kv) await L.kv.ready; // notes, recognised text and decks are read from IndexedDB
     if (rec.type === 'notebook' && !opts.src && L.nbedit) return L.nbedit.open(rec, opts); // 2.1: a notebook opens in its editor (or as its book from there)
+    if (rec.type === 'pagae' && !opts.src && !opts.mode && !L.app.noAsk && L.pgd) return L.pgd.app.open(rec, opts);   // 4.0: a Pagae document plays in its own reader; the 3D book and the viewer show its still pages
     if (isOffice(rec) && !opts.doc && !opts.mode && opts.page == null && canStudio()) { // Pagae 1.7: edit, read as a book or in the viewer
       const pref = store.get('officeMode', 'ask'); const m = ['edit', 'book', 'viewer'].includes(pref) ? pref : await chooseMode(rec, true); if (!m) return;
       if (m === 'edit') { if (!(await L.nativeShell.officeStudio(rec).catch(() => false))) toast(L.i18n ? L.i18n.t('The editor could not open this file.') : 'The editor could not open this file.'); return; }
@@ -752,5 +781,5 @@
   })();
   /** called by the Android shell once an "Open with" / "Share" file has been copied (on a worker thread) */
   window.__lumenOpen = async (path, name) => { showLoading(true); try { if (L.kv) await L.kv.ready; const res = await fetch(path), blob = await res.blob(); await importBlob(blob, name || 'book'); } catch (e) { toast(L.i18n.t('Could not open the shared file.', 'Paylaşılan dosya açılamadı.')); showLoading(false); } };
-  L.app = { importFail: (kind) => toast(IMPORT_MSG()[kind] || IMPORT_MSG().unreadable, 7000), closeReader: () => closeReader(), openOpts: () => openOpts(), applyTheme: (id) => applyTheme(id), hlSelectionPage: () => { const p = barMode === 'edit' && barAnnot ? barAnnot.page : (selInfo && selInfo.pages && selInfo.pages[0] ? selInfo.pages[0].page : null); return p == null ? null : p; }, hlSelectionText: () => (barMode === 'edit' && barAnnot ? barAnnot.text : (selInfo && selInfo.text) || ''), hooks, toast, renderShelf, esc, efaiCfg, active, setChrome, get current() { return current; }, get reader() { return mode === 'comic' ? comic : reader; }, get viewer() { return viewer; }, get annots() { return annots; }, get mode() { return mode; }, openBook, openSheet: () => openSheet(), switchMode, officeView, pdfBlob, officePages, isOffice, setReadonly, setVTheme, importBlob, replaceBlob, openFromLibrary, db, thumbnail, applyTheme, runEfai, pageSound, store };
+  L.app = { importFail: (kind) => toast(IMPORT_MSG()[kind] || IMPORT_MSG().unreadable, 7000), closeReader: () => closeReader(), openOpts: () => openOpts(), applyTheme: (id) => applyTheme(id), hlSelectionPage: () => { const p = barMode === 'edit' && barAnnot ? barAnnot.page : (selInfo && selInfo.pages && selInfo.pages[0] ? selInfo.pages[0].page : null); return p == null ? null : p; }, hlSelectionText: () => (barMode === 'edit' && barAnnot ? barAnnot.text : (selInfo && selInfo.text) || ''), hooks, toast, renderShelf, esc, efaiCfg, active, setChrome, get current() { return current; }, get reader() { return mode === 'comic' ? comic : reader; }, get viewer() { return viewer; }, get annots() { return annots; }, get mode() { return mode; }, openBook, openSheet: () => openSheet(), switchMode, officeView, patchRec, pdfBlob, officePages, isOffice, setReadonly, setVTheme, importBlob, replaceBlob, openFromLibrary, db, thumbnail, applyTheme, runEfai, pageSound, store };
 })();

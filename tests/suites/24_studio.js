@@ -2,13 +2,14 @@
  * pictures, history, undo/redo, restore original, 3D boards, fallback when generation fails. */
 const { test, assert } = require('../run');
 
-const PDF = 'Kuantum Fiziğine Giriş.pdf';
+const PDF = 'Kuantum Fiziğine Giriş.pdf', TXT = 'biology.pdf';   // the first starts with a cover, the second with a page of text
 
-test('Studio: a new book gets a Pagae design by default; the original cover is kept and can be shown again', async ({ boot }) => {
+test('Studio: a book without a cover gets a Pagae design, a book with one keeps it; the original can be shown again', async ({ boot }) => {
   const { ctx, p, errors, open } = await boot({ lang: 'en' }); await open(PDF); await p.evaluate(() => Lumen.app.closeReader()); await p.waitForTimeout(600);
+  const own = await p.evaluate(async () => { const b = (await Lumen.app.db.all())[0]; const o = { id: b.id, mode: b.coverMode, genre: b.design && b.design.genre }; await Lumen.app.db.del(b.id); return o; }); assert(own.mode === 'original' && own.genre === 'science', 'a real cover stays, the design waits: ' + JSON.stringify(own));
+  await open(TXT); await p.evaluate(() => Lumen.app.closeReader()); await p.waitForTimeout(600);
   const r = await p.evaluate(async () => { const b = (await Lumen.app.db.all())[0]; return { mode: b.coverMode, d: !!b.design, genre: b.design && b.design.genre, dt: (b.dThumbHi || '').slice(0, 15), orig: (b.thumbHi || '').slice(0, 15), shown: document.querySelector('#shelf .card .cover').style.backgroundImage.includes(b.dThumbHi.slice(30, 60)), badge: !!document.querySelector('#shelf .card .dsgb') }; });
   assert(r.mode === 'design' && r.d && r.dt.startsWith('data:image/jpeg') && r.orig.startsWith('data:image/jpeg'), 'design beside original ' + JSON.stringify(r));
-  assert(r.genre === 'science', 'quantum physics is science: ' + r.genre);
   assert(r.shown && r.badge, 'shelf shows the design with its mark ' + JSON.stringify(r));
   const id = await p.evaluate(async () => (await Lumen.app.db.all())[0].id);
   await p.evaluate((id) => Lumen.studio.open(id), id); await p.waitForTimeout(400);
@@ -97,7 +98,7 @@ test('Studio: front and back pictures from the gallery, kept with the book, hist
 });
 
 test('Studio: the 3D book uses the design for its boards; library menu opens Book Studio', async ({ boot }) => {
-  const { ctx, p, errors, open } = await boot({ lang: 'en' }); await open(PDF);
+  const { ctx, p, errors, open } = await boot({ lang: 'en' }); await open(TXT);
   const a = await p.evaluate(async () => { const art = await Lumen.studio.art3d(Lumen.app.current, 0.7); return art && { d: art.designed, W: art.W, H: art.H, fw: art.front.alb.width, mw: art.front.mask.width, col: /^#[0-9a-f]{6}$/.test(art.color[0]) }; });
   assert(a && a.d && a.H === 1280 && a.fw === a.W && a.mw === a.W && Math.abs(a.W / a.H - 0.7) < 0.01 && a.col, '3D boards ' + JSON.stringify(a));
   await p.evaluate(() => Lumen.app.closeReader()); await p.waitForTimeout(600);

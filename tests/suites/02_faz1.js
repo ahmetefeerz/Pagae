@@ -51,7 +51,7 @@ test('Efai panel: consent first, then page context with install id', async ({ bo
   await p.evaluate(() => document.querySelector('#v-top .js-efai').click()); await p.waitForTimeout(400);
   assert(await p.isVisible('#chat-sheet'), 'panel open');
   assert(await p.evaluate(() => Lumen.app.chat.state.ctx.kind) === 'page', 'page context by default');
-  await p.click('#ch-quick button[data-a="summary"]'); await p.waitForTimeout(300);
+  await p.click('#ch-quick button[data-a="summary"]'); await p.waitForSelector('#aic-sheet', { state: 'visible', timeout: 5000 }).catch(() => {});
   assert(await p.isVisible('#aic-sheet'), 'consent sheet shown'); assert(log.length === 0, 'nothing sent before consent');
   await p.click('#aic-yes'); await p.waitForTimeout(1500);
   assert(log.length === 1, 'one request after consent, got ' + log.length);

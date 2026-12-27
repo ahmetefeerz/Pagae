@@ -22,7 +22,7 @@
     r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('kv'); d.createObjectStore('big'); d.createObjectStore('backup'); };
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   });
-  const tx = (store, mode, fn) => new Promise((res, rej) => { const t = db.transaction(store, mode), s = t.objectStore(store), out = fn(s); t.oncomplete = () => res(out && out.result !== undefined ? out.result : undefined); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('aborted')); });
+  const tx = (store, mode, fn) => new Promise((res, rej) => { const t = mode === 'readwrite' && store === 'kv' ? db.transaction(store, mode, { durability: 'strict' }) : db.transaction(store, mode), s = t.objectStore(store), out = fn(s); t.oncomplete = () => res(out && out.result !== undefined ? out.result : undefined); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('aborted')); });
   const isBig = (k) => !KEEP.has(k) && MOVE.some((p) => k.startsWith(p));
   async function migrate() {
     let keys = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && isBig(k)) keys.push(k); } } catch (e) { return 0; }
@@ -39,7 +39,9 @@
   const ready = (async () => {
     try {
       db = await open();
-      await new Promise((res) => { const t = db.transaction('kv'), r = t.objectStore('kv').openCursor(); r.onsuccess = () => { const c = r.result; if (c) { mem.set(c.key, c.value); c.continue(); } else res(); }; r.onerror = () => res(); });
+      await new Promise((res) => { const t = db.transaction('kv'), r = t.objectStore('kv').openCursor(); r.onsuccess = () => { const c = r.result; if (c) { mem.set(c.key, c.value); c.continue(); } else res(true); }; r.onerror = (e) => { e.preventDefault(); res(false); }; t.onabort = () => res(false); }).then(async (whole) => {   // one value that cannot be read must not hide the notes that come after it
+        if (whole) return; const keys = await tx('kv', 'readonly', (s) => s.getAllKeys()).catch(() => []); for (const k of keys) if (!mem.has(k)) { try { const v = await tx('kv', 'readonly', (s) => s.get(k)); if (v !== undefined) mem.set(k, v); } catch (e) { console.warn('kv value', k); } }
+      });
       const n = await migrate().catch((e) => { console.warn('kv migration', e); return 0; }); if (n) console.info('Pagae: moved ' + n + ' items to IndexedDB');
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* optional */ }
     } catch (e) { console.warn('kv unavailable, falling back to localStorage', e); db = null; }

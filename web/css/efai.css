@@ -76,3 +76,27 @@ body.ef-kb .bnav{display:none}body.ef-kb .ef{bottom:0}body.ef-kb .ef-foot{displa
 @media (max-height:520px){.ef-hello{padding-top:0}.ef-foot{display:none}}
 @media (max-width:350px){.ef-mode span{display:none}}
 .ef-doors{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:2px}.ef-doors button{display:flex;align-items:center;gap:8px;min-height:44px;padding:8px 15px;border-radius:999px;border:1px solid var(--line2);background:rgba(20,34,78,.72);font:600 14px system-ui}.ef-doors svg{width:18px;height:18px}
+
+/* 4.0: the Efai panel inside a book is the same place as the Efai tab: the same sky, black hole, colours and message shapes */
+#chat-sheet .chat-card{--text:#eef3ff;--dim:#a3aecb;--line:rgba(150,182,255,.15);--line2:rgba(170,198,255,.3);--accent:#8fb0ff;--accent2:#5b8dff;--accent-rgb:91,141,255;--on-accent:#04102e;--panel:#050b1e;--panel2:#0e1630;--efd:Archivo,system-ui,sans-serif;height:92%;max-height:92%;background:#01040e;color:var(--text);color-scheme:dark;isolation:isolate;overflow:hidden;position:relative;border-top:1px solid rgba(150,182,255,.22)}
+.ch-sky{position:absolute;inset:0;z-index:-1;background:radial-gradient(70% 30% at 50% 24%,rgba(35,76,190,.42),transparent 70%),radial-gradient(110% 70% at 80% -10%,#0e1a40,#040b1f 45%,#01040e 80%)}
+.ch-sky canvas{position:absolute;inset:0 0 auto;width:100%;height:100%;opacity:0;transition:opacity .6s}.has-bh .ch-sky canvas{opacity:1}.has-bh.talk .ch-sky canvas{opacity:.2}.has-bh.talk.ch-busy .ch-sky canvas{opacity:.42}
+.ch-sky::after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 34%,rgba(1,4,14,.78) 56%,rgba(1,4,14,.9))}.talk .ch-sky::after{background:rgba(1,4,14,.3)}
+#chat-sheet h2{font:500 21px/1.1 var(--efd);letter-spacing:.01em}#chat-sheet .efai-title,#chat-sheet .efai-title>div{min-width:0}#chat-sheet #ch-sub{margin-top:3px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#chat-sheet .ch-head-btns{flex:none}#chat-sheet .icon-btn{width:48px;height:48px}
+#chat-sheet .ch-msgs{gap:16px;padding:2px 2px 8px}
+#chat-sheet .msg{font-size:16px;line-height:1.55}#chat-sheet .msg.user{max-width:88%;padding:10px 15px;border-radius:18px 18px 6px 18px;background:rgba(40,68,140,.72);border:1px solid rgba(91,141,255,.36);color:var(--text)}[dir=rtl] #chat-sheet .msg.user{border-radius:18px 18px 18px 6px}
+#chat-sheet .msg.bot{max-width:100%;padding:13px 15px;border-radius:18px;background:linear-gradient(165deg,rgba(10,17,42,.95),rgba(4,8,22,.92));border:1px solid rgba(140,160,255,.14)}
+#chat-sheet .msg.err{background:rgba(58,16,16,.9);border-color:rgba(255,116,104,.5);color:#ffd9d4}
+#chat-sheet .msg.hello{margin-top:auto;align-self:stretch;padding:0 10px 4px;border:0;background:none;text-align:center;color:#dbe3f8;text-shadow:0 1px 14px #000;text-wrap:balance}
+#chat-sheet .ch-ctx button{min-height:44px;border-color:var(--line2);background:rgba(6,13,34,.72);font-size:13px}#chat-sheet .ch-ctx button.on{background:#5b8dff;border-color:#5b8dff;color:#020818}
+#chat-sheet .ch-tabs{border-color:var(--line)}#chat-sheet .ch-tabs button{min-height:44px;font-size:14px}
+#chat-sheet .ch-quick{padding-top:8px}#chat-sheet .ch-quick button{min-height:44px;border:1px solid var(--line);background:rgba(14,24,58,.86);color:var(--text)}
+#chat-sheet .ch-form{gap:2px;padding:4px;border:1px solid var(--line2);border-radius:26px;background:rgba(7,14,36,.94)}#chat-sheet .ch-form:focus-within{border-color:#8fb0ff}
+#chat-sheet .ch-form textarea{border:0;background:none;padding:11px 14px;outline:none}#chat-sheet .ch-form textarea::placeholder{color:#93a0c2}
+#ch-send{width:46px;height:46px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:#5b8dff;color:#fff;cursor:pointer}#ch-send svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#ch-send .ic-stop{display:none;fill:currentColor}
+#ch-send.stop{background:#e9efff;color:#0a1330}#ch-send.stop .ic-stop{display:block}#ch-send.stop .ic-send{display:none}
+#chat-sheet #ch-note{margin:7px 4px 0;text-align:center;font-size:12px;color:#93a0c2}
+#chat-sheet :is(button,textarea,input):focus-visible{outline:2px solid #8fb0ff;outline-offset:2px}
+/* 4.0: the welcome of the Efai tab always ends above the message box; a low screen gives the room to the words, not to the sky */
+.ef-hello{padding-top:clamp(0px,calc(100vh - 570px - var(--sab,0px) - var(--sat,0px)),40vh)}
+#chat-sheet .hello{text-shadow:0 0 5px #020818,0 1px 14px #020818}

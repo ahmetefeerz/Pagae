@@ -878,4 +878,10 @@
     <string name="sc_open_with">다른 앱에서 열기</string>
     <string name="sc_lib_vs_phone">Pagae 라이브러리에 있습니다. 휴대폰 파일에도 사본을 두려면 다운로드에 저장 또는 다른 이름으로 저장을 사용하세요.</string>
     <string name="sc_more_from">이 페이지로 다른 PDF 만들기</string>
+    <string name="tw_read_t">진짜 책처럼 읽기</string>
+    <string name="tw_read_d">PDF, EPUB, 만화, Office 파일이 실제로 넘어가는 페이지로 열립니다. 스크롤해서 볼 수도 있습니다.</string>
+    <string name="tw_efai_t">Efai와 함께 이해하기</string>
+    <string name="tw_efai_d">한 페이지나 책 전체에 대해 물어보세요. 답이 어느 페이지에서 나왔는지 보여 줍니다. 카드와 시험으로도 만들어 줍니다.</string>
+    <string name="tw_create_t">나만의 것 만들기</string>
+    <string name="tw_create_d">노트북, 그림과 움직임이 있는 문서, 카메라로 찍는 깔끔한 스캔.</string>
 </resources>
