@@ -1,5 +1,23 @@
 # Pagae — Değişiklik günlüğü
 
+## 4.2.0 (versionCode 93) — Efai'nin yeni kara deliği
+
+### İki tema
+- Efai'nin arkasındaki kara delik sıfırdan yazıldı. **Monokrom** (siyah, gümüş, beyaz; ilk açılışta gelen) ve **Sinematik** (kor, amber, beyaz ısı).
+- Temayı Efai ekranındaki yuvarlak düğmeden, sağ üstteki menüden ya da Ayarlar'dan seçersin; seçimin saklanır. Yazılar, düğmeler ve kitap içindeki Efai paneli de temaya uyar.
+- Disk artık düz bir halka değil: kalınlığı, bulutları, kendi gölgesi var. Yıldız yağmuru, gezegen ve mavi-mor parıltı yok.
+- Kamera gerçekten hareket eder: soru gönderince deliğe yaklaşır, yanıt gelince başka bir yörüngeye oturur. Parmağınla da çevirebilirsin.
+
+### Dört kalite düzeyi
+- Ultra, Yüksek, Dengeli, Performans ve telefonuna göre seçen Otomatik. Görüntü yavaşlarsa kendiliğinden bir basamak iner.
+- Ekranda görünmediğinde, sohbet beklerken ve hareket azaltma açıkken çizim durur.
+- Klavye açılınca görüntü artık sıkışmaz.
+- Telefonun üst ve alt çubukları Efai ekranında sahnenin rengini alır.
+- WebGL olmayan telefonlarda aynı sahnenin durağan resmi görünür.
+
+### Küçük ekler
+- Oluştur sekmesinde “Örnek belgeler” satırı.
+
 ## 4.1.0 (versionCode 92) — Kitabını tanıyan kapak
 
 4.0.0 yayımlanmadı; içindeki her şey bu sürümde.

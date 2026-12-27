@@ -4,21 +4,21 @@
 (() => {
   'use strict';
   const L = window.Lumen, A = L.app, W = L.efaiWeb, $ = (id) => document.getElementById(id), T = (en, tr) => L.i18n.t(en, tr), esc = A.esc;
-  const I = { gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.500l1.700 1.700M16.800 16.800l1.700 1.700M5.500 18.500l1.700-1.700M16.800 7.200l1.700-1.700', user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21c1-5 15-5 16 0', menu: 'M4 7h16M4 12h16M4 17h10', plus: 'M12 5v14M5 12h14', dots: '', send: 'M12 19V5M5 12l7-7 7 7', stop: 'M7 7h10v10H7z', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', share: 'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6', again: 'M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6', say: 'M5 9v6h4l5 4V5L9 9zM17 9a4 4 0 0 1 0 6', flag: 'M5 21V4h11l-2 4 2 4H5', edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', pin: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7', x: 'M6 6l12 12M18 6L6 18', search: 'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM20 20l-4-4', down: 'M12 5v14M6 13l6 6 6-6', book: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11', file: 'M7 3h7l4 4v14H7zM14 3v4h4', files: 'M8 3h10v14H8zM5 7v14h10', mic: 'M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4', folder: 'M4 6h6l2 2h8v11H4z' };
+  const I = { hole: 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17zM12 3.500v17M12 7.500h5.800M12 12h8.500M12 16.500h5.800', gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.500l1.700 1.700M16.800 16.800l1.700 1.700M5.500 18.500l1.700-1.700M16.800 7.200l1.700-1.700', user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21c1-5 15-5 16 0', menu: 'M4 7h16M4 12h16M4 17h10', plus: 'M12 5v14M5 12h14', dots: '', send: 'M12 19V5M5 12l7-7 7 7', stop: 'M7 7h10v10H7z', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', share: 'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6', again: 'M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6', say: 'M5 9v6h4l5 4V5L9 9zM17 9a4 4 0 0 1 0 6', flag: 'M5 21V4h11l-2 4 2 4H5', edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', pin: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7', x: 'M6 6l12 12M18 6L6 18', search: 'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM20 20l-4-4', down: 'M12 5v14M6 13l6 6 6-6', book: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11', file: 'M7 3h7l4 4v14H7zM14 3v4h4', files: 'M8 3h10v14H8zM5 7v14h10', mic: 'M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4', folder: 'M4 6h6l2 2h8v11H4z' };
   const svg = (k) => (k === 'dots' ? '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor" stroke="none"><circle cx="5.500" cy="12" r="1.700"/><circle cx="12" cy="12" r="1.700"/><circle cx="18.500" cy="12" r="1.700"/></g></svg>' : `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[k]}"/></svg>`);
   const MODES = () => [['auto', T('Automatic', 'Otomatik'), T('Fast or Thinking, chosen by the question.', 'Soruya göre Hızlı ya da Düşünerek seçilir.')], ['fast', T('Fast', 'Hızlı'), T('The quickest answers, for everyday questions.', 'Günlük sorular için en hızlı yanıt.')], ['think', T('Thinking', 'Düşünerek'), T('The larger model: analysis, code, several steps.', 'Daha büyük model; analiz, kod ve çok adımlı sorular için.')], ['creative', T('Creative', 'Yaratıcı'), T('Ideas, stories, brainstorming; a freer style.', 'Fikir, hikâye ve beyin fırtınası; daha serbest üslup.')]];
   const FOLLOW = () => [['explain', T('Explain', 'Açıkla'), T('Can you explain that in more detail?', 'Bunu daha ayrıntılı açıklar mısın?')], ['shorter', T('Shorter', 'Daha kısa'), T('Say that much more briefly.', 'Bunu çok daha kısa anlat.')], ['example', T('Give an example', 'Örnek ver'), T('Can you give a realistic example of that?', 'Buna gerçekçi bir örnek verir misin?')]];
   const STARTERS = () => [T('How do black holes form? Tell me briefly.', 'Kara delikler nasıl oluşur? Kısaca anlat.'), T('Make a 25-minute study plan to help me focus today.', 'Bugün odaklanmak için 25 dakikalık bir çalışma planı yap.'), T('How can I remember more of what I read?', 'Okuduklarımı daha iyi nasıl hatırlarım?')];
   const CONN = () => ({ checking: T('Checking…', 'Kontrol ediliyor…'), connected: T('Connected', 'Bağlı'), limited: T('Limited', 'Kısıtlı'), not_configured: T('Not available', 'Kullanılamıyor'), unreachable: T('No connection', 'Bağlantı yok') });
   const st = { conv: null, mode: A.store.get('efTabMode', 'auto'), conn: 'checking', busy: null, doc: null, live: '', edit: -1, err: null, on: false, checkedAt: 0, speaking: '' };
-  let el = null, bh = null, bhTimer = 0, bhFailed = false;
-  const calm = () => (L.a11y && L.a11y.reduceMotion) || document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let el = null, sk = null;
 
   function build() {
     el = document.createElement('section'); el.id = 'ef'; el.className = 'ef hidden'; el.setAttribute('aria-label', 'EFAI');
     el.innerHTML = `<div class="ef-sky" aria-hidden="true"><canvas id="ef-bh"></canvas></div>
 <header class="ef-bar"><button class="ef-ic" data-x="side" aria-label="${esc(T('Conversations', 'Sohbetler'))}">${svg('menu')}</button><div class="ef-id"><b>EFAI</b><span class="ef-conn" role="status"><i></i><span></span></span></div>
 <button class="ef-mode" data-x="mode" aria-haspopup="menu"><i></i><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button><button class="ef-ic" data-x="more" aria-haspopup="menu" aria-label="${esc(T('More', 'Diğer'))}">${svg('dots')}</button></header>
+<button class="ef-ic ef-look" data-x="looks" aria-label="${esc(T('The black hole', 'Kara delik') + ': ' + T('Theme and quality', 'Tema ve kalite'))}">${svg('hole')}</button>
 <div class="ef-log" id="ef-log" role="log" aria-label="${esc(T('Conversation', 'Sohbet'))}"></div><button class="ef-jump hidden" data-x="down" aria-label="${esc(T('To the end', 'En alta in'))}">${svg('down')}</button>
 <form class="ef-form" id="ef-form"><div class="ef-att hidden" id="ef-att"></div><div class="ef-row"><button type="button" class="ef-ic" data-x="add" aria-haspopup="menu" aria-label="${esc(T('Add a book or a file', 'Kitap ya da dosya ekle'))}">${svg('plus')}</button><textarea id="ef-in" rows="1" maxlength="7500" enterkeyhint="send" placeholder="${esc(T('Write to EFAI…', 'EFAI’ye yaz…'))}" aria-label="${esc(T('Your message', 'Mesajın'))}"></textarea><button type="button" class="ef-ic ef-mic hidden" data-x="mic" aria-label="${esc(T('Speak', 'Konuş'))}">${svg('mic')}</button><button class="ef-send" id="ef-send" aria-label="${esc(T('Send', 'Gönder'))}">${svg('send')}</button></div>
 <p class="ef-foot"></p></form>
@@ -35,41 +35,23 @@
   function onResize() { if (!st.on) return; if (document.activeElement !== $('ef-in')) kb.base = innerHeight; document.body.classList.toggle('ef-kb', innerHeight < kb.base * 0.8); clearTimeout(kb.t); kb.t = setTimeout(sky, 260); if (atEnd) toEnd(); }
 
   // ---- the black hole ------------------------------------------------------------------------------------------------
-  function sky() {
-    if (!st.on || bhFailed || document.body.classList.contains('ef-kb') && bh) return; const c = $('ef-bh'), w = el.clientWidth, h = el.clientHeight; if (!w || !h) return;
-    try {
-      const mem = navigator.deviceMemory || 4; sky.q = sky.q || (mem >= 6 ? 1.75 : mem >= 4 ? 1.35 : 1); sky.level = sky.level || (mem >= 6 ? 'premium' : mem >= 3 ? 'middle' : 'light'); const d = Math.min(window.devicePixelRatio || 1, sky.q);
-      if (!bh || bh.lost) {
-        if (bh) { const n = document.createElement('canvas'); n.id = 'ef-bh'; c.replaceWith(n); }
-        const b = bh = new L.BlackHole($('ef-bh'), { cx: 0.5, cy: 0.25, r: 0.15 }, sky.level); b.onrestore = run; b.onslow = slow; b.ready.then((ok) => { if (b !== bh) return; if (ok) { el.classList.add('has-bh'); run(); } else if (!b.gone) { bhFailed = true; b.destroy(); } });
-      }
-      const cv = bh.canvas, W0 = Math.round(w * d), H0 = Math.round(h * d); if (Math.abs(cv.width - W0) > 2 || Math.abs(cv.height - H0) > 2) { cv.width = W0; cv.height = H0; bh.view.cy = w > h ? 0.34 : 0.25; bh.view.r = w > h ? 0.13 : 0.15; bh.resize(); } bh.draw(); run();
-    } catch (e) { bhFailed = true; console.info('Efai: still background (' + e.message + ')'); }
-  }
-  /** It turns only while there is something to see: the welcome screen, a question on its way (faster, brighter: the hole takes it
-   *  in), the answer as it is written (calmer, with a small flash for each new part) and a moment after the answer is complete. */
-  function run() {
-    if (!bh || bh.lost) return; const talk = !!(st.conv && st.conv.messages.length), wait = st.busy && !st.live, write = st.busy && st.live && sky.level !== 'light', after = performance.now() < sky.until;
-    const go = st.on && !document.hidden && !calm() && !A.current && !document.body.classList.contains('ef-kb') && (!talk || wait || write || after);
-    bh.want = wait ? 1.25 : 1; bh.wantAct = wait ? 1 : write ? 0.45 : sky.typing ? 0.35 : 0; bh.fps = write || sky.level === 'light' ? 20 : 30; if (go) { if (!bh.running) bh.start(); } else if (bh.running) { bh.stop(); bh.energy = 1; bh.act = bh.pulse = 0; bh.draw(); }
-  }
+  /** the scene, its camera and its quality: efaisky.js */
+  const talking = () => !!(st.conv && st.conv.messages.length), kbOn = () => document.body.classList.contains('ef-kb');
+  function sky() { if (!st.on) return; if (!sk) { sk = new L.efaiSky.Sky($('ef-bh'), el, { visible: () => st.on && !A.current, talk: talking }); sk.touch($('ef-log')); } sk.fit(kbOn()); }
+  function run() { if (sk) sk.state(st.busy && !st.live, st.busy && st.live); }
   /** typing, a new part of the answer, the end of it: what the hole answers to */
-  function feel(what) {
-    if (!bh || bh.lost || !st.on) return;
-    if (what === 'type') { const was = sky.typing; clearTimeout(sky.tt); sky.typing = true; sky.tt = setTimeout(() => { sky.typing = false; run(); }, 1400); if (!was) run(); }
-    else if (what === 'part') { const t = performance.now(); if (t - (sky.part || 0) > 420) { sky.part = t; bh.flash(0.45); } }
-    else if (what === 'done') { bh.flash(1); sky.until = performance.now() + 1800; clearTimeout(sky.dt); sky.dt = setTimeout(run, 1850); run(); }
-  }
-  /** a phone that cannot keep the pace gets fewer pixels, then less matter, and at last a still picture */
-  function slow() { if (sky.q > 0.7) { sky.q = Math.max(0.7, sky.q * 0.7); sky(); } else if (sky.level !== 'light') { sky.level = 'light'; bh.q = Object.assign({}, bh.q, { points: 0, breath: 0 }); bh.canvas.style.transform = ''; run(); } else { bhFailed = true; bh.stop(); } }
-  document.addEventListener('visibilitychange', () => { if (st.on) run(); });
+  function feel(what) { if (sk && st.on) sk.feel(what); }
+  /** the two themes and the quality, from the menu or the round button in the sky */
+  function looks() { closeMenus(); const m = $('ef-menu'); m.innerHTML = `<p>${esc(T('The black hole', 'Kara delik'))}</p><div class="efp"></div>`; L.efaiSky.picker(m.querySelector('.efp')); m.classList.remove('hidden'); el.querySelector('.ef-scrim').classList.remove('hidden'); const f = m.querySelector('[aria-checked=true]'); if (f) f.focus({ preventScroll: true }); }
 
   // ---- showing -------------------------------------------------------------------------------------------------------
+  /** the system bars above and below the page: the colour of the scene here, the app's own colour everywhere else */
+  function bars() { const N = window.LumenNative; if (!N || !N.setBarColor) return; const cs = getComputedStyle(document.documentElement), m = document.querySelector('meta[name=theme-color]'); try { if (st.on) N.setBarColor(cs.getPropertyValue('--e-solid').trim(), false); else if (m) N.setBarColor(m.content, document.documentElement.classList.contains('light-ui')); } catch (e) { /* older app */ } }
   function enter() { setTimeout(foot, 0);
-    if (!el) build(); st.on = true; clearTimeout(bhTimer); kb.base = innerHeight; el.classList.remove('hidden'); document.body.classList.add('ef-on'); render(); requestAnimationFrame(sky);
+    if (!el) build(); st.on = true; kb.base = innerHeight; el.classList.remove('hidden'); document.body.classList.add('ef-on'); bars(); render(); if (sk) sk.show(true); else requestAnimationFrame(sky);
     if (Date.now() - st.checkedAt > 60000 || st.conn !== 'connected') check();
   }
-  function leave() { if (!st.on) return; st.on = false; closeMenus(); el.classList.add('hidden'); document.body.classList.remove('ef-on', 'ef-kb'); run(); clearTimeout(bhTimer); bhTimer = setTimeout(() => { if (!st.on && bh) { bh.destroy(); } }, 20000); }
+  function leave() { if (!st.on) return; st.on = false; closeMenus(); el.classList.add('hidden'); document.body.classList.remove('ef-on', 'ef-kb'); bars(); if (sk) sk.show(false); }
   async function check() { st.conn = 'checking'; bar(); st.conn = await W.status(); st.checkedAt = Date.now(); bar(); }
   function bar() { if (!el) return; const c = el.querySelector('.ef-conn'); c.dataset.s = st.conn; c.querySelector('span').textContent = CONN()[st.conn] + (st.conv && st.conv.title ? ' · ' + st.conv.title : ''); const m = MODES().find((x) => x[0] === st.mode) || MODES()[0]; el.querySelector('.ef-mode span').textContent = m[1]; el.querySelector('.ef-mode').dataset.m = m[0]; el.querySelector('.ef-mode').setAttribute('aria-label', T('Answer mode', 'Yanıt modu') + ': ' + m[1]); }
   const md = (t) => '<div class="md">' + L.efaimd.render(t) + '</div>';
@@ -195,8 +177,8 @@
     if (has) it.push(['rename', T('Rename', 'Yeniden adlandır'), '', 'edit'], ['pin', c.pinned ? T('Unpin', 'Sabitlemeyi kaldır') : T('Pin', 'Sabitle'), '', 'pin'], ['share', T('Share the conversation', 'Sohbeti paylaş'), '', 'share'], ['del', T('Delete', 'Sil'), '', 'trash']);
     if (!id && W.convs.all().length) it.push(['clear', T('Delete all conversations', 'Tüm sohbetleri sil'), '', 'trash']);
     if (!id && L.social && L.account.open.on) it.push(['sync', T('Efai conversations on all my devices', 'Efai sohbetleri tüm cihazlarımda'), L.chatSync.on() ? T('On', 'Açık') : T('Off', 'Kapalı'), 'again']);
-    if (!id) it.push([null], ['find', T('Search the library', 'Kitaplıkta ara'), '', 'search'], ['set', T('Settings', 'Ayarlar'), '', 'gear'], ['prof', T('Profile', 'Profil'), '', 'user']);
-    const k = await menu(it, id ? c.title : ''); if (!k) return; if (k === 'find') { L.hub.setTab('library'); setTimeout(() => $('lib-q') && $('lib-q').focus(), 60); return; } if (k === 'set') { $('btn-settings').click(); return; } if (k === 'prof') { L.hub.setTab('profile'); return; } if (k === 'sync') { L.hub.setTab('social'); L.social.go(L.account.me ? 'settings' : 'auth', {}); return; }
+    if (!id) it.push([null], ['looks', T('The black hole', 'Kara delik'), T('Theme and quality', 'Tema ve kalite'), 'hole'], ['find', T('Search the library', 'Kitaplıkta ara'), '', 'search'], ['set', T('Settings', 'Ayarlar'), '', 'gear'], ['prof', T('Profile', 'Profil'), '', 'user']);
+    const k = await menu(it, id ? c.title : ''); if (!k) return; if (k === 'looks') { looks(); return; } if (k === 'find') { L.hub.setTab('library'); setTimeout(() => $('lib-q') && $('lib-q').focus(), 60); return; } if (k === 'set') { $('btn-settings').click(); return; } if (k === 'prof') { L.hub.setTab('profile'); return; } if (k === 'sync') { L.hub.setTab('social'); L.social.go(L.account.me ? 'settings' : 'auth', {}); return; }
     if (k === 'new') fresh(); else if (k === 'share') share(c.title, asText(c)); else if (k === 'rename') { const n = await L.promptSheet(T('Name of the conversation', 'Sohbetin adı'), c.title, T('Save', 'Kaydet')); if (n && n.trim()) { c.title = n.trim().slice(0, 80); W.convs.put(c); if (st.conv && st.conv.id === c.id) st.conv.title = c.title; bar(); } }
     else if (k === 'pin') { c.pinned = !c.pinned; W.convs.put(c); if (st.conv && st.conv.id === c.id) st.conv.pinned = c.pinned; }
     else if (k === 'del') { if (await L.confirmSheet(T('Delete this conversation?', 'Bu sohbet silinsin mi?'), T('Delete', 'Sil'))) { W.convs.remove(c.id); if (st.conv && st.conv.id === c.id) fresh(); } }
@@ -221,7 +203,7 @@
     const cp = e.target.closest('.md-copy'); if (cp) { copy(cp.closest('.md-code').querySelector('code').textContent); return; }
     const b = e.target.closest('[data-x]'); if (!b) return; const x = b.dataset.x, c = st.conv, m = c && b.dataset.i !== undefined ? c.messages[+b.dataset.i] : null;
     if (x === 'side') side(); else if (x === 'close') { closeMenus(); if (menuDo) { const f = menuDo; menuDo = null; f(-1); } } else if (x === 'pick') { const f = menuDo; menuDo = null; if (f) f(+b.dataset.n); }
-    else if (x === 'new') fresh(); else if (x === 'open') open(b.dataset.id); else if (x === 'bookchat') fromBook(b.dataset.id); else if (x === 'cmenu') convMenu(b.dataset.id); else if (x === 'more') convMenu();
+    else if (x === 'new') fresh(); else if (x === 'open') open(b.dataset.id); else if (x === 'bookchat') fromBook(b.dataset.id); else if (x === 'cmenu') convMenu(b.dataset.id); else if (x === 'more') convMenu(); else if (x === 'looks') looks();
     else if (x === 'mode') { const k = await menu(MODES().map(([id, l, s]) => [id, l, s, '', id === st.mode]), T('Answer mode', 'Yanıt modu')); if (k) { st.mode = k; A.store.set('efTabMode', k); bar(); } }
     else if (x === 'add') addMenu(); else if (x === 'multi') several(); else if (x === 'undoc') { st.doc = null; if (c) { delete c.doc; if (c.messages.length) persist(); } att(); }
     else if (x === 'mic') { try { window.LumenNative.voiceAsk(L.i18n.code()); } catch (er) { /* none */ } }
@@ -237,5 +219,5 @@
   function foot() { const f = el && el.querySelector('.ef-foot'); if (f) f.textContent = L.chatSync && L.chatSync.on() ? T('EFAI can make mistakes; check important facts. Encrypted copies of your conversations are kept in your account.', 'EFAI hata yapabilir; önemli bilgileri doğrula. Sohbetlerinin şifreli kopyaları hesabında saklanır.') : T('EFAI can make mistakes; check important facts. The server does not keep your conversations.', 'EFAI hata yapabilir; önemli bilgileri doğrula. Sunucu sohbet içeriğini saklamaz.'); }
   /** the conversations changed underneath (another device): the open one is shown again, unless something is being written */
   function refresh() { if (!el || !st.conv || st.busy || !st.conv.messages.length) return; const c = W.convs.get(st.conv.id); if (!c) { fresh(); return; } if (c.messages.length !== st.conv.messages.length || c.title !== st.conv.title) { st.conv = c; render(); } }
-  L.efaiTab = { refresh, enter, leave, send, open, fresh, fromBook, attachBook, attachFile, passages, state: st, get hole() { return bh; } };
+  L.efaiTab = { bars, refresh, enter, leave, send, open, fresh, fromBook, attachBook, attachFile, passages, state: st, get hole() { return sk && sk.bh; }, get sky() { return sk; } };
 })();
