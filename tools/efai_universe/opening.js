@@ -20,10 +20,10 @@ function setup([theme, W, H]) {
   X.at = (t) => {
     const s = L.EfaiTale.shots(W > H), book = Object.assign({}, s.book, { az: -0.16 }), all = Object.assign({}, s.all, { az: 0 }), fall = { r: 6.4, incl: 38, fov: 9, cx: 0.44, cy: 0.62, az: 0.5 };
     let c = go(book, all, ease(0.7, 1.95, t)); const d = clamp((t - 1.6) / (LONG - 0.06 - 1.6)); c = go(c, fall, d * d * d * (0.55 + 0.45 * d)); c.incl += 0.9 * Math.sin(t * 1.3); c.cx += 0.17 * (1 - ease(0.12, 1.05, t));
-    return { cam: c, open: ease(0.12, 1.05, t), fill: 0.001 + 0.999 * ease(0.95, 2.35, t), pace: 0.4 + 7 * ease(0.55, 1.0, t) * (1 - 0.5 * ease(1.8, 2.6, t)), light: ease(-0.12, 0.42, t) * (1 - ease(LONG - 0.20, LONG - 0.03, t)) };
+    return { cam: c, open: ease(0.12, 1.05, t), fill: 0.001 + 0.999 * ease(0.95, 2.35, t), pace: 0.4 + 8.5 * ease(0.55, 1.0, t) * (1 - 0.5 * ease(1.8, 2.6, t)), light: ease(-0.12, 0.42, t) * (1 - ease(LONG - 0.20, LONG - 0.03, t)) };
   };
   X.move = (dt) => { X.t += dt; const v = X.at(X.t), G = S.pages; S.t += dt * 1.6; G.open = v.open; G.fill = v.fill; G.set.pace = v.pace; G.set.lamp = 1 + 2.6 * (1 - v.open); G.step(dt, 0); S.pose = Object.assign({}, X.base, v.cam); return v; };
-  X.start = async () => { if (!await S.ready || !await S.addPages()) return false; const G = S.pages, q = G.q; X.base = Object.assign({}, L.EfaiSpace.POSE, { yaw: 0, pitch: 0, roll: 0 }); G.head = q.fan * 0.35; G.first = q.fan - Math.floor(G.head); G.hold = 'camera'; G.open = 0; G.fill = 0.001; S.pose = Object.assign({}, X.base, X.at(0).cam); G.settle(); S.still(24); return true; };
+  X.start = async () => { if (!await S.ready || !await S.addPages()) return false; const G = S.pages, q = G.q; X.base = Object.assign({}, L.EfaiSpace.POSE, { yaw: 0, pitch: 0, roll: 0 }); G.head = q.fan * 0.35; G.first = Math.floor(G.head) + 1; G.hold = 'camera'; G.open = 0; G.fill = 0.001; S.pose = Object.assign({}, X.base, X.at(0).cam); G.settle(); S.still(24); return true; };
   /** one picture: the mean of n moments, a little noise against steps in the dark */
   X.shot = (dt, n) => {
     const c = S.canvas, g = (X.g = X.g || Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', { willReadFrequently: true })), sum = (X.sum = X.sum || new Float32Array(W * H * 3)); sum.fill(0); const step = dt / 2 / n;

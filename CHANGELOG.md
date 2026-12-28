@@ -1,5 +1,36 @@
 # Pagae — Değişiklik günlüğü
 
+## 4.7.0 (versionCode 98) — Yaşayan kara delik
+
+### Üç ritim
+- Efai'nin çevresi artık yaşıyor. Boştayken evren nefes alıyor, soru gelince her şeyi içine çekiyor, yanıtla birlikte daha geniş ve sakin bir denge buluyor.
+- Görüntü, ses ve kamera tek bir merkezden yönetiliyor. Yanıt geldiğinde çalışma sesi de biter, kamera yanlış anda yaklaşmaz.
+- Arada bir kendiliğinden küçük bir şey oluyor: bir dalga, bir toz esintisi, yolunu değiştiren bir sayfa. Okurken ve yazarken hiç olmuyor.
+- Bu görüntü bir yanıtın hazırlandığını gösterir; modelin ne düşündüğünü göstermez.
+
+### Kitap ve sayfalar
+- Sayfaların kitaptan ayrılışı baştan yapıldı. Yapraklar ciltte tutunuyor, cildin çevresinde kalkıyor, boyları değişmeden bükülüp kopuyor.
+- Açılış filmi ve yedek filmler yeni sayfalarla yeniden çekildi.
+- Her yanıt için kara deliğin yakınında bir sayfa kalıyor (en çok on iki). Yalnızca sayısı tutulur.
+
+### Netlik
+- Performans düzeyi artık bulanık değil: daha çok noktayla çiziliyor. Telefon zorlanınca önce ince tozlar azalıyor, netlik en son düşüyor.
+- Diske yakın bakışta görülen ince kumlanma giderildi.
+
+### Ses ve konuşma
+- Telefonda üretilen yeni ortam sesi: beş katman, beş tını. Yalnızca dokunduktan sonra başlar; telefon sessizdeyken, başka bir şey çalarken ve çağrıda susar. Gökyüzündeki düğmeyle anında kapanır.
+- Soruyu Pagae'den çıkmadan sesle sorabilirsin. Yanıtlar istersen sesli okunur; disk sesin ritmine uyar.
+
+### Ayarlar
+- Efai ayarları tek yerde: tema, kalite, hareket ve ses hemen görünür; ayrıntılar dört başlıkta açılır. Tek düğmeyle başlangıç değerlerine dönülür.
+- Hareket için dört seçenek: Sakin, Sinematik, Dinamik, Odak.
+
+### Akıcılık ve düzeltmeler
+- Efai ilk açılırken uygulama artık ekran kartı sürücüsünü beklemiyor.
+- Sekmeler arasında kısa ve yönü belli bir geçiş var. "Hareketi azalt" açıkken yok.
+- Çok yavaş telefonlarda canlı sahneden filme geçiş yeniden çalışıyor.
+- 4.6'nın elle tutulur simgeleri de Play'e ilk kez bu sürümle geliyor.
+
 ## 4.6.0 (versionCode 97) — Elle tutulur arayüz (ara sürüm)
 
 - Uygulamanın simgeleri artık birer nesne: Blender'da modellenmiş 68 küçük 3D simge. Ana sayfa, Oluştur, Araçlar, Ayarlar, Profil, Not defterleri ve Efai menüleri aynı dili konuşuyor.

@@ -154,7 +154,7 @@
       if (S.quality !== 'auto' && gap < 38) return; const i = ORDER.indexOf(this.level); this.limit = 0; this.limitT = 0; this.good = 0;
       if (i < ORDER.length - 1) { this.level = ORDER[i + 1]; this.load = 0; this.bh.setShare(1, 0); if (S.quality === 'auto') { S.found = this.level; A.store.set('efaiFound', S.found); } this.bh.setLevel(this.level); this.refit(); this.run(); }
       else if (!this.lean) { this.lean = true; this.run(); }   // 30 pictures a second also while the camera travels
-      else if (this.slim > 0.75) { this.slim = 0.8; this.load = 2; this.help(); this.refit(); }   // only now a coarser picture
+      else if (this.slim > 0.85) { this.slim = 0.8; this.load = 2; this.help(); this.refit(); }   // only now a coarser picture
       else if (gap > 90 && !this.space && wset.film !== 'never') { this.slowed = true; this.bh.destroy(); this.fail(new Error('too slow: ' + Math.round(gap) + ' ms')); }
     }
     retheme() { const b = this.bh; if (this.failed && this.film) this.film.run(); if (!b || b.lost) return; b.setTheme(S.theme, !b.running && !this.o.visible()); if (!this.o.visible()) return; if (calm() || this.failed) this.still(); else { this.settle(1600); this.run(); } }

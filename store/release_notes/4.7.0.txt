@@ -1,0 +1,130 @@
+<en-US>
+The black hole is alive now.
+• At rest it breathes, with your question it draws everything in, with the answer it finds a new balance
+• A book opens, its pages leave the binding like real paper and go into orbit
+• New ambient sound, made on your phone, muted with one tap
+• Ask by voice inside Pagae, have answers read aloud
+• 68 new 3D icons made in Blender
+• 3D shelf on Home, new opening film
+• Sharper picture on every level, all Efai settings in one place
+</en-US>
+<tr-TR>
+Kara delik artık yaşıyor.
+• Boştayken nefes alır, sorunla her şeyi içine çeker, yanıtla yeni bir denge bulur
+• Kitap açılır, sayfaları gerçek kâğıt gibi ciltten ayrılıp yörüngeye girer
+• Telefonunda üretilen yeni ortam sesi; tek dokunuşla susar
+• Pagae içinde sesle sor, yanıtları sesli dinle
+• Blender'da yapılmış 68 yeni 3D simge
+• Ana sayfada 3D raf, yeni açılış filmi
+• Her düzeyde daha net görüntü, Efai ayarları tek yerde
+</tr-TR>
+<de-DE>
+Das Schwarze Loch lebt jetzt.
+• In Ruhe atmet es, mit deiner Frage zieht es alles an, mit der Antwort findet es ein neues Gleichgewicht
+• Ein Buch öffnet sich, die Seiten lösen sich wie echtes Papier und kreisen
+• Neuer Umgebungsklang, auf dem Handy erzeugt, mit einem Tipp stumm
+• In Pagae per Stimme fragen, Antworten vorlesen lassen
+• 68 neue 3D-Symbole aus Blender
+• 3D-Regal, neuer Eröffnungsfilm
+• Schärferes Bild, alle Efai-Einstellungen an einem Ort
+</de-DE>
+<fr-FR>
+Le trou noir est vivant.
+• Au repos il respire, avec votre question il attire tout, avec la réponse il trouve un nouvel équilibre
+• Un livre s’ouvre, ses pages quittent la reliure comme du vrai papier
+• Nouveau son d’ambiance créé sur le téléphone, coupé d’un geste
+• Questions à la voix dans Pagae, réponses lues à voix haute
+• 68 nouvelles icônes 3D faites avec Blender
+• Étagère 3D à l’accueil, nouveau film d’ouverture
+• Image plus nette, réglages d’Efai réunis
+</fr-FR>
+<es-ES>
+El agujero negro está vivo.
+• En reposo respira, con tu pregunta lo atrae todo, con la respuesta encuentra un nuevo equilibrio
+• Un libro se abre y sus páginas se sueltan como papel real y entran en órbita
+• Nuevo sonido ambiental creado en el teléfono; se silencia con un toque
+• Pregunta con la voz en Pagae y escucha las respuestas
+• 68 iconos 3D nuevos hechos en Blender
+• Estantería 3D y nueva película de inicio
+• Imagen más nítida, ajustes de Efai en un solo lugar
+</es-ES>
+<it-IT>
+Il buco nero è vivo.
+• A riposo respira, con la tua domanda attira tutto, con la risposta trova un nuovo equilibrio
+• Un libro si apre e le pagine si staccano come vera carta ed entrano in orbita
+• Nuovo suono d’ambiente creato sul telefono, muto con un tocco
+• Chiedi a voce dentro Pagae, ascolta le risposte
+• 68 nuove icone 3D realizzate in Blender
+• Scaffale 3D nella Home, nuovo film d’apertura
+• Immagine più nitida, impostazioni di Efai in un unico posto
+</it-IT>
+<pt-BR>
+O buraco negro está vivo.
+• Em repouso ele respira, com a sua pergunta atrai tudo, com a resposta encontra um novo equilíbrio
+• Um livro se abre e as páginas se soltam como papel de verdade e entram em órbita
+• Novo som ambiente criado no celular; silencie com um toque
+• Pergunte por voz no Pagae e ouça as respostas
+• 68 novos ícones 3D feitos no Blender
+• Estante 3D no Início, novo filme de abertura
+• Imagem mais nítida, ajustes da Efai em um só lugar
+</pt-BR>
+<ru-RU>
+Чёрная дыра ожила.
+• В покое она дышит, с вопросом притягивает всё, с ответом находит новое равновесие
+• Книга раскрывается, страницы отделяются как настоящая бумага и выходят на орбиту
+• Новый звук окружения, созданный на телефоне; выключается одним касанием
+• Спрашивайте голосом в Pagae, слушайте ответы
+• 68 новых 3D-значков из Blender
+• 3D-полка на главной, новый фильм при запуске
+• Чётче картинка, все настройки Efai в одном месте
+</ru-RU>
+<ar>
+الثقب الأسود صار حيًا.
+• يتنفس في السكون، ويجذب كل شيء مع سؤالك، ويجد توازنًا جديدًا مع الإجابة
+• ينفتح كتاب وتنفصل صفحاته كورق حقيقي وتدخل المدار
+• صوت محيط جديد يُصنع على هاتفك، ويُكتم بلمسة
+• اسأل بصوتك داخل Pagae واستمع إلى الإجابات
+• 68 أيقونة ثلاثية الأبعاد جديدة من Blender
+• رف ثلاثي الأبعاد في الرئيسية وفيلم افتتاحي جديد
+• صورة أوضح، وكل إعدادات Efai في مكان واحد
+</ar>
+<zh-CN>
+黑洞活了起来。
+• 静止时呼吸，提问时吸引一切，回答时找到新的平衡
+• 书本打开，书页像真纸一样脱离装订，进入轨道
+• 全新环境声音，在手机上生成，一键静音
+• 在 Pagae 内语音提问，并朗读回答
+• 68 个用 Blender 制作的全新 3D 图标
+• 首页 3D 书架，全新开场影片
+• 各级画质更清晰，Efai 设置集中在一处
+</zh-CN>
+<ja-JP>
+ブラックホールが生きています。
+• 静かなときは呼吸し、質問ですべてを引き寄せ、回答で新しい均衡へ
+• 本が開き、ページが本物の紙のように離れて軌道に入ります
+• 端末上で作られる新しい環境音。ワンタップで消音
+• Pagae の中で声で質問し、回答を読み上げ
+• Blender で作った 68 個の新しい 3D アイコン
+• ホームの 3D 本棚と新しいオープニング映像
+• より鮮明な画面、Efai の設定を一か所に
+</ja-JP>
+<ko-KR>
+블랙홀이 살아 움직입니다.
+• 쉴 때는 숨 쉬고, 질문에 모든 것을 끌어당기고, 답변과 함께 새 균형을 찾습니다
+• 책이 열리고 페이지가 진짜 종이처럼 떨어져 궤도에 들어갑니다
+• 휴대폰에서 만드는 새 환경음, 한 번의 탭으로 음소거
+• Pagae 안에서 음성으로 묻고 답변을 들으세요
+• Blender로 만든 새 3D 아이콘 68개
+• 홈의 3D 책장과 새 오프닝 영상
+• 더 선명한 화면, 한곳에 모인 Efai 설정
+</ko-KR>
+<hi-IN>
+ब्लैक होल अब जीवंत है।
+• शांति में साँस लेता है, सवाल पर सब कुछ खींचता है, जवाब के साथ नया संतुलन पाता है
+• किताब खुलती है और पन्ने असली काग़ज़ की तरह अलग होकर कक्षा में जाते हैं
+• फ़ोन पर बनी नई परिवेश ध्वनि, एक टैप में बंद
+• Pagae में बोलकर पूछें, जवाब सुनें
+• Blender में बने 68 नए 3D आइकन
+• होम पर 3D शेल्फ़, नई शुरुआती फ़िल्म
+• ज़्यादा साफ़ चित्र, Efai की सभी सेटिंग एक जगह
+</hi-IN>

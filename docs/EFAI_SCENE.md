@@ -131,3 +131,32 @@ at a cold start, three times each, as the time between pictures that reached the
 | 4.5.0 | 309, 274, 305 ms | 59, 60, 87 ms |
 
 The emulator has no hardware decoder, so it shows the small film of 30 pictures a second. No real phone was measured.
+
+# 4.7: the living surroundings
+
+One engine knows what is going on; everything else only listens. No part of the scene, the camera or the sound follows the talk by itself.
+
+| File | What it does |
+|---|---|
+| `web/js/efworld.js` | the state engine. Real events of the app come in (`EVENTS`), exactly one state follows (`idle typing intake thinking arrival answer done error`), and from it the goals of all numbers of the surroundings. Numbers glide on critically damped springs, solved exactly, so 30, 60 and 120 pictures a second give the same way. Also: six ways of working, nine kinds of questions, ten small events by seed. No drawing, sound, page or network: it runs in node |
+| `web/js/efaisky.js` | hands the numbers to the scene and the camera, watches the pace of the phone |
+| `web/js/efsound.js` | the sound, made while it plays (Web Audio, no recordings): ambient, interaction, work, reply; it steps back while somebody speaks |
+| `web/js/efvoice.js` | listening and reading aloud inside the app |
+| `web/js/efset.js` | all settings of Efai in one place |
+| `SceneAudio.kt` | audio focus, silent switch, headphones pulled out |
+| `VoiceInput.kt` | the phone's own speech recogniser: words and loudness, never the sound |
+
+**Three rhythms.** At rest the universe breathes; a question makes it draw everything in; the answer lets it find a wider balance. This shows that an
+answer is being worked out, not what the model thinks. A request is never held back for a movement.
+
+**Kinds of questions** are found on the phone by signs in the text itself. They change only the movement, are not stored, and say nothing about the reader.
+
+**The sheets of the book** (`efpages.js`, `LEAF_V`): a leaf is a chain of short pieces that begins in the gutter. The law gives the angles, so a leaf
+bends but keeps its length; its free edge is ahead while it rises and behind while it falls. Two of three let go and keep the shape they had at that
+moment. `tests/lib/efai_sheets.js` reads the real shader's points back and measures it.
+
+**When the phone falls behind** (`HELP`): first the finest dust and the last small pages, then a part of the rays, then the next lower level, then 30
+pictures a second, only then a coarser picture, and at last the film. Performance is no longer a blurred picture.
+
+**The start** (`linked()` in `efspace.js`): shader programs are built by the driver beside the app; they are only asked for their result when they are
+ready (`KHR_parallel_shader_compile`), without the extension one at a time with room for touches in between.
