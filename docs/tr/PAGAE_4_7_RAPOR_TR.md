@@ -88,6 +88,9 @@ döngüsü çalıştı, hata yok.
 
 Artışın çoğu 68 simgenin resimleri (640 KB) ve daha hareketli açılış filmleri (268 KB). İzinler ve imza sertifikası 4.5.0 ile aynı.
 
+Play Console'a göre yeni yüklemenin indirme boyu 53,5 MB; yayındaki 4.4.0'a göre 12,8 MB fazla. Bu üç sürümün toplamıdır. Play bunun için engelleyici
+olmayan bir uyarı verdi.
+
 ## 6. Yolda bulunan hatalar
 - Mikrofon izni ilk kez verildiğinde telefon dinliyor, ekran bunu göstermiyordu. Düzeltildi, testi eklendi.
 - Açılış filminde hiçbir sayfa kitaptan ayrılmıyordu. Film yeniden çekildi.
