@@ -59,7 +59,7 @@
       p.set.orbit = show; p.set.stream = sp ? show : 0; p.set.pace = still ? 0 : v.pace; p.fill = still ? 1 : v.fill; p.hold = sp && sp.mode === 'free' ? 'free' : null; if (now || still) p.settle();
     }
     /** the story of the book, or the slow journey through the finished scene. Both give way to a finger */
-    story() { const b = this.bh, p = b && b.pages; if (!p || !p.ok || calm() || this.cam.trip) return false; const q = p.q; this.cam.path = null; this.tale.play(this.wide, this.cam.s.az); p.head = q.fan * 0.35; p.first = q.fan - Math.floor(p.head); this.tale.v.open = 0; this.tale.v.fill = 0.001; b.sim.go(0, true); this.scene(true); this.cam.drive = (dt) => this.tale.step(dt); this.run(); return true; }
+    story() { const b = this.bh, p = b && b.pages; if (!p || !p.ok || calm() || this.cam.trip) return false; this.cam.path = null; this.tale.play(this.wide, this.cam.s.az); p.head = 40; p.first = 41; /* no sheet has left the book yet */ this.tale.v.open = 0; this.tale.v.fill = 0.001; b.sim.go(0, true); this.scene(true); this.cam.drive = (dt) => this.tale.step(dt); this.run(); return true; }
     tour() { const c = this.cam, s = c.s; if (calm() || c.trip || c.drive || c.path) return; this.tale.tour(this.wide, { r: c.r, incl: s.incl, fov: s.fov, cx: s.cx, cy: s.cy, az: s.az }); c.drive = (dt) => this.tale.step(dt); }
     /** at the end of the story at once */
     skip() { if (this.tale.playing) { this.tale.stop(); this.cam.drive = null; this.cam.go('cinema', 1.2); } else this.cam.skip(); }

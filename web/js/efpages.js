@@ -14,9 +14,10 @@
 (() => {
   'use strict';
   const L = (window.Lumen = window.Lumen || {}), DIR = 'assets/efai/', RAD = Math.PI / 180, TAU = 2 * Math.PI, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, t) => a + (b - a) * t, sm = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  /** fan: leaves that are rising, way: pages on their way, last: pages that spiral in; left: leaves on the other side: the same on every level, for they
-   *  are what one sees. orbit: small pages; ms: samples for a point. Nothing is built anew when the level changes */
-  const BOOK = { fan: 15, way: 34, last: 14, left: 8 }, LEVEL = { ultra: { ...BOOK, orbit: 6400, ms: 4 }, high: { ...BOOK, orbit: 4200, ms: 4 }, balanced: { ...BOOK, orbit: 2800, ms: 2 }, performance: { ...BOOK, orbit: 1700, ms: 2 } };
+  /** fan: leaves of the book that are drawn one by one, from block to block; way, last: how long a sheet is on its way and in its spiral, counted in
+   *  leaves; loose: sheets on their way (two of three leaves go): the same on every level, for they are what one sees. orbit: small pages; ms:
+   *  samples for a point. Nothing is built anew when the level changes */
+  const BOOK = { fan: 19, way: 44, last: 20, loose: 44 }, LEVEL = { ultra: { ...BOOK, orbit: 6400, ms: 4 }, high: { ...BOOK, orbit: 4200, ms: 4 }, balanced: { ...BOOK, orbit: 2800, ms: 2 }, performance: { ...BOOK, orbit: 1700, ms: 2 } };
   /** the camera of this frame, and where a thing is seen */
   const SEEN = `
 uniform mat3 u_cam; uniform vec4 u_eye; uniform vec2 u_mid, u_size; uniform float u_px, u_lens;
@@ -46,52 +47,74 @@ uniform vec4 u_from; float toward(vec3 p){ return mix(0.30, 1.0, smoothstep(-0.8
 /** what stands before the page: matter of the disk, when page and camera are on different sides of it */
 float before(vec3 p, float up){ float r = length(p), side = p.z * up / r; float front = smoothstep(-0.05, 0.05, side); return front > 0.99 || r > 44.0 ? 1.0 : mix(textureLod(u_matter, gl_FragCoord.xy / u_size, 0.0).a, 1.0, front); }
 `;
+  /** All sheets of the book and of the stream. One law of turning, one shape, and paper that never stretches: a sheet is a row of short straight pieces
+   *  whose angles come from the law, so it bends but keeps its length. n is the number of a leaf, x = head - n its age counted in leaves.
+   *
+   *  In the book the bound edge stays in the gutter. A leaf lies on the right block, lifts at its free edge, stands, falls over with the free edge
+   *  behind, and comes to rest on the left block. Every third leaf goes that way; it waits a moment until the two before it are out of its way.
+   *  The other two are pulled: at REL the binding lets go and the sheet slides out of the gutter in the direction it stands in, shape and angle
+   *  going on from exactly where they were. Only when its bound edge is higher than a standing leaf does it lean over and drift along the stream.
+   *  Everything depends on head alone, so the same way leads back: when head goes down, sheets sink into the gutter and lie down on the block. */
   const LEAF_V = (head, q) => head + SEEN + RND + `
 #define FAN ${q.fan.toFixed(1)}
 #define WAY ${q.way.toFixed(1)}
 #define LAST ${q.last.toFixed(1)}
+#define REL -0.5
 precision highp sampler2DArray;
-in vec2 a_at; uniform sampler2DArray u_flap, u_flapN; uniform vec3 u_book, u_bx, u_by, u_bz, u_p1, u_p2, u_p3; uniform float u_head, u_first, u_open, u_left, u_time, u_rate, u_shed, u_front, u_drop, u_spread; uniform vec4 u_join;
+in vec2 a_at; uniform sampler2DArray u_flap, u_flapN; uniform vec3 u_book, u_bx, u_by, u_bz, u_p0, u_p1, u_p2, u_p3; uniform float u_head, u_first, u_open, u_time, u_drop, u_front, u_spread, u_arc[17], u_pull; uniform vec4 u_join; uniform vec3 u_run;
 out vec3 v_p, v_n; out vec2 v_uv; out vec4 v_k; flat out float v_id;
-vec3 leafAt(float u, float v, float a, float d, out vec3 t){ vec3 p = vec3(0.0); float du = u / 5.0; for (int i = 0; i < 5; i++) { float w = (float(i) + 0.5) * du, f = a + d * (1.0 - w) * (1.0 - w); p += vec3(cos(f), 0.0, sin(f)) * du; } float f = a + d * (1.0 - u) * (1.0 - u); t = vec3(cos(f), 0.0, sin(f)); p.y = v * 1.4; return p; }
+/** how far a leaf of age x has turned: 0 on the right block, 1 on the left */
+float turned(float x, float third){ x -= third * 0.75 * exp(-(x - 0.1) * (x - 0.1) / 2.56); return 0.5 + 0.5 * tanh(x / 2.8); }
+/** the angle of the paper at the distance s from the bound edge. At rest it is the measured surface of the block (book.py). A lifted leaf is held by the
+ *  binding, so it leaves the gutter steeply and bends over; its free edge is ahead while it rises and behind while it falls */
+float slope(float s, float q, float v){ float w = 4.0 * q * (1.0 - q), e = clamp(q + (0.38 * (1.0 - 2.0 * q) + 0.10 * v) * s * w, 0.0, 1.0), l = 36.0 * exp(-s * s / 0.0484), t = 1.0 - s, held = 44.0 * t * t * (1.0 - 2.0 * q) * smoothstep(0.0, 0.12, min(q, 1.0 - q)); return radians(mix(l, 180.0 - l, e) + held); }
 void main(){
-  float go = fract(u_head), life = float(gl_InstanceID) + go, id = float(gl_InstanceID) - floor(u_head); if (u_left > 0.5) { life = 0.0; id = float(gl_InstanceID) + 900.0; } vec4 h = h4(id + 517.0), g = h4(id * 1.7 + 91.0); float u = a_at.x, v = a_at.y - 0.5; v_uv = a_at; v_id = floor(h.x * 3.999);
-  // the bending of a loose sheet at this moment
-  float fr = mod(u_time * (7.0 + 5.0 * h.y) + h.z * 64.0, 64.0), f0 = floor(fr), f1 = mod(f0 + 1.0, 64.0); ivec2 at = ivec2(a_at * vec2(12.0, 16.0) + 0.5); vec3 s = mix(texelFetch(u_flap, ivec3(at, int(f0)), 0).xyz, texelFetch(u_flap, ivec3(at, int(f1)), 0).xyz, fr - f0); vec2 sn = mix(texelFetch(u_flapN, ivec3(at, int(f0)), 0).xy, texelFetch(u_flapN, ivec3(at, int(f1)), 0).xy, fr - f0); vec3 nn = vec3(sn, sqrt(max(1.0 - dot(sn, sn), 0.02)));
-  vec3 P, N; float k = life - FAN, burn = 0.0, shade = 1.0, part = 0.0, size = 1.0;
-  // a leaf of the book: it lies on the right, rises, stands
-  float rise = u_left > 0.5 ? (float(gl_InstanceID) + 0.7) / u_left : clamp(life / FAN, 0.0, 1.0), a, d; vec3 t;
-  if (u_left > 0.5) { a = mix(170.0, 112.0, pow(rise, 1.25)) + 1.6 * sin(u_time * (0.5 + 0.4 * h.y) + h.z * 6.3); d = -mix(58.0, 16.0, rise); } else { float e = pow(rise, 1.30); a = mix(6.0, 97.0, e) + (1.5 + 2.0 * e) * sin(u_time * (0.7 + 0.5 * h.y) + h.z * 6.3) * (1.0 - ease(FAN - 1.5, FAN, life)); d = mix(62.0, 6.0, rise); }
-  a = mix(90.0 + (a - 90.0) * 0.06, a, u_open); d *= u_open; float lag = (v + 0.5) * 7.0 * sin(rise * 3.1) * (u_left > 0.5 ? -1.0 : 1.0) * u_open; vec3 b = leafAt(u, v, (a + lag * u) * 0.0174533, d * 0.0174533, t); b.z += 0.022; b.x += (u_left > 0.5 ? -1.0 : 1.0) * 0.012 * (1.0 - rise); b += s.z * 0.16 * u * u * ease(0.0, 0.5, rise) * vec3(-t.z, 0.0, t.x) * u_open;
-  vec3 bn = normalize(vec3(-t.z, 0.0, t.x) + 0.10 * vec3(0.0, nn.y, 0.0)); float inside = mix(0.30, 1.0, ease(0.0, 0.62, u)); mat3 B = mat3(u_bx, u_by, u_bz); float S = length(u_bx); vec3 X = u_book + B * b, XN = normalize(B * bn);
-  if (k > 0.0 && u_left < 0.5) {
-    // on its way: a cubic curve out of the book into the orbit, then a spiral
-    float x = k / WAY, y = max(x - 1.0, 0.0) * WAY / LAST; vec3 c, T; vec3 p0 = u_book + B * vec3(-0.03, 0.0, 0.54);
-    if (x < 1.0) { float q = mix(x, x * x * (1.6 - 0.6 * x), 0.30), w = 1.0 - q; c = w * w * w * p0 + 3.0 * w * w * q * u_p1 + 3.0 * w * q * q * u_p2 + q * q * q * u_p3; T = 3.0 * w * w * (u_p1 - p0) + 6.0 * w * q * (u_p2 - u_p1) + 3.0 * q * q * (u_p3 - u_p2); }
-    else { float f = u_join.y + y * 5.4, r = u_join.x * (1.0 - 0.42 * y); c = vec3(cos(f) * r, sin(f) * r, u_join.z * (1.0 - y) * (1.0 - y)); T = vec3(-sin(f), cos(f), -0.05); }
-    T = normalize(T); vec3 A = normalize(eye() - c); size = (1.0 - (1.0 - u_join.w) * (1.0 - exp(-3.0 * min(x, 1.0))) / 0.9502) * (1.0 - 0.55 * ease(0.2, 1.0, y)); float loose = ease(0.5, 9.0, k), far = ease(0.05, 0.5, x);
-    c += ((h.xyz - 0.5) * vec3(1.0, 1.0, 1.3) + 0.35 * vec3(sin(u_time * 0.31 + h.x * 9.0), cos(u_time * 0.27 + h.y * 9.0), sin(u_time * 0.23 + h.z * 9.0))) * S * u_spread * 0.36 * loose * mix(1.0, 0.35, ease(0.6, 1.0, x));
-    // the sheet starts as it stood in the book, then follows the stream like a tile, tumbling more and more
-    vec3 V = normalize(cross(T, A)), U = normalize(turn(T, V, -1.08 + 0.24 * sin(id * 1.9))); float tum = (g.x - 0.5) * 1.5 * far + (0.16 + 0.75 * far) * sin(u_time * (0.23 + 0.30 * g.y) + g.z * 6.3) * loose + ease(1.0, 2.2, x) * u_time * 0.3 * (g.x - 0.5);
-    U = turn(U, V, tum); V = turn(V, U, (g.w - 0.5) * 0.75 * loose + 0.22 * sin(u_time * 0.37 + g.x * 6.3) * loose); vec3 U0 = normalize(B * vec3(cos(1.693), 0.0, sin(1.693))), V0 = normalize(u_by); if (dot(U, U0) < -0.2) { U = -U; } if (dot(V, V0) < -0.2) { V = -V; } float in0 = ease(0.0, 7.0, k);
-    U = normalize(mix(U0, U, in0)); V = mix(V0, V, in0); V = normalize(V - U * dot(U, V)); vec3 W = cross(U, V); vec3 fly = c + S * size * (U * s.x + V * s.y + W * s.z * mix(0.4, 1.25, loose)), fn = normalize(U * nn.x + V * nn.y + W * nn.z); float off = ease(0.0, 1.3, k);
-    X = mix(X, fly, off); XN = normalize(mix(XN * sign(dot(XN, fn) + 1e-4), fn, off)); inside = mix(inside, 1.0, off); burn = ease(0.35, 0.95, y); size *= 1.0 - ease(0.80, 1.0, y); if (y > 0.80) X = mix(c, X, 1.0 - ease(0.80, 1.0, y)); part = ease(0.0, 4.0, k);
+  float i = float(gl_InstanceID), n, x; bool fly = i >= FAN; if (fly) { float j = i - FAN; n = 3.0 * (floor((u_head - REL) / 3.0) - floor(j * 0.5)) + 1.0 - mod(j, 2.0); x = u_head - n; } else { n = floor(u_head) + 0.5 * (FAN - 1.0) - i; x = u_head - n; }
+  float third = step(1.5, mod(n, 3.0)), k = x - REL; bool off = third < 0.5 && k > 0.0; vec4 h = h4(mod(n, 4096.0) + 517.0), g = h4(mod(n, 4096.0) * 1.7 + 91.0); float v = a_at.y - 0.5, S = length(u_bx); v_uv = a_at; v_id = floor(h.x * 3.999);
+  if (fly != off) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); v_p = v_n = vec3(0.0); v_k = vec4(0.0); return; }
+  // how a sheet moves in the air, from the cloth solver. One wave runs through all of them: neighbours bend alike, so they never touch
+  float fr = mod(u_time * 8.0 + n * 3.0, 64.0), f0 = floor(fr), f1 = mod(f0 + 1.0, 64.0); ivec2 at = ivec2(a_at * vec2(12.0, 16.0) + 0.5); vec3 s = mix(texelFetch(u_flap, ivec3(at, int(f0)), 0).xyz, texelFetch(u_flap, ivec3(at, int(f1)), 0).xyz, fr - f0); vec2 sn = mix(texelFetch(u_flapN, ivec3(at, int(f0)), 0).xy, texelFetch(u_flapN, ivec3(at, int(f1)), 0).xy, fr - f0);
+  float q = off ? 0.4116 + 0.080 * (1.0 - exp(-k * 2.2)) : turned(x, third); float loose = off ? ease(1.5, 10.0, k) : 0.0, w4 = 4.0 * q * (1.0 - q); q += 0.010 * w4 * sin(u_time * 0.8 + n * 0.9) * (off ? exp(-k) : 1.0) * smoothstep(0.0, 0.2, w4);
+  // the shape: 10 pieces from the bound edge to this point, and where the middle of the sheet is
+  float u = mix(a_at.x, clamp(s.x + 0.5, -0.02, 1.02), loose), y = mix(v * 1.4, s.y, loose), leanTo = off ? ease(1.7, 12.0, k) : 0.0, mid = slope(0.5, q, 0.0), arc = mix(0.95, 0.35, ease(0.3, 0.9, k / WAY)), bow = ease(2.0, 8.0, k); vec2 b = vec2(0.0), m = vec2(0.0); float du = u * 0.1, th = 0.0;
+  for (int j = 0; j < 11; j++) { float c = j < 10 ? (float(j) + 0.5) * du : u; th = slope(c, q, v); if (off) th = mix(th, mid + arc * (0.5 - c), bow); if (u_open < 0.999) th = mix(1.5708 + (th - 1.5708) * 0.06, th, u_open); if (j < 10) b += vec2(cos(th), sin(th)) * du; }
+  if (off) for (int j = 0; j < 6; j++) { float c = (float(j) + 0.5) / 12.0, t = mix(slope(c, q, 0.0), mid + arc * (0.5 - c), bow); m += vec2(cos(t), sin(t)) / 12.0; }
+  vec2 tan2 = vec2(cos(th), sin(th)), nor2 = vec2(-tan2.y, tan2.x), root = vec2(mix(0.004, -0.004, q), 0.047); float flap = off ? mix(0.16 * u * u, 0.75, ease(2.0, 14.0, k)) : 0.16 * u * u * w4 * u_open * (1.0 + 1.6 * u_pull * smoothstep(0.5, 0.95, w4)); vec3 X, XN;
+  float inside = mix(0.34, 1.0, ease(0.0, 0.45, u)), burn = 0.0, gone = 0.0, sideA, sideB;
+  // light between leaves: the narrower the gap to the neighbour, the less gets in
+  { float ga = smoothstep(0.0, 0.17, turned(x + 1.0, step(1.5, mod(n - 1.0, 3.0))) - q), gb = smoothstep(0.0, 0.17, q - turned(x - 1.0, step(1.5, mod(n + 1.0, 3.0)))); float rim = u * u * u * 0.35; sideA = mix(0.40 + 0.60 * ga, 1.0, rim) * inside; sideB = mix(0.40 + 0.60 * gb, 1.0, rim) * inside; }
+  if (!off) {
+    vec2 z = root + b + nor2 * s.z * flap; X = u_book + z.x * u_bx + y * u_by + z.y * u_bz; vec3 nl = vec3(nor2.x, 0.0, nor2.y) + flap * (sn.x * vec3(tan2.x, 0.0, tan2.y) + vec3(0.0, sn.y, 0.0)); XN = normalize(nl.x * u_bx + nl.y * u_by + nl.z * u_bz); gone = 1.0 - u_drop;
+  } else {
+    // the way of its middle: u_run = steady pace, the jump out of the gutter, the acceleration towards the hole (in lengths of a page)
+    float xw = min(k / WAY, 1.0), k2 = max(k - WAY, 0.0), yy = k2 / LAST, far = ease(0.10, 0.60, xw), sl = u_run.x * k * k / (k + 0.6) + u_run.y * ease(0.0, 2.4, k) + u_run.z * xw * xw * xw; vec3 c, T;
+    if (k2 <= 0.0) { float at16 = clamp(sl / u_join.w, 0.0, 1.0) * 16.0; int i0 = int(min(floor(at16), 15.0)); float o = mix(u_arc[i0], u_arc[i0 + 1], at16 - float(i0)), r = 1.0 - o; c = r * r * r * u_p0 + 3.0 * r * r * o * u_p1 + 3.0 * r * o * o * u_p2 + o * o * o * u_p3; T = 3.0 * r * r * (u_p1 - u_p0) + 6.0 * r * o * (u_p2 - u_p1) + 3.0 * o * o * (u_p3 - u_p2); }
+    else { float w0 = (u_run.x + 3.0 * u_run.z / WAY) * S / u_join.x, f = u_join.y + w0 * k2 + max(5.4 - w0 * LAST, 0.0) * yy * yy, r = u_join.x * (1.0 - 0.42 * yy * yy); c = vec3(cos(f) * r, sin(f) * r, u_join.z * (1.0 - yy * yy) * (1.0 - yy * yy)); T = vec3(-sin(f), cos(f), -0.02); }
+    T = normalize(T); vec3 ex = u_bx / S, ey = u_by / S, ez = u_bz / S;
+    vec2 slip = root + m + sl * vec2(cos(mid), sin(mid)) - vec2(0.15 * ease(0.0, 2.2, k), 0.547 + sl); c += (slip.x * u_bx + slip.y * u_bz) * (1.0 - ease(3.0, 10.0, k));
+    c += ((h.xyz - 0.5) * vec3(1.0, 1.0, 1.3) + 0.35 * vec3(sin(u_time * 0.31 + h.x * 9.0), cos(u_time * 0.27 + h.y * 9.0), sin(u_time * 0.23 + h.z * 9.0))) * S * u_spread * mix(0.05, 0.30, far) * loose;
+    // it keeps the bearing it had in the book and leans over; far out it lies down into the plane of the disk
+    float lean = mid - 0.80 * leanTo, into = ease(0.18, 0.80, xw); vec3 U = cos(lean) * ex + sin(lean) * ez, V = ey; U = normalize(mix(U, T, into)); V = mix(V, normalize(cross(vec3(0.0, 0.0, 1.0), T)), into); V = normalize(V - U * dot(U, V));
+    float roll = loose * ((0.06 + 0.34 * far) * sin(n * 0.40 + u_time * 0.33) + (g.x - 0.5) * 1.1 * far * far), pitch = -0.42 * leanTo * (1.0 - into) + loose * ((0.05 + 0.40 * far) * sin(n * 0.31 - u_time * 0.27 + 1.0) + (g.w - 0.5) * 1.2 * far * far); U = turn(U, V, roll); V = turn(V, U, pitch); vec3 W = cross(U, V);
+    // the bent shape, turned so that its middle lies along U
+    vec2 z = b - m; float cm = cos(mid), sm = sin(mid); vec2 l = vec2(z.x * cm + z.y * sm, z.y * cm - z.x * sm), t2 = vec2(tan2.x * cm + tan2.y * sm, tan2.y * cm - tan2.x * sm); l += vec2(-t2.y, t2.x) * s.z * flap; float size = mix(1.0, 0.17, ease(0.08, 0.92, xw)) * (1.0 - 0.55 * ease(0.2, 1.0, yy)) * (1.0 - ease(0.80, 1.0, yy));
+    X = c + S * size * (U * l.x + W * l.y + V * y); vec3 nl = vec3(-t2.y, 0.0, t2.x) + min(flap, 1.0) * (sn.x * vec3(t2.x, 0.0, t2.y) + vec3(0.0, sn.y, 0.0)); XN = normalize(U * nl.x + V * nl.y + W * nl.z); float out1 = ease(0.0, 2.0, k); sideA = mix(sideA, 1.0, out1); sideB = mix(sideB, 1.0, out1); burn = ease(0.35, 0.95, yy);
+    // sheets that did not exist yet, sheets the measuring wave has reached, and sheets that would stand before everything
+    if (n < u_first) gone = 1.0; float wave = ease(u_front, u_front - 7.0, length(X)); gone = max(gone, wave); burn = max(burn, sin(3.14159 * wave)); gone = max(gone, (1.0 - u_drop) * (1.0 - ease(2.0, 9.0, k))); gone = max(gone, 1.0 - ease(3.0, 8.0, distance(X, eye())));
   }
-  // pages that did not exist yet, and pages the measuring wave has reached
-  float r = length(X), gone = 0.0; if (u_left < 0.5 && k > 0.0) { if (id > u_first) gone = 1.0; float wave = ease(u_front, u_front - 7.0, r); gone = max(gone, wave); burn = max(burn, sin(3.14159 * wave)); gone = max(gone, (1.0 - u_drop) * (1.0 - ease(2.0, 9.0, k))); gone = max(gone, 1.0 - ease(3.0, 8.0, distance(X, eye()))); /* too close to the camera it would stand before everything */ } else gone = max(gone, 1.0 - u_drop);
-  float far2, ok; vec3 dir = seen(X, far2, ok); gl_Position = gone > 0.985 ? vec4(2.0, 2.0, 2.0, 1.0) : place(dir, far2); v_p = X; v_n = XN; v_k = vec4(inside, burn, ok * (1.0 - gone) * (u_left < 0.5 && k <= 0.0 ? u_drop : 1.0), part);
+  float far2, ok; vec3 dir = seen(X, far2, ok); gl_Position = gone > 0.985 ? vec4(2.0, 2.0, 2.0, 1.0) : place(dir, far2); v_p = X; v_n = XN; v_k = vec4(sideA, burn, ok * (1.0 - gone), sideB);
 }`;
   const LEAF_F = (head, color) => head + LIT(color) + `
 in vec3 v_p, v_n; in vec2 v_uv; in vec4 v_k; flat in float v_id; uniform sampler2D u_paper; uniform vec3 u_eyeAt; uniform float u_ms; out vec4 o;
 void main(){
   float tile = gl_FrontFacing ? v_id : mod(v_id + 1.0, 4.0); vec2 uv = vec2(gl_FrontFacing ? v_uv.x : 1.0 - v_uv.x, 1.0 - v_uv.y); if (!gl_FrontFacing) uv.x = 1.0 - uv.x, uv.x = 1.0 - uv.x; uv = clamp(uv, 0.004, 0.996); vec4 t = texture(u_paper, (uv + vec2(mod(tile, 2.0), floor(tile / 2.0))) * 0.5);
   float cover = u_ms > 1.0 ? clamp((t.a - 0.5) / max(fwidth(t.a), 0.02) + 0.5, 0.0, 1.0) : step(0.5, t.a); cover *= v_k.z; if (cover < 0.02) discard;
-  vec3 a = paint(t.rgb * t.rgb), n = normalize(v_n), e = normalize(u_eyeAt - v_p); float r = length(v_p); vec3 l = -v_p / r; if (dot(n, e) < 0.0) n = -n; float nl = dot(n, l), front = max(nl, 0.0), back = max(-nl, 0.0), graze = pow(1.0 - abs(dot(n, e)), 4.0);
-  vec3 H = lamp(r), warm = mix(mix(vec3(1.0, 0.74, 0.48), vec3(1.0), u_mono), vec3(1.0, 0.86, 0.70), u_ice); float up = toward(v_p); H *= up * 1.25; float key = max(0.5 + 0.5 * dot(n, u_key), 0.0); key = key * key * key * key;
-  vec3 c = a * (H * (front + 0.12) + H * back * 0.72 * warm * mix(1.0, a.r * 1.2, 0.5) + u_lamp.z * key * up * mix(mix(vec3(1.0, 0.83, 0.62), vec3(0.97, 0.985, 1.0), u_mono), vec3(1.0, 0.90, 0.78), u_ice) + u_lamp.w * heat(0.5)) * mix(0.18, 1.0, v_k.x) * v_k.x;
+  vec3 a = paint(t.rgb * t.rgb), n = normalize(v_n), e = normalize(u_eyeAt - v_p); float r = length(v_p), open = dot(n, e) < 0.0 ? v_k.w : v_k.x; vec3 l = -v_p / r; if (dot(n, e) < 0.0) n = -n; float nl = dot(n, l), front = max(nl, 0.0), back = max(-nl, 0.0), graze = pow(1.0 - abs(dot(n, e)), 4.0);
+  vec3 H = lamp(r), warm = mix(mix(vec3(1.0, 0.74, 0.48), vec3(1.0), u_mono), vec3(1.0, 0.86, 0.70), u_ice); float up = toward(v_p); H *= up * 1.25; float key = 0.5 + 0.5 * dot(n, u_key); key = 0.13 + 1.05 * key * key * key; /* a wide soft light from the camera's side: paper is never black */
+  vec3 c = a * (H * (front + 0.12) + H * back * 0.62 * warm * mix(1.0, a.r * 1.2, 0.5) + u_lamp.z * key * up * mix(mix(vec3(1.0, 0.83, 0.62), vec3(0.97, 0.985, 1.0), u_mono), vec3(1.0, 0.90, 0.78), u_ice) + u_lamp.w * heat(0.5)) * open;
   // light creeps through the thin torn rim
-  vec2 rim = clamp(min(v_uv, 1.0 - v_uv), 0.0, 1.0); /* samples at the rim of a triangle can lie outside of it */ float thin = exp(-min(rim.x + (v_uv.x < 0.5 ? 1.0 : 0.0), rim.y) * 42.0); c += H * warm * a * thin * (0.55 + back) * 0.95 * v_k.x;
-  c += H * graze * 0.10 * (front + back) * v_k.x; c += heat(0.72 + 0.25 * v_k.y) * v_k.y * v_k.y * 1.6; c = clamp(c, 0.0, 16.0); float vis = before(v_p, sign(u_eyeAt.z)); o = vec4(c * vis * u_bright, vis) * cover;
+  vec2 rim = clamp(min(v_uv, 1.0 - v_uv), 0.0, 1.0); /* samples at the rim of a triangle can lie outside of it */ float thin = exp(-min(rim.x + (v_uv.x < 0.5 ? 1.0 : 0.0), rim.y) * 42.0); c += H * warm * a * thin * (0.55 + back) * 0.95 * open;
+  c += H * graze * 0.10 * (front + back) * open; c += heat(0.72 + 0.25 * v_k.y) * v_k.y * v_k.y * 1.6; c = clamp(c, 0.0, 16.0); float vis = before(v_p, sign(u_eyeAt.z)); o = vec4(c * vis * u_bright, vis) * cover;
 }`;
   const BOOK_V = (head) => head + SEEN + `
 in vec4 a_pos, a_shut; in vec4 a_n, a_t; in vec2 a_uv; uniform vec3 u_book, u_bx, u_by, u_bz; uniform float u_open, u_drop; out vec3 v_p, v_n, v_t, v_b; out vec2 v_uv; out vec4 v_k;
@@ -106,7 +129,7 @@ in vec3 v_p, v_n, v_t, v_b; in vec2 v_uv; in vec4 v_k; uniform sampler2D u_skin,
 float ggx(float nh, float r){ float a = r * r, d = nh * nh * (a * a - 1.0) + 1.0; return a * a / (3.14159 * d * d); }
 void main(){
   vec4 s = texture(u_skin, v_uv); vec3 q = texture(u_relief, v_uv).rgb, a = paint(s.rgb * s.rgb), nm = vec3(q.xy * 2.0 - 1.0, 0.0); nm.z = sqrt(max(1.0 - dot(nm.xy, nm.xy), 0.05)); vec3 n = normalize(nm.x * normalize(v_t) + nm.y * normalize(v_b) + nm.z * normalize(v_n)), e = normalize(u_eyeAt - v_p); float r = length(v_p), rough = clamp(q.z * 2.0, 0.16, 1.0), ao = s.a * s.a; vec3 l = -v_p / r;
-  float up = toward(v_p); vec3 H = lamp(r) * up * 1.25, K = up * u_lamp.z * mix(mix(vec3(1.0, 0.83, 0.62), vec3(0.97, 0.985, 1.0), u_mono), vec3(1.0, 0.90, 0.78), u_ice); float nl = max(dot(n, l), 0.0), nk = max(dot(n, u_key) * 0.5 + 0.5, 0.0); nk *= nk * nk;
+  float up = toward(v_p); vec3 H = lamp(r) * up * 1.25, K = up * u_lamp.z * mix(mix(vec3(1.0, 0.83, 0.62), vec3(0.97, 0.985, 1.0), u_mono), vec3(1.0, 0.90, 0.78), u_ice); float nl = max(dot(n, l), 0.0), nk = dot(n, u_key) * 0.5 + 0.5; nk = 0.11 + 0.95 * nk * nk * nk;
   // under the rising leaves it is darker
   float under = v_k.x > 0.5 ? mix(0.42, 1.0, smoothstep(0.35, 1.0, v_k.y)) : 1.0; vec3 h1 = normalize(l + e), h2 = normalize(u_key + e); float f = 0.04 + 0.96 * pow(1.0 - max(dot(n, e), 0.0), 5.0) * (1.0 - rough * 0.7);
   vec3 c = a * (H * (nl + 0.10) + K * nk + u_lamp.w * heat(0.5)) * ao * under; c += (H * nl * ggx(max(dot(n, h1), 0.0), rough) + K * max(dot(n, u_key), 0.0) * ggx(max(dot(n, h2), 0.0), rough) * 0.6) * (0.035 + f * 0.30) * ao * under; c += H * f * 0.05 * ao;
@@ -146,17 +169,17 @@ void main(){
   const add = (a, b, k) => a.map((v, i) => v + b[i] * (k === undefined ? 1 : k)), mul = (a, k) => a.map((v) => v * k), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(...a), unit = (a) => mul(a, 1 / (len(a) || 1)), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], around = (v, k, a) => { const c = Math.cos(a), s = Math.sin(a), x = cross(k, v), d = dot(k, v) * (1 - c); return v.map((q, i) => q * c + x[i] * s + k[i] * d); }, spinZ = (v, a) => { const c = Math.cos(a), s = Math.sin(a); return [c * v[0] - s * v[1], s * v[0] + c * v[1], v[2]]; };
 
   /** where the book floats: chosen once for the picture the camera opens with, afterwards it is a thing in space. wide: a wide screen */
-  const STAGE = { tall: { r: 58, incl: 13, fov: 42, cx: 0.5, cy: 0.27, at: [0.49, 0.675], far: 19, size: 3.75 }, wide: { r: 58, incl: 13, fov: 40, cx: 0.60, cy: 0.40, at: [0.23, 0.70], far: 20, size: 3.6 } };
+  const STAGE = { tall: { r: 58, incl: 13, fov: 42, cx: 0.5, cy: 0.27, at: [0.49, 0.675], far: 19, size: 3.75, rise: 1.05, yaw: -0.05, roll: 0.25 }, wide: { r: 58, incl: 13, fov: 40, cx: 0.60, cy: 0.40, at: [0.23, 0.70], far: 20, size: 3.6, rise: 1.05, yaw: -0.05, roll: 0.25 } };
   function stage(w, h, over) {
     const s = Object.assign({}, STAGE[w > h ? 'wide' : 'tall'], over), k = Math.min(w, h) / (2 * Math.tan(s.fov * RAD / 2)), x = Math.sin(s.incl * RAD), c = Math.cos(s.incl * RAD), eye = mul([c, 0, x], s.r), F = [-c, 0, -x], R = [0, 1, 0], U = [-x, 0, c], d = unit(add(add(F, R, (s.at[0] - s.cx) * w / k), U, -(s.at[1] - s.cy) * h / k)), p = add(eye, d, s.far);
-    // the book looks at the camera from below and leans a little
-    let Z = unit(add(mul(d, -0.80), U, 0.60)), Y = unit(add(U, Z, -dot(U, Z))); Y = around(Y, Z, 0.20); Z = around(Z, Y, -0.10); const X = cross(Y, Z); return { p, X, Y, Z, size: s.size, R, U, F };
+    // rise: how far it lies back (0: it looks at the camera, 1.57: one sees its edge), then turned on its back and leaned in the picture
+    let Z = unit(add(mul(d, -Math.cos(s.rise)), U, Math.sin(s.rise))), Y = unit(add(U, Z, -dot(U, Z))); Y = around(Y, Z, s.yaw); Y = around(Y, d, s.roll); Z = around(Z, d, s.roll); const X = cross(Y, Z); return { p, X, Y, Z, size: s.size, R, U, F };
   }
 
   class Pages {
     /** s: the Space it belongs to; prog: its program maker; head, color: shader text shared with it */
     constructor(s, kit) {
-      this.s = s; this.kit = kit; this.gl = s.gl; this.ok = false; this.set = { book: 1, stream: 1, orbit: 1, pace: 1, orbitPace: 1, spread: 1, lamp: 1 }; this.now = { book: 0, stream: 0, orbit: 0 }; this.open = 1; this.front = -20; this.fill = 1; this.first = 1e6; this.head = 40; this.clock = 0; this.orbitT = 300; this.extra = false; /* the lines of the simulation are drawn into this layer too */ this.lag = null; this.sink = true; this.tall = null; this.level = s.level;
+      this.s = s; this.kit = kit; this.gl = s.gl; this.ok = false; this.set = { book: 1, stream: 1, orbit: 1, pace: 1, orbitPace: 1, spread: 1, lamp: 1 }; this.now = { book: 0, stream: 0, orbit: 0 }; this.open = 1; this.front = -20; this.fill = 1; this.first = -1e6; this.head = 40; this.clock = 0; this.orbitT = 300; this.extra = false; /* the lines of the simulation are drawn into this layer too */ this.lag = null; this.sink = true; this.tall = null; this.level = s.level;
       this.ready = load().then((f) => { if (s.gone) return false; this.data = f; this.build(); return this.ok; });
     }
     get q() { return LEVEL[this.level]; }
@@ -184,27 +207,33 @@ void main(){
     }
     /** time goes on. dt in seconds; act: how lively it is (0 .. 1) */
     step(dt, act) {
-      const S = this.set, N = this.now, k = 1 - Math.exp(-dt * 1.6); for (const n of ['book', 'stream', 'orbit']) { N[n] += (S[n] - N[n]) * k; if (Math.abs(N[n] - S[n]) < 0.004) N[n] = S[n]; } const p = S.pace * (1 + 1.2 * act), most = this.most; this.many = this.many ? this.many + (most - this.many) * (1 - Math.exp(-dt * 1.8)) : most; this.clock += dt * (0.4 + 0.6 * Math.min(p, 2.5)); this.head += dt * 0.92 * p * (this.open > 0.6 ? 1 : 0); this.orbitT += dt * S.orbitPace * (1 + 1.5 * act);
+      const S = this.set, N = this.now, k = 1 - Math.exp(-dt * 1.6); for (const n of ['book', 'stream', 'orbit']) { N[n] += (S[n] - N[n]) * k; if (Math.abs(N[n] - S[n]) < 0.004) N[n] = S[n]; } const p = S.pace * (1 + 1.2 * act), most = this.most; this.many = this.many ? this.many + (most - this.many) * (1 - Math.exp(-dt * 1.8)) : most; this.clock += dt * (0.4 + 0.6 * Math.min(p, 2.5)); this.head += dt * 0.72 * p * (this.open > 0.6 ? 1 : 0); this.orbitT += dt * S.orbitPace * (1 + 1.5 * act);
       const az = this.s.pose.az; if (this.lag === null) this.lag = az; else if (this.hold) this.lag = this.hold === 'free' ? this.lag : az; else { const d = az - this.lag, lim = 0.16; this.lag += d * (1 - Math.exp(-dt * 0.55)); if (az - this.lag > lim) this.lag = az - lim; if (az - this.lag < -lim) this.lag = az + lim; }
     }
     /** any of it to be seen? */
     get on() { return this.ok && (this.extra || this.now.book > 0.004 || this.now.stream > 0.004 || this.now.orbit > 0.004); }
     /** everything is at its goal at once (for a still picture) */
     settle() { this.many = this.most; Object.assign(this.now, { book: this.set.book, stream: this.set.stream, orbit: this.set.orbit }); if (!this.hold) this.lag = this.s.pose.az; }
+    /** the length of the curve p0 .. p3, and in arc[] which of its numbers belongs to each sixteenth of the length: so sheets move at an even pace */
+    way(p0, p1, p2, p3) {
+      const N = 64, d = this.arcs || (this.arcs = new Float32Array(N + 1)), arc = this.arc || (this.arc = new Float32Array(17)); let a = p0[0], b = p0[1], c = p0[2]; for (let i = 1; i <= N; i++) { const t = i / N, r = 1 - t, A = r * r * r, B = 3 * r * r * t, C = 3 * r * t * t, D = t * t * t, x = A * p0[0] + B * p1[0] + C * p2[0] + D * p3[0], y = A * p0[1] + B * p1[1] + C * p2[1] + D * p3[1], z = A * p0[2] + B * p1[2] + C * p2[2] + D * p3[2]; d[i] = d[i - 1] + Math.hypot(x - a, y - b, z - c); a = x; b = y; c = z; }
+      for (let i = 1, j = 0; i <= 16; i++) { const g = d[N] * i / 16; while (j < N - 1 && d[j + 1] < g) j++; arc[i] = (j + clamp((g - d[j]) / (d[j + 1] - d[j] || 1), 0, 1)) / N; } return d[N];
+    }
     draw(c, matter) {
       const gl = this.gl, s = this.s, w = s.w, h = s.h, q = this.q, P = c.P, N = this.now; if (s.lost || !this.ok) return null; this.size(w, h); const key = w + 'x' + h; if (this.tall !== key) { this.tall = key; this.st = stage(w, h, this.over); }
       // the book in the frame of the camera: it stays behind a little when the camera turns, and floats
       const T = this.clock, st = this.st, da = (this.lag === null ? P.az : this.lag) - P.az, bob = 0.10 * st.size * Math.sin(T * 0.42), lean = 0.045 * Math.sin(T * 0.31 + 1), nod = 0.035 * Math.sin(T * 0.37), shut = 1 - this.open; let X = st.X, Y = st.Y, Z = st.Z; const tw = (v) => around(around(v, st.Y, lean - shut * 1.15), st.X, nod + shut * 0.30); X = spinZ(tw(X), da); Y = spinZ(tw(Y), da); Z = spinZ(tw(Z), da); const at = spinZ(add(add(st.p, st.U, bob - (1 - N.book) * st.size * 0.8 * (this.sink ? 1 : 0)), st.F, shut * 1.5), da), sz = st.size;
       // the way of the pages: out of the book, once around the edge, into the orbit on the side that comes towards the camera
-      const rj = 14.5, fj = -0.62 + da * 0.6, J = [rj * Math.cos(fj), rj * Math.sin(fj), 1.1 * (P.incl < 0 ? -1 : 1)], tj = [-Math.sin(fj), Math.cos(fj), 0], p0 = add(at, Z, 0.54 * sz), up = spinZ(st.U, da), rt = spinZ(st.R, da), p1 = add(add(p0, Z, 1.1 * sz), add(up, rt, 1.25), 1.15 * sz), p2 = add(add(J, tj, -17), [0, 0, 1], -1.5);
+      const rj = 14.5, fj = -0.62 + da * 0.6, J = [rj * Math.cos(fj), rj * Math.sin(fj), 1.1 * (P.incl < 0 ? -1 : 1)], tj = [-Math.sin(fj), Math.cos(fj), 0], p0 = add(at, Z, 0.547 * sz), rt = spinZ(st.R, da), p1 = add(add(p0, Z, 4.2 * sz), rt, 1.2 * sz), p2 = add(add(J, tj, -17), [0, 0, 1], -1.5), len1 = this.way(p0, p1, p2, J) / sz, run = 0.25, pop = 0.60, rush = Math.max(0, len1 - pop - run * q.way * q.way / (q.way + 0.6)), whole = pop + rush + run * q.way * q.way / (q.way + 0.6);
       const eye = [P.r * c.s, 0, P.r * c.x], cam = c.m, kd = unit([-0.62, -0.62, 0.48]), kl = [cam[0] * kd[0] + cam[3] * kd[1] * -1 - cam[6] * kd[2], cam[1] * kd[0] + cam[4] * kd[1] * -1 - cam[7] * kd[2], cam[2] * kd[0] + cam[5] * kd[1] * -1 - cam[8] * kd[2]], keyL = unit([kl[0] * c.s + kl[1] * c.x, kl[2], kl[0] * c.x - kl[1] * c.s]); const dpr = Math.max(1, Math.min(w, h) / 400);
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND);
       const common = (p) => { gl.useProgram(p.p); const U = p.u; s._cam(U, c, w, h); gl.uniform2f(U('u_size'), w, h); gl.uniform1f(U('u_lens'), s.lens); gl.uniform1f(U('u_mono'), s.mono); gl.uniform1f(U('u_ice'), s.ice); gl.uniform3f(U('u_eyeAt'), ...eye); s._bind(U, 'u_matter', 0, matter); gl.uniform4f(U('u_lamp'), 3.1 * this.set.lamp * (1 + 0.8 * s.pulse), 0.75, 0.92, 0.02); gl.uniform3f(U('u_key'), ...keyL); gl.uniform1f(U('u_bright'), 1); gl.uniform4f(U('u_from'), ...at, sz); gl.uniform1f(U('u_time'), T); gl.uniform1f(U('u_open'), this.open); gl.uniform1f(U('u_front'), this.front); return U; };
       const book = (U) => { gl.uniform3f(U('u_book'), ...at); gl.uniform3f(U('u_bx'), ...mul(X, sz)); gl.uniform3f(U('u_by'), ...mul(Y, sz)); gl.uniform3f(U('u_bz'), ...mul(Z, sz)); };
+      const sheets = this.sheets = (U) => { gl.uniform3f(U('u_p0'), ...p0); gl.uniform3f(U('u_p1'), ...p1); gl.uniform3f(U('u_p2'), ...p2); gl.uniform3f(U('u_p3'), ...J); gl.uniform4f(U('u_join'), rj, fj, J[2], whole); gl.uniform3f(U('u_run'), run, pop, rush); gl.uniform1fv(U('u_arc[0]'), this.arc); gl.uniform1f(U('u_pull'), this.set.pull || 0); gl.uniform1f(U('u_head'), this.head); gl.uniform1f(U('u_first'), this.first); gl.uniform1f(U('u_drop'), N.book); gl.uniform1f(U('u_spread'), this.set.spread); };
       if (N.book > 0.004) { const U = common(this.pBook); book(U); gl.uniform1f(U('u_drop'), N.book); s._bind(U, 'u_skin', 1, this.tex[1]); s._bind(U, 'u_relief', 2, this.tex[2]); gl.bindVertexArray(this.gBook.v); gl.drawElements(gl.TRIANGLES, this.gBook.n, gl.UNSIGNED_SHORT, 0); }
       if (N.book > 0.004 || (N.stream > 0.004 && this.front < 60)) {
-        const U = common(this.pLeaf); book(U); const arr = (n, i, t) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.uniform1i(U(n), i); }; s._bind(U, 'u_paper', 1, this.tex[0]); arr('u_flap', 3, this.tex[3]); arr('u_flapN', 4, this.tex[4]); gl.uniform3f(U('u_p1'), ...p1); gl.uniform3f(U('u_p2'), ...p2); gl.uniform3f(U('u_p3'), ...J); gl.uniform4f(U('u_join'), rj, fj, J[2], 0.17); gl.uniform1f(U('u_head'), this.head); gl.uniform1f(U('u_first'), this.first); gl.uniform1f(U('u_drop'), N.book); gl.uniform1f(U('u_spread'), this.set.spread); gl.uniform1f(U('u_ms'), this.ms);
-        if (this.ms) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.bindVertexArray(this.gLeaf.v); gl.uniform1f(U('u_left'), 0); gl.drawElementsInstanced(gl.TRIANGLES, this.gLeaf.n, gl.UNSIGNED_SHORT, 0, N.stream > 0.004 ? Math.round(q.fan + (q.way + q.last) * N.stream) : q.fan); if (N.book > 0.004) { gl.uniform1f(U('u_left'), q.left); gl.drawElementsInstanced(gl.TRIANGLES, this.gLeaf.n, gl.UNSIGNED_SHORT, 0, q.left); } gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
+        const U = common(this.pLeaf); book(U); const arr = (n, i, t) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.uniform1i(U(n), i); }; s._bind(U, 'u_paper', 1, this.tex[0]); arr('u_flap', 3, this.tex[3]); arr('u_flapN', 4, this.tex[4]); sheets(U); gl.uniform1f(U('u_ms'), this.ms);
+        if (this.ms) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.bindVertexArray(this.gLeaf.v); gl.drawElementsInstanced(gl.TRIANGLES, this.gLeaf.n, gl.UNSIGNED_SHORT, 0, N.stream > 0.004 ? Math.round(q.fan + q.loose * N.stream) : q.fan); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
       }
       if (N.orbit > 0.004 && this.front < 45) { const U = common(this.pSwarm); gl.uniform1f(U('u_time'), this.orbitT); gl.uniform1f(U('u_az'), P.az % TAU); gl.uniform1f(U('u_fill'), this.fill * N.orbit); gl.uniform1f(U('u_spin'), s.spin); gl.uniform1f(U('u_act'), s.act); gl.uniform1f(U('u_big'), 1.0 + 0.35 * sm(40, 90, P.r)); gl.uniform1f(U('u_speed'), 1); s._bind(U, 'u_paper', 1, this.tex[0]); gl.bindVertexArray(this.gSmall.v); gl.drawElementsInstanced(gl.TRIANGLES, this.gSmall.n, gl.UNSIGNED_SHORT, 0, Math.round(this.many)); }
       if (this.more) this.more(c, common);
@@ -212,5 +241,5 @@ void main(){
       gl.bindVertexArray(s.tri); return this.out;
     }
   }
-  Pages.LEVEL = LEVEL; Pages.stage = stage; Pages.STAGE = STAGE; Pages.GLSL = { SEEN, RND }; Pages.read = read; L.EfaiPages = Pages; void mix;
+  Pages.LEVEL = LEVEL; Pages.stage = stage; Pages.STAGE = STAGE; Pages.GLSL = { SEEN, RND, LEAF_V }; Pages.read = read; L.EfaiPages = Pages; void mix;
 })();
