@@ -136,6 +136,15 @@ body.ef-kb .ef:not(.talk) .ef-hello :is(ul,p,.ef-doors){display:none}body.ef-kb 
 .efp-g summary svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}[dir=rtl] .efp-g summary svg{transform:scaleX(-1)}.efp-g[open] summary svg,[dir=rtl] .efp-g[open] summary svg{transform:rotate(90deg)}.efp-g>div{padding:0 14px 14px}
 .efp .efp-back{display:block;width:100%;min-height:48px;margin-top:14px;padding:6px 14px;border:1px solid var(--line);border-radius:14px;background:none;color:inherit;font:600 14.5px system-ui;text-align:center;cursor:pointer}.ef-menu .efp :is(.efp-q,.efp-themes) button{width:auto}html.rm :is(.efp-f input,.efp-f input::after,.efp-g summary svg){transition:none}
 .ef-snd{top:calc(122px + var(--sat,0px))}
+.ef-pg{top:calc(178px + var(--sat,0px))}.ef-look[aria-pressed=false]{color:var(--e-dim,var(--e-soft));opacity:.72}
+.ef-hint{position:absolute;z-index:1;inset-inline-end:66px;top:calc(182px + var(--sat,0px));margin:0;max-width:56vw;padding:9px 14px;border-radius:14px;border:1px solid var(--line2);background:rgb(var(--e-surf)/.88);font:600 13.5px/1.35 system-ui;pointer-events:none;animation:ef-hint 6.5s ease both}@keyframes ef-hint{0%{opacity:0;transform:translateX(8px)}5%,92%{opacity:1;transform:none}100%{opacity:0}}
+.ef.talk .ef-hint,body.ef-kb .ef-hint,.ef.space .ef-hint{display:none}
+/* 4.8: the first opening. The words, the buttons and the shade under them step back; the text box stays, so nobody has to wait for the story */
+.ef>:is(.ef-bar,.ef-look,.ef-door-sp,.ef-log){transition:opacity .9s ease}.ef.ef-tale>:is(.ef-bar,.ef-look,.ef-door-sp,.ef-log){opacity:0;pointer-events:none;transition:opacity .25s}.ef-sky::after{transition:opacity 1.2s ease}.ef.ef-tale .ef-sky::after{opacity:0}
+.ef:is(.ef-dark,.ef-tale) .ef-sky{background:#000}.ef.ef-dark.has-bh .ef-sky canvas{opacity:0}.ef.ef-tale .ef-sky canvas{transition:opacity 1.1s ease}
+.ef-skip{display:none;position:absolute;z-index:2;inset-inline-end:12px;top:calc(12px + var(--sat,0px));align-items:center;gap:7px;min-height:44px;padding:0 17px;border-radius:999px;border:1px solid var(--line2);background:rgb(var(--e-surf)/.55);font:600 14px system-ui!important}.ef.ef-tale .ef-skip{display:flex}.ef-skip svg{width:16px;height:16px}[dir=rtl] .ef-skip svg{transform:scaleX(-1)}
+.sp-pg{position:absolute!important;inset-inline-end:8px;top:calc(64px + var(--sat,0px));background:rgb(var(--e-surf)/.55);border:1px solid var(--line);transition:opacity .5s}.sp-pg[aria-pressed=false]{opacity:.72}.sp.rest:not(.open) .sp-pg{opacity:.28}.sp.bare .sp-pg{opacity:0;pointer-events:none}
+html.rm :is(.ef-hint,.ef>*,.ef-sky::after){animation:none;transition:none}
 .ef-mic{position:relative}.ef-mic.on{color:var(--e-on);background:var(--e-send)}.ef-mic.on::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid var(--e-send);transform:scale(calc(1 + .55*var(--lv,0)));opacity:.55;transition:transform .09s linear;pointer-events:none}.ef-mic[data-s=ask],.ef-mic[data-s=work]{opacity:.7}html.rm .ef-mic.on::after{transform:none}
 /* a low, wide screen: the words stand on the disk, so the disk steps back under them */
 @media (max-height:520px) and (orientation:landscape){.ef:not(.talk) .ef-sky::after{background:linear-gradient(rgb(var(--e-deep)/.1) 8%,rgb(var(--e-deep)/.72) 38%,rgb(var(--e-deep)/.88))}}
@@ -189,3 +198,7 @@ body.ef-kb.ef-space .sp-tools{display:none}body.ef-kb .ef.sp-chat>.ef-form{paddi
 .er-cards article{flex:0 0 min(82%,340px);scroll-snap-align:center;display:flex;flex-direction:column;gap:7px;padding:16px;border:1px solid var(--line2);border-radius:20px;background:rgb(var(--e-surf)/.84)}
 .er-cards h3{margin:0;font:650 17px var(--efd)}.er-cards p{margin:0;font-size:14px;line-height:1.5}.er-cards small{color:var(--dim);font-size:12px}
 .er-cards button{align-self:flex-start;margin-top:auto;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--line2);border-radius:999px;background:rgb(var(--e-hue)/.12);font-weight:600}.er-cards button svg{width:18px;height:18px}
+/* 4.8: without pages also the still pictures for phones that cannot draw the scene */
+[data-efp=off][data-ef=mono] .ef.no-bh .ef-sky::before,[data-efp=off][data-ef=mono] .no-bh .ch-sky::before{background-image:url(../assets/efai/still-mono-bare.webp)}
+[data-efp=off][data-ef=cinema] .ef.no-bh .ef-sky::before,[data-efp=off][data-ef=cinema] .no-bh .ch-sky::before{background-image:url(../assets/efai/still-cinema-bare.webp)}
+[data-efp=off][data-ef=blue] .ef.no-bh .ef-sky::before,[data-efp=off][data-ef=blue] .no-bh .ch-sky::before{background-image:url(../assets/efai/still-blue-bare.webp)}

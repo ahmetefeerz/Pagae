@@ -9,12 +9,12 @@
   const X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>', SEND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>';
 
   class Film {
-    /** box: the element of the canvas; o.theme(), o.visible(), o.calm() */
+    /** box: the element of the canvas; o.theme(), o.bare() (without pages), o.visible(), o.calm() */
     constructor(box, o) { this.box = box; this.o = o; this.v = null; this.src = ''; this.bad = false; this.turn = () => this.run(); document.addEventListener('visibilitychange', this.turn); }
     run() {
       const go = this.o.visible() && !document.hidden && !this.o.calm() && !this.bad; if (!go) { if (this.v) this.v.pause(); return; }
       if (!this.v) { const v = this.v = document.createElement('video'); v.className = 'ef-film'; v.muted = v.loop = v.playsInline = true; v.preload = 'auto'; v.setAttribute('aria-hidden', 'true'); v.disablePictureInPicture = true; v.onplaying = () => v.classList.add('on'); v.onerror = () => { this.bad = true; v.remove(); this.v = null; }; this.box.append(v); }
-      const src = 'assets/efai/film-' + this.o.theme() + '.webm'; if (src !== this.src) { this.src = src; this.v.classList.remove('on'); this.v.src = src; }
+      const src = 'assets/efai/film-' + this.o.theme() + (this.o.bare && this.o.bare() ? '-bare' : '') + '.webm'; if (src !== this.src) { this.src = src; this.v.classList.remove('on'); this.v.src = src; }
       const p = this.v.play(); if (p) p.catch(() => { /* the still picture stays */ });
     }
     destroy() { document.removeEventListener('visibilitychange', this.turn); if (this.v) { this.v.pause(); this.v.removeAttribute('src'); this.v.load(); this.v.remove(); this.v = null; } }

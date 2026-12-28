@@ -91,7 +91,7 @@
     close() { this.gone = true; for (const x of this.live) { try { x.stop(); } catch (e) { /* stopped */ } } }
   }
 
-  const EVENT = { USER_MESSAGE_SUBMITTED: 'ask', AI_FIRST_TOKEN_RECEIVED: 'first', AI_RESPONSE_COMPLETED: 'done', AI_ERROR: 'error', AI_RESPONSE_INTERRUPTED: 'stop', AI_TOOL_ACTIVITY: 'tool' };
+  const EVENT = { USER_MESSAGE_SUBMITTED: 'ask', AI_FIRST_TOKEN_RECEIVED: 'first', AI_RESPONSE_COMPLETED: 'done', AI_ERROR: 'error', AI_RESPONSE_INTERRUPTED: 'stop', AI_TOOL_ACTIVITY: 'tool' }, PART = { fall: 'ask', gone: 'first' };
   /** the player: one audio context for the whole app, asleep whenever nothing is to be heard */
   class Sound {
     /** o: { set, store(), world, seen(): is Efai on the screen and moving?, make(): a context } */
@@ -123,7 +123,7 @@
     }
     hear(e, s, d) {
       if (e === 'VOICE_INPUT_STARTED' && this.v && this.on) { this.duck = 0; this.v.level(0, 0.02); } this.check(); if (!this.on || !this.v || this.world.mic) return; const v = this.v; if (e === 'USER_MESSAGE_SUBMITTED' || s === 'idle') v.tune(this.profile());
-      if (EVENT[e]) v.say(EVENT[e], d); else if (e === 'STIR') v.say(d.name, d); else if (e === 'USER_TOUCH' && d.tap) v.say('tap', d); else if (e === 'VISUAL_MODE_CHANGED' && d.mode) v.say('mode');
+      if (EVENT[e]) v.say(EVENT[e], d); else if (e === 'TALE_PART' && PART[d.part]) v.say(PART[d.part], d); else if (e === 'PAGES_CHANGED') v.say(d.on ? 'tap' : 'tool', d); else if (e === 'STIR') v.say(d.name, d); else if (e === 'USER_TOUCH' && d.tap) v.say('tap', d); else if (e === 'VISUAL_MODE_CHANGED' && d.mode) v.say('mode');
     }
   }
   Sound.DEFAULTS = DEFAULTS; Sound.PROFILES = PROFILES; Sound.Voice = Voice; Sound.KEY = KEY; L.EfaiSound = Sound;

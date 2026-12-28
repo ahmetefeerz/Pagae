@@ -12,7 +12,7 @@
   const GROUPS = () => [
     ['pic', T('Picture', 'Görüntü'), T('Sharpness, light and detail', 'Netlik, ışık ve ayrıntı'), [
       ['f', 'dyn', T('Adjust while it runs', 'Çalışırken kendini ayarla'), T('When the phone falls behind, first the finest dust goes, then a part of the rays. The sharpness stays.', 'Telefon yetişemezse önce en ince tozlar, sonra ışınların bir kısmı azalır. Netlik korunur.')],
-      ['r', 'scale', T('Resolution', 'Çözünürlük'), 0.6, 1.25], ['r', 'visual', T('Strength of the light', 'Işığın gücü'), 0, 1.5], ['r', 'bloom', T('Glow', 'Parıltı'), 0, 1.5], ['r', 'motes', T('Dust and sparks', 'Toz ve kıvılcımlar'), 0, 1.5], ['r', 'pages', T('Pages in orbit', 'Yörüngedeki sayfalar'), 0.2, 1.5],
+      ['r', 'scale', T('Resolution', 'Çözünürlük'), 0.6, 1.25], ['r', 'visual', T('Strength of the light', 'Işığın gücü'), 0, 1.5], ['r', 'bloom', T('Glow', 'Parıltı'), 0, 1.5], ['r', 'motes', T('Dust and sparks', 'Toz ve kıvılcımlar'), 0, 1.5], ['r', 'pages', T('Number of pages in orbit', 'Yörüngedeki sayfa sayısı'), 0.2, 1.5],
       ['c', 'film', T('Film instead of the live scene', 'Canlı sahne yerine film'), FILM(), T('Automatic shows the film only on phones that cannot draw the scene.', 'Otomatik seçeneği filmi yalnızca sahneyi çizemeyen telefonlarda gösterir.')],
       ['f', 'still', T('Still picture', 'Durağan görüntü'), T('Nothing moves by itself. It saves the most battery.', 'Hiçbir şey kendiliğinden hareket etmez. En çok pili bu korur.')]]],
     ['env', T('Surroundings', 'Ortam'), T('Speed, camera and small events', 'Hız, kamera ve küçük olaylar'), [
@@ -41,22 +41,25 @@
     const draw = () => {
       const N = K.NAMES(), q = K.quality, m = MOTION(), mo = m.find((x) => x[0] === W.motion) || m[1];
       box.innerHTML = `<div class="efp-themes" role="radiogroup" aria-label="${e(T('Theme of the black hole', 'Kara deliğin teması'))}">${THEMES().map(([id, n, d]) => `<button type="button" role="radio" aria-checked="${id === K.theme}" data-th="${id}" class="${id === K.theme ? 'on' : ''}"><i style="background-image:url(${DIR}still-${id}.webp)"></i><b>${e(n)}</b><em>${e(d)}</em></button>`).join('')}</div>
+${flag('paper', T('Book pages', 'Kitap sayfaları'), T('Off: only the black hole, without the book and its pages. It also saves battery.', 'Kapalıyken yalnızca kara delik kalır, kitap ve sayfalar görünmez. Pili de korur.'))}
 <p class="efp-h">${e(T('Quality of the black hole', 'Kara deliğin kalitesi'))}</p><div class="efp-q" role="radiogroup" aria-label="${e(T('Quality of the black hole', 'Kara deliğin kalitesi'))}">${['auto', ...K.ORDER].map((x) => `<button type="button" role="radio" aria-checked="${x === q}" data-ql="${x}" class="${x === q ? 'on' : ''}">${e(N[x])}</button>`).join('')}</div>
 <p class="efp-n">${e(q === 'auto' ? T('Chosen for this phone: {0}. It steps down when the picture slows.', 'Bu telefon için seçilen: {0}. Görüntü yavaşlarsa bir basamak iner.').replace('{0}', N[K.level()]) : T('Higher levels look finer and use more battery.', 'Yüksek düzeyler daha ince görünür, daha çok pil kullanır.'))}</p>
 ${chips('motion', T('Motion', 'Hareket'), m, mo[2])}
 ${flag('s:on', T('Sound of the surroundings', 'Ortam sesi'), T('Quiet, and silent when your phone is or when something else plays.', 'Kısıktır; telefonun sessizdeyken ya da başka bir şey çalarken susar.'))}<div class="efp-vol${S.on ? '' : ' hidden'}">${slider('s:master', T('Volume', 'Ses düzeyi'), 0, 1)}</div>
+${flag('tale', T('Opening story each time', 'Açılış hikâyesi her seferinde'), T('A book is read, and the black hole draws its pages in. Otherwise it plays only the first time.', 'Bir kitap okunur, kara delik sayfalarını içine çeker. Kapalıyken yalnızca ilk açılışta oynar.'))}<button type="button" class="efp-back efp-tale"${K.calm() ? ' disabled' : ''}>${e(T('Play the opening story now', 'Açılış hikâyesini şimdi oynat'))}</button>
 ${GROUPS().map(([id, n, d, list]) => `<details class="efp-g" data-g="${id}"${open === id ? ' open' : ''}><summary><span><b>${e(n)}</b><em>${e(d)}</em></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div>${list.map(row).join('')}</div></details>`).join('')}
 <button type="button" class="efp-back">${e(T('Back to the start values', 'Başlangıç değerlerine dön'))}</button>`;
     };
     draw(); const again = (sel) => { const y = box.closest('.ef-menu,.sp-sheet,.sheet-card,.sheet'), top = y ? y.scrollTop : 0; draw(); if (y) y.scrollTop = top; const f = box.querySelector(sel); if (f) f.focus({ preventScroll: true }); };
     box.onclick = (ev) => {
       const b = ev.target.closest('button'); if (!b) return; const { th, ql, k, v } = b.dataset; if (th) { K.setTheme(th); again(`[data-th="${th}"]`); } else if (ql) { K.setQuality(ql); again(`[data-ql="${ql}"]`); } else if (k) { put(k, v); again(`[data-k="${k}"][data-v="${v}"]`); if (k === 's:profile' && S.on) K.sound.taste(); }
-      else if (b.classList.contains('efp-back')) { K.resetWorld(); again('.efp-back'); A.toast(T('The surroundings are as they were at the start.', 'Ortam başlangıçtaki hâline döndü.'), 1800); }
+      else if (b.classList.contains('efp-tale')) { if (L.efaiTale) L.efaiTale(); } else if (b.classList.contains('efp-back')) { K.resetWorld(); again('.efp-back'); A.toast(T('The surroundings are as they were at the start.', 'Ortam başlangıçtaki hâline döndü.'), 1800); }
     };
     box.oninput = (ev) => { const i = ev.target, k = i.dataset.k; if (!k || i.type !== 'range') return; ev.stopPropagation(); const v = +i.value; i.closest('.efp-r').querySelector('output').textContent = pct(v); put(k, v); };
     box.onchange = (ev) => { const i = ev.target, k = i.dataset.k; if (!k) return; ev.stopPropagation(); if (i.type === 'range') { if (/^s:(master|ambient|interact|reply)$/.test(k)) K.sound.taste(k); return; } put(k, i.checked); if (k === 's:on') { box.querySelector('.efp-vol').classList.toggle('hidden', !i.checked); if (i.checked) K.sound.taste(); } };
     box.addEventListener('toggle', (ev) => { const d = ev.target; if (!d.classList || !d.classList.contains('efp-g')) return; ev.stopPropagation(); if (d.open) { open = d.dataset.g; for (const x of box.querySelectorAll('.efp-g[open]')) if (x !== d) x.open = false; } else if (open === d.dataset.g) open = ''; }, true);
   }
   K.picker = picker; const st = document.getElementById('e-sky'); if (st) { const later = window.requestIdleCallback || ((fn) => setTimeout(fn, 900)); setTimeout(() => later(() => { if (!st.firstChild) picker(st); }), 1200); const s = st.closest('details'); if (s) s.addEventListener('toggle', (ev) => { if (ev.target === s && s.open) picker(st); }); }
+  document.addEventListener('efai-pages', (ev) => { for (const i of document.querySelectorAll('input[data-k="paper"]')) i.checked = ev.detail; });
   document.addEventListener('lumen-lang', () => { if (st && st.firstChild) picker(st); });
 })();

@@ -14,7 +14,7 @@
   const L = (window.Lumen = window.Lumen || {}), clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, t) => a + (b - a) * t;
   const EVENTS = ['USER_TYPING', 'USER_MESSAGE_SUBMITTED', 'AI_PROCESSING_STARTED', 'AI_TOOL_ACTIVITY', 'AI_FIRST_TOKEN_RECEIVED', 'AI_RESPONSE_STREAMING', 'AI_RESPONSE_COMPLETED', 'AI_RESPONSE_INTERRUPTED', 'AI_ERROR',
     'VOICE_INPUT_STARTED', 'VOICE_INPUT_LEVEL_CHANGED', 'VOICE_INPUT_STOPPED', 'VOICE_OUTPUT_STARTED', 'VOICE_OUTPUT_PROGRESS', 'VOICE_OUTPUT_COMPLETED',
-    'USER_TOUCH', 'READING_STARTED', 'READING_STOPPED', 'CONVERSATION_CHANGED', 'PLACE_CHANGED', 'VISUAL_MODE_CHANGED', 'PERFORMANCE_PROFILE_CHANGED', 'APPLICATION_PAUSED', 'APPLICATION_RESUMED', 'RESET'];
+    'USER_TOUCH', 'READING_STARTED', 'READING_STOPPED', 'CONVERSATION_CHANGED', 'PLACE_CHANGED', 'VISUAL_MODE_CHANGED', 'PERFORMANCE_PROFILE_CHANGED', 'APPLICATION_PAUSED', 'APPLICATION_RESUMED', 'PAGES_CHANGED', 'TALE_PART', 'RESET'];
 
   /** what the reader can set; the names are the ones that are kept on the phone */
   const DEFAULTS = {
@@ -148,6 +148,8 @@
         case 'PLACE_CHANGED': this.quiet = 0; if (!this.busy && d.place === 'efai') this.near = 1; break;   // who comes in is met by the camera
         case 'APPLICATION_PAUSED': if (this.paused) return false; this.paused = true; this._mute(); break;
         case 'APPLICATION_RESUMED': if (!this.paused) return false; this.paused = false; this.quiet = 0; if (!this.busy) this.near = 1; break;
+        case 'PAGES_CHANGED': this.quiet = 0; this.wave(d.on ? 1 : -1, 0.8); break;   // the reader sends the pages into the hole, or calls them back
+        case 'TALE_PART': this.quiet = 0; if (d.part === 'fall') this.wave(-1, 1); else if (d.part === 'gone') { this.flash(1.1); this.wave(1, 1); } break;   // the first opening (eftale.js)
         case 'RESET': this.reset(); break;
       }
       this._say(e, d); return true;
