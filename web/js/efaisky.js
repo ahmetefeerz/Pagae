@@ -13,7 +13,7 @@
   const calm = () => !!(L.a11y && L.a11y.reduceMotion) || root.classList.contains('rm') || matchMedia('(prefers-reduced-motion:reduce)').matches;
   /** automatic: a first guess from the memory of the phone; what the phone could not keep up with is remembered */
   const guess = () => { const m = navigator.deviceMemory || 4, g = m >= 6 ? 'high' : m >= 3 ? 'balanced' : 'performance'; return ORDER.includes(S.found) && ORDER.indexOf(S.found) > ORDER.indexOf(g) ? S.found : g; };
-  const level = () => (S.quality === 'auto' ? guess() : S.quality), DPR = { ultra: 2, high: 1.75, balanced: 1.35, performance: 1 };
+  const level = () => (S.quality === 'auto' ? guess() : S.quality);
   const paint = () => { root.dataset.ef = S.theme; if (L.efaiTab) L.efaiTab.bars(); }; paint();
 
   function setTheme(id) { S.theme = IDS.includes(id) ? id : 'mono'; A.store.set('efaiTheme', S.theme); paint(); all.forEach((s) => s.retheme()); }
@@ -49,7 +49,7 @@
       } catch (e) { this.fail(e); }
     }
     refit() {
-      const b = this.bh, box = this.c.parentElement, w = box.clientWidth, h = box.clientHeight; if (!b || b.lost || !w || !h) return; const d = Math.min(devicePixelRatio || 1, DPR[this.level]), W = Math.round(w * d), H = Math.round(h * d), c = b.canvas; c.style.height = h + 'px'; this.wide = w > h;
+      const b = this.bh, box = this.c.parentElement, w = box.clientWidth, h = box.clientHeight; if (!b || b.lost || !w || !h) return; const q = L.EfaiSpace.LEVEL[this.level], d = Math.min(devicePixelRatio || 1, q.dpr, Math.sqrt(q.max * 1e6 / (w * h))), W = Math.round(w * d), H = Math.round(h * d), c = b.canvas; c.style.height = h + 'px'; this.wide = w > h;
       if (Math.abs(c.width - W) > 2 || Math.abs(c.height - H) > 2) { c.width = W; c.height = H; b.resize(); this.place(true); if (calm()) this.still(); else { b.pose = this.cam.pose(); b.draw(); } }
     }
     /** which parts of the scene are there: pages in orbit everywhere, the book and what leaves it only in SPACE */
