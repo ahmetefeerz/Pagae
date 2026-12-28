@@ -1123,3 +1123,11 @@ Boyut: APK 50,884 → 51,093 MB (+209 KB), AAB 41,327 → 41,532 MB (+205 KB). N
 - Emülatörde elle sınandı (adb ile sürükleme): orta nokta tek başına hareket ediyor, köşeler yerinde kalıyor; çizgiyi sürüklemek bütün kenarı taşıyor; önizleme eğriye göre düzleştiriyor.
 
 **Sınır.** Web tarayıcısında (`web/js/scan.js`, yalnız tarayıcıda kullanılıyor) bu değişiklik yok; telefondaki tarayıcı yerel.
+
+## 4.5.0: açılış filmi kendi yüzeyinde
+
+- `OpeningFilm.kt` eski `TextureView` oynatıcının yerini aldı. Film bir `SurfaceView` üzerinde ve kendi iş parçacığında oynuyor; ana iş parçacığı web görünümünü kurarken film etkilenmiyor.
+- `intro.mp4` ve `intro_light.mp4` kaldırıldı. Yerlerine `opening.mp4` (896×1936, 60 fps), `opening_wide.mp4` (1280×752, 60 fps) ve `opening_small.mp4` (540×1168, 30 fps) geldi. Küçük film, donanım çözücüsü yetmeyen ya da belleği az telefonlarda seçiliyor.
+- Film `web` tarafındaki sahneden çekiliyor: `tools/efai_universe/opening.sh`. Eski `make_intro_film.sh` yalnızca ödül filmini üretiyor.
+- `LumenNative.openingShows()` filmin hâlâ önde olup olmadığını söylüyor, film bırakınca `Lumen.onOpened()` çağrılıyor; Ana sayfadaki kitaplar o anda karanlıktan çıkıyor.
+- JVM testi: `OpeningFilmTest` (film seçimi ve ekrana oturması). Cihaz testi: `LightBookOnPhoneTest.films_play_here` dört filmi de oynatır.

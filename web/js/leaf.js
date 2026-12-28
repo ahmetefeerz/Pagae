@@ -235,7 +235,7 @@ void main() {
   /** every quality uses the same leaf; the presets differ in light, grain and resolution. It is compiled once. */
   EP.setQuality = function (q) {
     this.quality = q; const order = ['ultra', 'high', 'normal', 'low', 'lite'], i = order.indexOf(q);
-    if (!this.curlProgs.leaf) { try { const s = shaders(); this.curlProgs.leaf = new this.flat.constructor(this.gl, s.vert, s.frag, ['in_pos', 'in_uv'], 'leaf'); } catch (e) { console.warn('leaf unavailable: ' + e.message); this.effective = null; return null; } }
+    if (!this.curlProgs.leaf) { try { let s = shaders(); if (L.leafPatch) s = L.leafPatch(s); this.curlProgs.leaf = new this.flat.constructor(this.gl, s.vert, s.frag, ['in_pos', 'in_uv'], 'leaf'); } catch (e) { console.warn('leaf unavailable: ' + e.message); this.effective = null; return null; } }
     return (this.effective = i < 0 ? 'high' : q);
   };
   /** light of the turning leaf on a resting page (engine.drawPage) */

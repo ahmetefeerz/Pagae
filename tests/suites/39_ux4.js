@@ -68,7 +68,7 @@ test('4.0 native tour drawings are the web ones, and the welcome strings exist i
 });
 test('4.0 right to left and large text: the new pages stay inside the screen', async ({ boot }) => {
   const { ctx, p, errors } = await boot({ lang: 'ar' }); await p.evaluate(() => document.documentElement.classList.add('bigtext'));
-  for (const t of ['home', 'create', 'notes', 'study']) { await tab(p, t); await p.waitForTimeout(200); const bad = await p.evaluate(() => [...document.querySelectorAll('#hub button')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > innerWidth + 1); }).length); assert(!bad && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), t + ' overflows'); }
+  for (const t of ['home', 'create', 'notes', 'study']) { await tab(p, t); await p.waitForTimeout(200); const bad = await p.evaluate(() => [...document.querySelectorAll('#hub button')].filter((e) => !e.closest('.hs-rail')).filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.left < -1 || r.right > innerWidth + 1); }).length); assert(!bad && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), t + ' overflows'); }
   assert(!errors.length, errors.join(' | ')); await ctx.close();
 });
 test('4.0 a language chosen anywhere arrives whole: the native tour, the short welcome and Settings', async ({ boot }) => {

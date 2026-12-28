@@ -233,7 +233,7 @@ void main() {
     if (moving && st.lastD) { st.frames.push(st.lastD); if (st.frames.length > 240) st.frames.shift(); if (st.selected === 'auto') { st.aframes.push(st.lastD); analyze(); } }
     // a new level (Auto) waits for a calm moment: no page turning, no cover moving, no finger on the book, no zoom animation
     if (st.pend && !this.curl.active && !(this.cv && this.cv.t !== this.cv.target) && !this.gest && Math.abs(this.zoomT - this.zoom) < 0.002) applyPending(this);
-    if ((fading || st.pend) && !this.running) this.requestFrame();
+    if ((fading || (st.pend && !(this.curl.active && this.curl.still))) && !this.running) this.requestFrame();   // a page held still waits without frames: it moves again before it lands
   };
   // ---- Auto (1.8): starts at Balanced, then the phone's real page turns decide - one step at a time, up or down, quietly.
   const AUTO = 'lumen.gfxAuto3', LADDER = ['lite', 'low', 'normal', 'high', 'ultra'];

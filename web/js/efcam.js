@@ -9,7 +9,7 @@
   /** r in M, incl in degrees above the disk, fov in degrees across the smaller side */
   const VIEWS = {
     observer: { r: 50, incl: 10, fov: 42 }, explorer: { r: 30, incl: 24, fov: 50 }, approach: { r: 13, incl: 20, fov: 56 },
-    deep: { r: 150, incl: 26, fov: 40 }, science: { r: 62, incl: 62, fov: 44 }, cinema: { r: 38, incl: 6, fov: 38 },
+    deep: { r: 150, incl: 26, fov: 40 }, science: { r: 62, incl: 62, fov: 44 }, cinema: { r: 58, incl: 13, fov: 42 }, sim: { r: 46, incl: 27, fov: 48 },
   };
   const R0 = 4.2, R1 = 170, TOP = 84;
   /** x follows w; v = its speed; s = seconds until it has nearly arrived. Exact solution of the critically damped spring */
@@ -19,13 +19,13 @@
     constructor(o) {
       o = o || {}; const v = VIEWS[o.view] || VIEWS.observer; this.view = o.view || 'observer'; this.calm = !!o.calm; this.home = Object.assign({}, v); this.lay = { cx: 0.5, cy: 0.5, k: 1 };
       this.w = { q: Math.log(v.r), incl: v.incl, az: 0.6, fov: v.fov, yaw: 0, pitch: 0, cx: 0.5, cy: 0.5 }; this.s = Object.assign({}, this.w); this.spin = 0; this.lift = 0; this.look = { yaw: 0, pitch: 0 }; this.idle = 99; this.held = false; this.reading = false;
-      this.drift = o.drift === undefined ? 0.35 : o.drift; this.pull = { on: true, k: 0.5 }; this._pull = 0; this.trip = null; this.path = null; this.t = 0; this.energy = 1; this.seed = o.seed || 1; this.vel = { q: 0, incl: 0, az: 0, fov: 0 };
+      this.drift = o.drift === undefined ? 0.35 : o.drift; this.pull = { on: true, k: 0.5 }; this._pull = 0; this.trip = null; this.path = null; /** drive(dt): somebody else moves the camera (eftale.js); a finger takes it back */ this.drive = null; this.t = 0; this.energy = 1; this.seed = o.seed || 1; this.vel = { q: 0, incl: 0, az: 0, fov: 0 };
     }
     get r() { return Math.exp(this.s.q); }
     /** where the hole stands on the screen (shares from the left and the top), and how much further away the camera is to give room to words */
     layout(cx, cy, k, now) { this.lay = { cx, cy, k: k || 1 }; this.w.cx = cx; this.w.cy = cy; if (now) { this.s.cx = cx; this.s.cy = cy; } }
     // ---- fingers ----
-    hold() { this.held = true; this.idle = 0; this.spin = this.lift = 0; this.path = null; if (this.trip && this.trip.done) this.trip = null; }
+    hold() { this.drive = null; this.held = true; this.idle = 0; this.spin = this.lift = 0; this.path = null; if (this.trip && this.trip.done) this.trip = null; }
     /** dx, dy: shares of the smaller side of the screen */
     drag(dx, dy, dt) {
       this.idle = 0; const k = 150 * RAD, a = -dx * k, b = dy * 110, near = this.w.incl + b; this.w.az += a; this.w.incl = near > TOP || near < -TOP ? this.w.incl + b * 0.2 : near; this.w.incl = clamp(this.w.incl, -TOP - 4, TOP + 4);
@@ -33,12 +33,13 @@
     }
     drop() { this.held = false; this.spin = clamp(this.spin, -3.2, 3.2); this.lift = clamp(this.lift, -90, 90); }
     /** f > 1: closer. Two fingers or the wheel */
-    zoom(f) { this.idle = 0; this.path = null; const q = this.w.q - Math.log(f), a = Math.log(R0), b = Math.log(R1); this.w.q = q < a ? a - 0.12 * Math.tanh((a - q) * 3) : q > b ? b + 0.12 * Math.tanh((q - b) * 3) : q; }
-    /** goes to one of the VIEWS or to { r, incl, az, fov } in [s] seconds; the way is one smooth curve */
-    go(v, s) {
+    zoom(f) { this.idle = 0; this.path = this.drive = null; const q = this.w.q - Math.log(f), a = Math.log(R0), b = Math.log(R1); this.w.q = q < a ? a - 0.12 * Math.tanh((a - q) * 3) : q > b ? b + 0.12 * Math.tanh((q - b) * 3) : q; }
+    /** goes to one of the VIEWS or to { r, incl, az, fov } in [s] seconds, after [wait]; the way is one smooth curve */
+    go(v, s, wait) {
+      this.drive = null;
       const name = typeof v === 'string' ? v : '', g = Object.assign({}, name ? VIEWS[name] : v); if (name) { this.view = name; this.home = Object.assign({}, VIEWS[name]); } this.idle = 0; this.spin = this.lift = 0; s = this.calm ? 0 : s === undefined ? 2.6 : s;
       const a = { q: this.s.q, incl: this.s.incl, az: this.s.az, fov: this.s.fov }, b = { q: g.r ? Math.log(g.r) : a.q, incl: g.incl === undefined ? a.incl : g.incl, az: g.az === undefined ? a.az : a.az + turn(g.az - a.az), fov: g.fov || a.fov };
-      if (!s) { Object.assign(this.w, b); Object.assign(this.s, b); this.path = null; return; } this.path = { a, b, t: 0, s };
+      if (!s) { Object.assign(this.w, b); Object.assign(this.s, b); this.path = null; return; } this.path = { a, b, t: -(wait || 0), s };
     }
     reset(s) { this.trip = null; this.look = { yaw: 0, pitch: 0 }; this.go(VIEWS[this.view] ? this.view : 'observer', s === undefined ? 1.6 : s); }
     // ---- the question ----
@@ -47,7 +48,7 @@
      *  Ten parts: signal, align, pull, stars stretch, outer matter, inner matter, ring of light (as long as needed), turn, open, rest */
     ask() {
       if (this.trip && !this.trip.out) return; const n = (this.trips = (this.trips || 0) + 1) + this.seed, h = (k) => { const x = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
-      this.path = null; this.spin = this.lift = 0; const s = this.s; this.trip = { t: 0, out: 0, from: { q: s.q, incl: s.incl, az: s.az, fov: s.fov }, side: h(1) < 0.5 ? -1 : 1, low: 7 + 5 * h(2), near: 8.5 + 3 * h(3), swing: 0.5 + 0.35 * h(4), rest: { r: this.home.r * (0.86 + 0.3 * h(5)), incl: clamp(this.home.incl * (0.75 + 0.6 * h(6)), 5, 60), fov: this.home.fov } }; if (this.trip.from.incl < 0) { this.trip.low *= -1; this.trip.rest.incl *= -1; }
+      this.path = this.drive = null; this.spin = this.lift = 0; const s = this.s; this.trip = { t: 0, out: 0, from: { q: s.q, incl: s.incl, az: s.az, fov: s.fov }, side: h(1) < 0.5 ? -1 : 1, low: 7 + 5 * h(2), near: 8.5 + 3 * h(3), swing: 0.5 + 0.35 * h(4), rest: { r: this.home.r * (0.86 + 0.3 * h(5)), incl: clamp(this.home.incl * (0.75 + 0.6 * h(6)), 5, 60), fov: this.home.fov } }; if (this.trip.from.incl < 0) { this.trip.low *= -1; this.trip.rest.incl *= -1; }
     }
     /** the first words are here: way out */
     answer() { const p = this.trip; if (!p || p.out) return; const s = this.s; p.out = 1e-6; p.back = { q: s.q, incl: s.incl, az: s.az, fov: s.fov }; p.v = Object.assign({}, this.vel); p.long = clamp(1.6 + (Math.log(p.rest.r) - s.q) * 1.1, 1.6, 3.4); }
@@ -66,6 +67,7 @@
           w.q = s.q = mix(f.q, Math.log(p.rest.r), k); w.incl = s.incl = mix(f.incl, p.rest.incl, k); w.fov = s.fov = mix(f.fov, p.rest.fov, k); w.az = s.az = f.az + p.side * p.swing * 0.6 * k; if (p.out >= p.long) { this.trip = null; this.idle = 0; own = false; } }
         s._q = s._incl = s._az = s._fov = 0;
       } else if (p) { this.trip = p.out ? null : p; }
+      if (!own && this.drive && !this.calm) { const g = this.drive(dt); if (g) { Object.assign(w, { q: Math.log(g.r), incl: g.incl, az: g.az, fov: g.fov, cx: g.cx, cy: g.cy }); for (const n of ['q', 'incl', 'az', 'fov', 'cx', 'cy']) { s[n] = w[n]; s['_' + n] = 0; } this.path = null; this.idle = 0; own = true; } else { this.drive = null; w.cx = this.lay.cx; w.cy = this.lay.cy; } } else if (!this.drive) { w.cx = this.lay.cx; w.cy = this.lay.cy; }
       if (!own && this.path) { const g = this.path; g.t += dt; const k = ease(clamp(g.t / g.s, 0, 1)); for (const n of ['q', 'incl', 'az', 'fov']) { w[n] = s[n] = mix(g.a[n], g.b[n], k); s['_' + n] = 0; } if (g.t >= g.s) this.path = null; own = true; }
       if (!own) {
         // what the finger threw goes on turning and runs out
@@ -79,7 +81,7 @@
       follow(s, 'cx', w.cx, 0.9, dt); follow(s, 'cy', w.cy, 0.9, dt); follow(s, 'yaw', this.look.yaw, 0.10, dt); follow(s, 'pitch', this.look.pitch, 0.10, dt); follow(this, 'far', this.lay.k, 0.9, dt); void now; return this.pose();
     }
     pose() { const s = this.s, near = this.trip ? 1 : this.far || this.lay.k; return { r: clamp(Math.exp(s.q) * near, 3.2, 190), incl: clamp(s.incl, -88, 88), az: s.az, yaw: s.yaw, pitch: s.pitch, roll: 0, fov: s.fov, cx: s.cx, cy: s.cy }; }
-    settle() { Object.assign(this.s, this.w); for (const k of Object.keys(this.s)) if (k[0] === '_') this.s[k] = 0; this.far = this.lay.k; this.path = null; this.trip = null; }
+    settle() { Object.assign(this.s, this.w); for (const k of Object.keys(this.s)) if (k[0] === '_') this.s[k] = 0; this.far = this.lay.k; this.path = this.drive = null; this.trip = null; }
   }
   Cam.VIEWS = VIEWS; Cam.LIMITS = { R0, R1, TOP }; L.EfaiCam = Cam;
 })();

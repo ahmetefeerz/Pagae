@@ -40,81 +40,31 @@ object LightBook {
     }
 
     /**
-     * The opening: the light book, filmed ahead of time from the same scene ([LightBookRenderer] with every quality setting
-     * on, see IntroFilmTest) and played as a video. A video is decoded by the phone's own hardware, so it runs at the same
-     * pace on every phone however busy the app is while it starts. Its last frame (the light at its fullest) is held until
-     * the app behind it is ready, then the light lets go. [dark]: the app's theme is a dark one (the night-navy cover with
-     * a champagne imprint); a light theme gets the ivory cover (intro_light).
+     * The opening, played by [OpeningFilm]. When it has ended and the app behind it is ready, the darkness it ends in lifts
+     * from the app's first screen; [onLeave] runs as that begins, so that the screen can come to life at the same moment.
      */
-    fun intro(a: Activity, root: FrameLayout, dark: Boolean): Handle {
+    fun intro(a: Activity, root: FrameLayout, onLeave: () -> Unit = {}): Handle {
         prefs(a).edit().putBoolean("seen", true).apply()
         if (reducedMotion(a)) return quiet(a, root)
-        val main = android.os.Handler(android.os.Looper.getMainLooper()); val t0 = android.os.SystemClock.uptimeMillis()
-        var leaving = false
-        var gone = false
-        val host = FrameLayout(a).apply { isClickable = true; contentDescription = a.getString(com.ahmetefe.lumen.R.string.lb_skip); setBackgroundColor(FILM_BG) }
-        val tv = android.view.TextureView(a); var player: android.media.MediaPlayer? = null
-        var ready = false; var ended = false; lateinit var h: Handle
-        val release = { try { player?.release() } catch (_: Exception) { }; player = null; gone = true }
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        var leaving = false; var ready = false; var ended = false; lateinit var h: Handle; lateinit var film: OpeningFilm
+        val host = FrameLayout(a).apply { isClickable = true; contentDescription = a.getString(com.ahmetefe.lumen.R.string.lb_skip) }
         val leave = { ms: Long ->
-            if (!leaving) { leaving = true; main.removeCallbacksAndMessages(null)
-                host.animate().alpha(0f).setDuration(ms).withEndAction { release(); (host.parent as? ViewGroup)?.removeView(host); h.left() } }
+            if (!leaving) { leaving = true; main.removeCallbacksAndMessages(null); film.dark {
+                film.close(); onLeave()
+                host.animate().alpha(0f).setDuration(ms).setInterpolator(android.view.animation.DecelerateInterpolator(1.4f)).withEndAction { (host.parent as? ViewGroup)?.removeView(host); h.left() } } }
         }
-        val tryEnd = { if (ended && ready) leave(450L) }
+        val tryEnd = { if (ended && ready) leave(420L) }
+        film = OpeningFilm(a, { ended = true; tryEnd() }, { ended = true; ready = true; leave(200L) })
         h = Handle({ ready = true; tryEnd() }, { ready = true; leave(280L) }, { host.parent != null && !leaving })
-        tv.surfaceTextureListener = object : android.view.TextureView.SurfaceTextureListener {
-            override fun onSurfaceTextureAvailable(st: android.graphics.SurfaceTexture, w: Int, hgt: Int) {
-                try {
-                    val mp = android.media.MediaPlayer(); player = mp
-                    a.resources.openRawResourceFd(if (dark) com.ahmetefe.lumen.R.raw.intro else com.ahmetefe.lumen.R.raw.intro_light).use { fd -> mp.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length) }
-                    mp.setSurface(android.view.Surface(st)); mp.setVolume(0f, 0f)
-                    mp.setOnPreparedListener { p -> fit(tv, p.videoWidth, p.videoHeight); whenCalm(main, t0) {
-                        if (leaving) return@whenCalm
-                        android.util.Log.d("PagaeLightBook", "film starts " + (android.os.SystemClock.uptimeMillis() - t0) + " ms after the opening")
-                        p.start() } }
-                    mp.setOnCompletionListener { ended = true; tryEnd() }
-                    mp.setOnErrorListener { _, _, _ -> ended = true; ready = true; leave(200L); true }
-                    mp.prepareAsync()
-                } catch (e: Exception) { android.util.Log.w("PagaeLightBook", "intro film", e); ended = true; ready = true; leave(200L) }
-            }
-            override fun onSurfaceTextureSizeChanged(st: android.graphics.SurfaceTexture, w: Int, hgt: Int) { player?.let { fit(tv, it.videoWidth, it.videoHeight) } }
-            override fun onSurfaceTextureDestroyed(st: android.graphics.SurfaceTexture): Boolean { release(); return true }
-            override fun onSurfaceTextureUpdated(st: android.graphics.SurfaceTexture) {}
-        }
-        host.addView(tv, FrameLayout.LayoutParams(-1, -1))
+        host.addView(film.view, FrameLayout.LayoutParams(-1, -1))
         host.addView(TextView(a).apply {   // a quiet way out for whoever looks for one; a tap anywhere does the same
             text = a.getString(com.ahmetefe.lumen.R.string.lb_skip); setTextColor(0x8CFFFFFF.toInt()); setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f); setPadding(dp(a, 18), dp(a, 14), dp(a, 18), dp(a, 14))
         }, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.END).apply { bottomMargin = dp(a, 28); rightMargin = dp(a, 8) })
         host.setOnClickListener { h.skip() }
         root.addView(host, FrameLayout.LayoutParams(-1, -1))
-        main.postDelayed({ ended = true; ready = true; tryEnd() }, 7000 + CALM_MAX)   // never keep anyone waiting for long
+        main.postDelayed({ ended = true; ready = true; tryEnd() }, 7000)   // never keep anyone waiting for long
         return h
-    }
-    /**
-     * The film is drawn through the app's own window (a TextureView), so it can only be as smooth as the app's main thread.
-     * In the first moments of a cold start that thread is busy bringing up the web view and the library, and a film started
-     * then drops frames. So the film waits on its own dark first frame until at least [CALM_MIN] ms after the opening began
-     * and the main thread has delivered [CALM_FRAMES] frames in a row on time, but never past [CALM_MAX].
-     */
-    private const val CALM_MIN = 600L
-    private const val CALM_MAX = 1500L
-    private const val CALM_FRAMES = 8
-    private fun whenCalm(main: android.os.Handler, t0: Long, go: () -> Unit) {
-        var done = false
-        val fire = { if (!done) { done = true; go() } }
-        main.postAtTime({ fire() }, t0 + CALM_MAX)
-        val ch = android.view.Choreographer.getInstance()
-        var last = 0L; var steady = 0; var period = 16_666_667L
-        val cb = object : android.view.Choreographer.FrameCallback {
-            override fun doFrame(ns: Long) {
-                if (done) return
-                if (last != 0L) { val d = ns - last; if (d < period) period = maxOf(d, 6_000_000L)   // learns the screen's own rate (60-144 Hz)
-                    steady = if (d < period * 3 / 2) steady + 1 else 0 }
-                last = ns
-                if (steady >= CALM_FRAMES && android.os.SystemClock.uptimeMillis() >= t0 + CALM_MIN) fire() else ch.postFrameCallback(this)
-            }
-        }
-        ch.postFrameCallback(cb)
     }
     /** the film's own background (its edges), around it where the screen's shape differs from the film's */
     private const val FILM_BG = 0xFF0C0C0E.toInt()

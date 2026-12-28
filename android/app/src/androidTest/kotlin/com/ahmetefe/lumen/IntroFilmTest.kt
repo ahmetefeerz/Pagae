@@ -16,9 +16,9 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 /**
- * Not a check: the tool that films the opening ahead of time (run with -e film 1; -e which intro | intro_light | reward). Every frame of the light book at 60 fps,
+ * Not a check: the tool that films the light of the reward ahead of time (run with -e film 1 -e which reward; the opening has its own film since 4.5, tools/efai_universe). Every frame of the light book at 60 fps,
  * 1080 x 2340, 4x MSAA and the light at full resolution, written to files/film/f_NNN.jpg; tools/make_intro_film.sh turns
- * them into res/raw/intro.mp4. A film plays smoothly on every phone, however busy it is while the app starts.
+ * them into res/raw/reward.mp4. A film plays smoothly on every phone, however busy it is while the app starts.
  */
 @RunWith(AndroidJUnit4::class)
 class IntroFilmTest {

@@ -90,7 +90,7 @@ class LightBookOnPhoneTest {
     /** the films the app plays (res/raw) decode on this phone: the player draws a first frame and reports no error. (An earlier
      *  1080x2340 film was refused by Android 7's software decoder and the opening was silently skipped.) */
     @Test fun films_play_here() {
-        for ((name, id) in listOf("intro" to R.raw.intro, "intro_light" to R.raw.intro_light, "reward" to R.raw.reward)) {
+        for ((name, id) in listOf("opening" to R.raw.opening, "opening_wide" to R.raw.opening_wide, "opening_small" to R.raw.opening_small, "reward" to R.raw.reward)) {
             val reader = ImageReader.newInstance(720, 1560, ImageFormat.PRIVATE, 2)
             val drawn = CountDownLatch(1); var error = ""; var ms = 0
             val mp = InstrumentationRegistry.getInstrumentation().let { inst -> var m: MediaPlayer? = null; inst.runOnMainSync { m = MediaPlayer() }; m!! }

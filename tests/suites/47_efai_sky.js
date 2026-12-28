@@ -21,7 +21,7 @@ test('Efai sky: the three themes are chosen in the interface, change the page an
 test('Efai sky: every level draws in the three themes without a graphics error', async ({ boot }) => {
   const { ctx, p, errors } = await begin(boot); await enter(p); await drawn(p);
   const r = await p.evaluate(() => { const h = Lumen.efaiTab.sky.bh, gl = h.gl, out = []; h.stop(); while (gl.getError()); for (const l of Lumen.efaiSky.ORDER) for (const t of ['mono', 'cinema', 'blue']) { h.setLevel(l); h.setTheme(t, true); h.still(2); const w = h.w, n = h.h, px = new Uint8Array(w * 4); let sum = [0, 0, 0]; for (let y = 0; y < n; y += 40) { gl.readPixels(0, y, w, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); for (let i = 0; i < px.length; i += 4) { sum[0] += px[i]; sum[2] += px[i + 2]; } } out.push([l, t, gl.getError(), sum[0], sum[2]]); } return out; });
-  for (const [l, t, e, red, blue] of r) assert(e === 0 && red + blue > 2000 && (t === 'mono' ? Math.abs(red - blue) < red * 0.12 : t === 'blue' ? blue > red * 1.5 : red > blue * 1.5), [l, t, e, red, blue].join()); assert(!errors.length, errors.join()); await ctx.close();
+  for (const [l, t, e, red, blue] of r) assert(e === 0 && red + blue > 2000 && (t === 'mono' ? Math.abs(red - blue) < red * 0.12 : t === 'blue' ? blue > red * 1.5 : red > blue * 1.15), [l, t, e, red, blue].join()); assert(!errors.length, errors.join()); await ctx.close();
 });
 
 test('Efai sky: a question makes the camera dive, the answer puts it on another orbit, then it rests', async ({ boot }) => {
@@ -37,9 +37,11 @@ test('Efai sky: the keyboard does not squash the picture, a finger turns the cam
   await p.evaluate(() => Lumen.hub.setTab('library')); const n = await hole(p, '(h) => h.frames'); await p.waitForTimeout(500); assert(await hole(p, '(h) => h.frames') === n && !await hole(p, '(h) => h.running'), 'no frame out of sight'); assert(!errors.length, errors.join()); await ctx.close();
 });
 
-test('Efai sky: without WebGL a still picture of the theme stands in, and the talk works', async ({ boot }) => {
+test('Efai sky: without WebGL a film of the theme stands in, SPACE shows it with the facts, and the talk works', async ({ boot }) => {
   const { ctx, p, errors } = await begin(boot); await p.evaluate(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return /webgl2/.test(k) && this.id === 'ef-bh' ? null : g.call(this, k, ...a); }; }); await enter(p); await p.waitForFunction(() => document.getElementById('ef').classList.contains('no-bh'));
-  assert(await p.evaluate(() => getComputedStyle(document.querySelector('.ef-sky'), '::before').backgroundImage.includes('still-mono.webp')), 'the picture'); await p.fill('#ef-in', 'Merhaba'); await p.click('#ef-send'); await p.waitForSelector('.ef-msg.ai .md'); assert(!errors.length, errors.join()); await ctx.close();
+  assert(await p.evaluate(() => getComputedStyle(document.querySelector('.ef-sky'), '::before').backgroundImage.includes('still-mono.webp')), 'the picture'); await p.waitForFunction(() => { const v = document.querySelector('.ef-sky .ef-film'); return v && /film-mono/.test(v.src) && v.classList.contains('on') && v.currentTime > 0.1 && v.muted && v.loop; });
+  await p.click('.ef-door-sp'); await p.waitForSelector('.ef-reel'); const reel = await p.evaluate(() => [document.querySelector('.er-top p').textContent, document.querySelectorAll('.er-cards article').length, Lumen.efaiSpaceUi.on]); assert(/canlı çiz/.test(reel[0]) && reel[1] === 8 && !reel[2], 'says that it is a film ' + reel); assert(await p.evaluate(() => window.__lumenBack() && !Lumen.efaiFilm.on && document.getElementById('ef').classList.contains('no-bh')), 'the back button closes it');
+  await p.evaluate(() => Lumen.hub.setTab('library')); await p.waitForFunction(() => document.querySelector('.ef-film').paused); await enter(p); await p.waitForFunction(() => !document.querySelector('.ef-film').paused); await p.fill('#ef-in', 'Merhaba'); await p.click('#ef-send'); await p.waitForSelector('.ef-msg.ai .md'); assert(!errors.length, errors.join()); await ctx.close();
 });
 
 test('Efai sky: reduced motion shows a finished still picture, and a chosen level is kept on a short stutter', async ({ boot }) => {

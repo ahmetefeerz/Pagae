@@ -1,0 +1,117 @@
+<en-US>
+From an open book to a black hole.
+• New: a book opens and its pages fly into orbit around the black hole
+• Two views: cinematic, and a scientific simulation run by the equations
+• New opening film that no longer stutters while the app loads
+• Your recent books stand on a 3D shelf on Home: swipe, tap, the cover opens
+• Home remembers where you left it; scrolling is lighter
+• More realistic paper and binding in the 3D reader
+</en-US>
+<tr-TR>
+Açık bir kitaptan kara deliğe.
+• Yeni: bir kitap açılır, sayfaları kara deliğin çevresinde yörüngeye girer
+• İki görünüm: sinematik ve denklemlerle çalışan bilimsel simülasyon
+• Uygulama yüklenirken takılmayan yeni açılış filmi
+• Son kitapların Ana sayfada 3D rafta: kaydır, dokun, kapak açılsın
+• Ana sayfa kaldığın yeri hatırlar; kaydırma daha hafif
+• 3D okuyucuda daha gerçekçi kâğıt ve cilt
+</tr-TR>
+<de-DE>
+Vom offenen Buch zum Schwarzen Loch.
+• Neu: Ein Buch öffnet sich, seine Seiten kreisen um das Schwarze Loch
+• Zwei Ansichten: filmisch und als wissenschaftliche Simulation
+• Neuer Eröffnungsfilm, der beim Laden nicht mehr ruckelt
+• Deine letzten Bücher im 3D-Regal der Startseite: wischen, tippen, öffnen
+• Die Startseite merkt sich ihre Stelle; leichteres Scrollen
+• Echteres Papier und Einbände im 3D-Leser
+</de-DE>
+<fr-FR>
+D’un livre ouvert au trou noir.
+• Nouveau : un livre s’ouvre et ses pages gravitent autour du trou noir
+• Deux vues : cinéma et simulation scientifique fondée sur les équations
+• Nouveau film d’ouverture, sans saccades pendant le chargement
+• Vos livres récents sur une étagère 3D à l’accueil : glissez, touchez, ouvrez
+• L’accueil garde sa position ; défilement plus léger
+• Papier et reliure plus réalistes dans le lecteur 3D
+</fr-FR>
+<es-ES>
+De un libro abierto a un agujero negro.
+• Nuevo: un libro se abre y sus páginas orbitan el agujero negro
+• Dos vistas: cinematográfica y simulación científica con ecuaciones
+• Nueva película de apertura que ya no se atasca al cargar
+• Tus libros recientes en un estante 3D en Inicio: desliza, toca y se abre
+• Inicio recuerda dónde estabas; desplazamiento más ligero
+• Papel y encuadernación más realistas en el lector 3D
+</es-ES>
+<pt-BR>
+De um livro aberto a um buraco negro.
+• Novo: um livro se abre e suas páginas orbitam o buraco negro
+• Duas visões: cinematográfica e simulação científica com equações
+• Novo filme de abertura, sem travar enquanto o app carrega
+• Seus livros recentes em uma estante 3D no Início: deslize, toque, abra
+• O Início lembra onde você parou; rolagem mais leve
+• Papel e encadernação mais realistas no leitor 3D
+</pt-BR>
+<it-IT>
+Da un libro aperto a un buco nero.
+• Novità: un libro si apre e le sue pagine orbitano intorno al buco nero
+• Due viste: cinematografica e simulazione scientifica con le equazioni
+• Nuovo filmato di apertura, senza scatti durante il caricamento
+• I tuoi libri recenti su uno scaffale 3D nella Home: scorri, tocca, apri
+• La Home ricorda la posizione; scorrimento più leggero
+• Carta e rilegatura più realistiche nel lettore 3D
+</it-IT>
+<ru-RU>
+От открытой книги к чёрной дыре.
+• Новое: книга раскрывается, и её страницы выходят на орбиту чёрной дыры
+• Два вида: кинематографический и научная симуляция по уравнениям
+• Новая заставка, которая не подтормаживает при загрузке
+• Недавние книги на 3D-полке главной: листайте, касайтесь, открывайте
+• Главная помнит место; прокрутка легче
+• Более реалистичные бумага и переплёт в 3D-чтении
+</ru-RU>
+<ar>
+من كتاب مفتوح إلى ثقب أسود.
+• جديد: ينفتح كتاب وتدور صفحاته حول الثقب الأسود
+• عرضان: سينمائي ومحاكاة علمية تعمل بالمعادلات
+• فيلم افتتاح جديد لا يتقطع أثناء تحميل التطبيق
+• كتبك الأخيرة على رف ثلاثي الأبعاد في الرئيسية: اسحب وانقر ليفتح الغلاف
+• الرئيسية تتذكر موضعك، والتمرير أخف
+• ورق وتجليد أكثر واقعية في القارئ ثلاثي الأبعاد
+</ar>
+<zh-CN>
+从一本翻开的书到黑洞。
+• 新增：书本翻开，书页飞入环绕黑洞的轨道
+• 两种视图：电影视图，以及由方程驱动的科学模拟
+• 全新开场动画，应用加载时不再卡顿
+• 最近的图书立在首页的 3D 书架上：滑动、轻触、翻开封面
+• 首页会记住你的位置，滚动更轻快
+• 3D 阅读器的纸张和装帧更加真实
+</zh-CN>
+<ja-JP>
+開いた本からブラックホールへ。
+• 新機能：本が開き、ページがブラックホールの軌道に乗ります
+• 2 つの表示：シネマティックと、方程式で動く科学シミュレーション
+• 読み込み中もカクつかない新しいオープニングムービー
+• 最近の本がホームの 3D 本棚に：スワイプ、タップで表紙が開きます
+• ホームは前回の位置を記憶。スクロールも軽くなりました
+• 3D リーダーの紙と製本がよりリアルに
+</ja-JP>
+<ko-KR>
+펼친 책에서 블랙홀까지.
+• 신규: 책이 펼쳐지고 책장이 블랙홀 궤도로 날아갑니다
+• 두 가지 보기: 시네마틱, 그리고 방정식으로 움직이는 과학 시뮬레이션
+• 앱을 불러오는 동안에도 끊기지 않는 새 시작 영상
+• 최근 책이 홈의 3D 책장에: 밀고, 탭하면 표지가 열립니다
+• 홈이 보던 위치를 기억하고 스크롤이 가벼워졌습니다
+• 3D 리더의 종이와 제본이 더 사실적입니다
+</ko-KR>
+<hi-IN>
+खुली किताब से ब्लैक होल तक।
+• नया: किताब खुलती है और उसके पन्ने ब्लैक होल की कक्षा में घूमते हैं
+• दो दृश्य: सिनेमाई, और समीकरणों से चलने वाला वैज्ञानिक सिमुलेशन
+• नई आरंभिक फ़िल्म, जो ऐप लोड होते समय अटकती नहीं
+• हाल की किताबें होम की 3D शेल्फ़ पर: स्वाइप करें, टैप करें, कवर खुले
+• होम आपकी जगह याद रखता है; स्क्रॉल हल्का है
+• 3D रीडर में ज़्यादा असली काग़ज़ और जिल्द
+</hi-IN>

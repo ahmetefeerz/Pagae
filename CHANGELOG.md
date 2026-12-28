@@ -1,5 +1,26 @@
 # Pagae — Değişiklik günlüğü
 
+## 4.5.0 (versionCode 96) — Kitaptan kara deliğe
+
+### Kara delik ve kitap
+- Kara deliğin çevresinde artık bir kitabın kopan sayfaları dönüyor. Kitap açılıyor, sayfalar yükselip bükülerek yörüngeye giriyor.
+- Kitap, kâğıt ve cilt Blender'da modellendi; sayfaların uçuşu orada hesaplandı, telefonda canlı çiziliyor.
+- İki ayrı görünüm var: film gibi sinematik görünüm ve denklemlerle çalışan bilimsel simülasyon. Aralarında sinematik geçiş yapılıyor.
+- Sahneyi canlı çizemeyen telefonlar için aynı sahneden çekilmiş kısa filmler var.
+- 3D kitap okuyucuda kâğıt ve cilt yüzeyleri daha gerçekçi. Yazının netliği korunuyor.
+- Parmakla tutulan bir sayfa, Otomatik kalitede artık boşuna yeniden çizilmiyor (pil).
+
+### Açılış
+- Açılış baştan yapıldı: kitap açılır, sayfaları kara deliğe uçar, kamera gölgenin içine dalar, kitapların karanlıktan çıkar.
+- Film artık uygulamanın yüklenmesinden bağımsız oynuyor. Emülatörde eski sürümde yarım saniyeye varan donmalar ölçülmüştü; yenisinde en uzun gecikme 87 ms.
+- Donanımı yetmeyen telefonlarda aynı filmin küçük ve düzenli bir kopyası oynar.
+
+### Ana sayfa
+- Son kitapların 3D bir rafta duruyor. Parmağınla kaydırırsın, kitaplar dönüp eğilir; dokununca kapak açılır ve kitap açılmaya başlar.
+- Kaydırma telefonun kendi kaydırmasıdır; durduğunda hiçbir şey çizilmez. 3D çizemeyen telefonda aynı raf düz kapaklarla çalışır.
+- Kitaplığında kitap varsa uygulama Ana sayfa ile açılır. En son Kitaplık'ta kaldıysan Kitaplık ile açılır.
+- Ana sayfaya dönünce kaldığın yer korunur. Sekmeye ikinci dokunuş başa götürür.
+
 ## 4.4.0 (versionCode 95) — Efai SPACE
 
 ### Yeni kara delik

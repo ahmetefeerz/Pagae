@@ -1144,3 +1144,28 @@ html.light-ui .nav-efai,html.light-ui .add-kinds .nav-efai{filter:brightness(.5)
 #empty-sample{width:min(560px,100%);margin:0 auto}#empty-sample .hb-smp{margin:0;padding:4px 0 10px}#empty-sample .hb-smp button{flex-basis:88px}#empty-sample .hb-smp b{font-size:12.5px}#empty-sample .sb-card{margin-top:8px}#empty-sample h3{margin:18px 0 8px;font:600 15px/1.3 system-ui;color:var(--dim);text-align:start}
 .empty{inset:72px 24px calc(64px + var(--sab,0px));padding-bottom:12px}.empty-acts{flex-flow:row wrap;justify-content:center;width:min(420px,100%)}.empty-acts .btn{flex:1 1 150px;width:auto;min-width:0}
 @media (max-height:760px){.empty .empty-book{display:none}}@media (min-width:840px){.empty{bottom:16px}}
+/* 4.5: the shelf of Home. The strip scrolls by itself (the phone's own fling and snap); homestage.js draws the 3D books over the flat covers */
+.hs{margin:2px -16px 14px}.hs-stage{position:relative;height:clamp(220px,36vh,330px);overflow:hidden;contain:strict}
+.hs-c{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hs-rail{position:absolute;inset:0;display:flex;align-items:center;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;padding:0 calc(50% - 88px);touch-action:pan-x pan-y}.hs-rail::-webkit-scrollbar{display:none}
+.hs-rail button{flex:0 0 176px;height:100%;padding:0;border:0;background:none;scroll-snap-align:center;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hs-rail button:focus-visible{outline:3px solid var(--accent);outline-offset:-12px;border-radius:16px}
+.hs-rail img{max-width:148px;max-height:82%;border-radius:4px 9px 9px 4px;box-shadow:0 16px 26px -12px rgba(0,0,0,.7);transition:opacity .26s ease-out}
+.hs.live .hs-rail img{opacity:0}.hs .hs-c{opacity:0;transition:opacity .26s ease-out}.hs.live .hs-c{opacity:1}
+.hs-card{padding:0 16px}.hs .hb-hero .hb-meta{flex:1;min-width:0}.hs-card.turn .hb-meta{animation:hsTurn .24s ease-out}@keyframes hsTurn{from{opacity:.2;transform:translateY(7px)}to{opacity:1;transform:none}}
+html.rm .hs-card.turn .hb-meta,html.rm .hs *{animation:none;transition:none}
+.hub,.shelf{overscroll-behavior-y:contain}
+/* lists come to rest as they enter: run by the compositor from the scroll position itself, so they cost no script and cannot lag behind the finger */
+@supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){
+html:not(.rm):not([data-gfx=lite]) .hub :is(.hb-acts,.hb-due,.hb-list>.hb-book,.hb-ws>button){animation:hsRise linear both;animation-timeline:view(block);animation-range:entry 0% entry 100%}
+html:not(.rm):not([data-gfx=lite]) .hub .hb-smp:not(.all) button{animation:hsSwing linear both;animation-timeline:view(inline)}
+/* on the cover, not on its card: the contents of cards out of sight are skipped (content-visibility), so only the covers in view have a moving layer */
+html:not(.rm):not([data-gfx=lite]) .shelf:not(.arrive) .card .cover{animation:hsShelf linear both;animation-timeline:view(block)}
+}}
+@keyframes hsRise{from{opacity:.25;transform:translateY(26px) scale(.965)}to{opacity:1;transform:none}}
+@keyframes hsSwing{0%{transform:perspective(520px) rotateY(-38deg) scale(.9)}26%,74%{transform:perspective(520px) rotateY(0) scale(1)}100%{transform:perspective(520px) rotateY(38deg) scale(.9)}}
+@keyframes hsShelf{0%{transform:perspective(900px) rotateX(-24deg) scale(.93)}24%,80%{transform:perspective(900px) rotateX(0) scale(1)}100%{transform:perspective(900px) rotateX(18deg) scale(.95)}}
+/* when the opening film lets go, the covers of the library come out of the dark */
+.shelf.arrive .card .cover{animation:hsArrive .72s cubic-bezier(.16,.8,.24,1) both}.shelf.arrive .card:nth-child(2) .cover{animation-delay:.06s}.shelf.arrive .card:nth-child(3) .cover{animation-delay:.12s}.shelf.arrive .card:nth-child(4) .cover{animation-delay:.18s}.shelf.arrive .card:nth-child(n+5) .cover{animation-delay:.24s}
+@keyframes hsArrive{from{opacity:0;transform:perspective(700px) translateZ(-520px) rotateY(58deg)}to{opacity:1;transform:none}}
+html.rm .shelf.arrive .card .cover{animation:none}

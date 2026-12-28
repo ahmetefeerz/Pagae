@@ -115,6 +115,8 @@
     if (rec && rec.deleted) { delete rec.deleted; await A.db.put(rec); } if (!rec) { rec = await add(await sample(n)); if (rec) L.kv.setItem(key, rec.id); } if (rec) await open(rec); return rec;
   }
   /** all samples as covers for the Home page; wide: every one in view, else a row to swipe */
+  /** the samples as covers for the shelf of Home */
+  const covers = () => SAMPLES().map(([name, title, about]) => ({ name, title, about, art: P.file(`samples/${name}.${slang()}.webp`) }));
   const shelf = (wide) => { const A = app(), l = slang(); return `<div class="hb-smp${wide ? ' all' : ''}" role="group" aria-label="${A.esc(T('Sample documents', 'Örnek belgeler'))}">${SAMPLES().map(([n, t, d]) => `<button type="button" data-smp="${n}" title="${A.esc(d)}"><span${n === 'space' || n === 'business' ? ` class="wide" style="--c:url('${A.esc(P.file(`samples/${n}.${l}.webp`))}')"` : ''}><img alt="" loading="lazy" src="${A.esc(P.file(`samples/${n}.${l}.webp`))}"></span><b>${A.esc(t)}</b></button>`).join('')}</div>`; };
   /** the list of samples, with what is in them */
   function samples() {
@@ -125,5 +127,5 @@
       try { if (await openSample(b.dataset.n)) close(); } catch (x) { console.error(x); A.toast(T('This sample could not be opened.', 'Bu örnek açılamadı.'), 3600); } finally { delete s.dataset.busy; b.classList.remove('wait'); }
     }; document.body.append(s); s.querySelector('[data-n]').focus({ preventScroll: true });
   }
-  P.app = { albumOf, albumCover, shared, samples, sample, openSample, shelf, exportSheet, open, asBook, edit, create, ask, add, store, load, cover, versions, snapshot, journal, kept };
+  P.app = { albumOf, albumCover, shared, samples, sample, openSample, shelf, covers, exportSheet, open, asBook, edit, create, ask, add, store, load, cover, versions, snapshot, journal, kept };
 })();

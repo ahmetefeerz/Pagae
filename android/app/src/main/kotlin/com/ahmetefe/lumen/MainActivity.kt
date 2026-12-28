@@ -134,12 +134,14 @@ class MainActivity : Activity() {
         androidx.core.view.WindowCompat.enableEdgeToEdge(window)
         files = FileIo(this)
         state?.getString("pagae_save")?.let { p -> val f = File(p); if (f.isFile && f.canonicalPath.startsWith(files.sharedDir.canonicalPath)) pendingSave = f }
-        web = WebView(this); web.setBackgroundColor(BG)
         val root = FrameLayout(this); root.setBackgroundColor(BG)
-        root.addView(web, FrameLayout.LayoutParams(-1, -1))
         rootView = root; setContentView(root)
-        // every new session opens with the little book; the page underneath loads meanwhile and says when it can be shown
-        if (state == null && LightBook.introOn(this)) { com.ahmetefe.lumen.ui.Skin.load(this); intro = LightBook.intro(this, root, !com.ahmetefe.lumen.ui.Skin.light) }
+        // every new session opens with the film of the book and the black hole. It is asked for before the web view, which takes long
+        // to make: the film's own thread opens it meanwhile. The page underneath loads and says when it can be shown
+        if (state == null && LightBook.introOn(this)) intro = LightBook.intro(this, window.decorView as FrameLayout) { introShows = false; js("window.Lumen&&Lumen.onOpened&&Lumen.onOpened()") }
+        introShows = intro != null && !LightBook.reducedMotion(this)
+        web = WebView(this); web.setBackgroundColor(BG)
+        root.addView(web, 0, FrameLayout.LayoutParams(-1, -1))
 
         oriL = object : OrientationEventListener(this) {
             override fun onOrientationChanged(deg: Int) {
@@ -270,6 +272,8 @@ class MainActivity : Activity() {
         }
         // ---- the little book: the opening light and the reward (lightbook/) ----
         @JavascriptInterface fun appReady() { runOnUiThread { intro?.ready() } }
+        /** is the opening film still in front of the page? Then the first screen waits with its own entrance (Lumen.onOpened) */
+        @JavascriptInterface fun openingShows(): Boolean = introShows
         /** the opening light: [anim] 1/0 sets it, -1 asks ([sound] is kept for older pages; the opening has no sound) */
         @JavascriptInterface fun introPrefs(anim: Int, @Suppress("UNUSED_PARAMETER") sound: Int): String {
             val c = this@MainActivity
@@ -922,6 +926,7 @@ class MainActivity : Activity() {
 
     private var banner: Ads.Banner? = null
     private var intro: LightBook.Handle? = null
+    @Volatile private var introShows = false
 
     companion object {
         private val AD_TOK = Regex("[a-z0-9]{1,40}")

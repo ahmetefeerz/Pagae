@@ -101,3 +101,33 @@ smeared fog without single grains, and there was no way to fly around it. The le
 
 Level High, 390 × 844 at 1.5 points per pixel, during the journey: 16.6 ms for half of the frames, 17.6 ms or less for 95 %, 18.0 ms or less for 99 %, longest
 94 ms (includes taking the pictures). A frame of Ultra at 540 × 1170 takes about 2 ms. No phone has been measured yet.
+
+# 4.5: the book, the pages and the two worlds
+
+What was found before the work: the scene of 4.4 was a correct black hole without a story. Its disk was gas only, the scientific view was the same
+picture with labels, and the opening of the app was an older film of another book that passed through the app's busy main thread.
+
+| File | What it does |
+|---|---|
+| `web/js/efpages.js` | the book and thousands of pages, drawn with instancing into the same picture as the black hole. Orbits come from Kerr's equations; the bending comes from a cloth simulation (`flutter.bin`) |
+| `web/js/efsim.js` | the scientific simulation: test particles on geodesics, tilted and turning ellipses, the plunge inside the ISCO. `Lumen.kerrOrbit` holds the mathematics |
+| `web/js/eftale.js` | the story and its camera: closed book, open book, first page, orbit |
+| `web/js/effilm.js` | films and stills of the same scene for phones that cannot draw it |
+| `web/js/bookmatter.js` | paper and binding of the 3D reader |
+| `web/js/homestage.js` | the shelf on Home (`tools/home_shelf`) |
+| `android/.../lightbook/OpeningFilm.kt` | plays the opening film on a surface and a thread of its own |
+
+`space.sim.m` goes from 0 (cinematic) to 1 (scientific); everything between is the transition. How many pages are drawn depends on the level
+(`EfaiPages.STAGE`). What the pages do is physics for their orbits and art for their number, size and light: "What is real here?" in the app says so.
+
+## The opening
+
+The film of 4.4 was a TextureView: each picture had to pass through the main thread, which is busy while the web view starts. Measured on the emulator
+at a cold start, three times each, as the time between pictures that reached the screen:
+
+| | film starts after | longest gap in the film |
+|---|---|---|
+| 4.4.0 | 764, 732, 1511 ms | 434, 468, 533 ms |
+| 4.5.0 | 309, 274, 305 ms | 59, 60, 87 ms |
+
+The emulator has no hardware decoder, so it shows the small film of 30 pictures a second. No real phone was measured.

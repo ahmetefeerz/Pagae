@@ -290,9 +290,9 @@ void main() {
     if (!outsideUp) {
       const other = Math.abs(outer - spineX);
       p.set('u_mode', 2); p.set('u_cloth', g.inner.map((v) => v * lit)); p.set('u_rect_half', [(other + cw) / 2, ch / 2]); p.set('u_blur', rr);
-      p.set('u_shift', (cw - ov) / 2 - (cw - other) / 2); p.set('u_size', [cw + ov, ch]);
+      p.set('u_shift', (cw - ov) / 2 - (cw - other) / 2); p.set('u_size', [cw + ov, ch]); p.set('u_mir', c < 0 ? -1 : 1);
       p.mvp(M4.mul(this.projection(), M4.mul(boardBase, M4.mul(M4.translation(-ov, y - g.mTop), M4.scale(cw + ov, ch))))); this.quad.draw(); p.set('u_shift', 0);
-      p.set('u_cloth', g.leather);
+      p.set('u_cloth', g.leather); p.set('u_mir', 1);
     }
     // ---- page block and its top page
     const S = L.Stack, bend = this.bend, farX = spineX - sgn * pw, blockX = spineX + sgn * pw, fl = Math.min(farX, blockX), fr = Math.max(farX, blockX), tl = sgn > 0 ? g.tCov : g.tBlock, tr = sgn > 0 ? g.tBlock : g.tCov;

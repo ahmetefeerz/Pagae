@@ -13,7 +13,7 @@
   if ($('e-av')) $('e-av').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; apply(b.dataset.l); try { localStorage.setItem(KEY, cur); } catch (e2) { /* ignore */ } paint(); };
   /** the black hole behind the Efai panel of the reader: the one of the Efai tab, with the same theme and quality (efaisky.js) */
   function hole(canvas, sheet) {
-    let on = false; const sk = new L.efaiSky.Sky(canvas, sheet, { visible: () => on, talk: () => sheet.classList.contains('talk') });
+    let on = false; const sk = new L.efaiSky.Sky(canvas, sheet, { visible: () => on, pages: false, talk: () => sheet.classList.contains('talk') });
     return { sync: () => sk.run(), sky: sk, get running() { return sk.running; }, show(v) { if (v === on) return; on = v; sk.show(v); }, feel(w) { if (w === 'ask') sk.state(true, false); else { sk.state(false, false); sk.feel('done'); } } };
   }
   L.efaiLook = { LOOKS, apply, hole, get current() { return cur; } };
