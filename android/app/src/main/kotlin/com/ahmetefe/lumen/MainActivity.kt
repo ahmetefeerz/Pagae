@@ -110,7 +110,7 @@ class MainActivity : Activity() {
     /** the quiet sound of Efai's surroundings and the spoken question; both only tell the page what happens */
     private val sceneAudio by lazy { SceneAudio(applicationContext) { js("window.Lumen&&Lumen.efaiSound&&Lumen.efaiSound.hush('$it')") } }
     private val voice by lazy { VoiceInput(this) { event, text -> js("window.Lumen&&Lumen._hear&&Lumen._hear('$event'," + JSONObject.quote(text) + ")") } }
-    private var voiceLang: String? = null
+    private var voiceLang: String? = null; private var voiceWanted = false /* the page still waits for it */
     private fun tiltApply() {
         val want = tiltWanted && !isFinishing; if (want == tiltOn) return
         val sm = getSystemService(SENSOR_SERVICE) as? android.hardware.SensorManager ?: return
@@ -307,14 +307,14 @@ class MainActivity : Activity() {
         @JavascriptInterface fun voiceStart(lang: String?): Boolean {
             if (!voice.has()) return false
             runOnUiThread {
-                voiceLang = lang
+                voiceLang = lang; voiceWanted = true
                 if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) voiceGo()
                 else requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), REQ_HEAR)
             }
             return true
         }
         @JavascriptInterface fun voiceFinish() { runOnUiThread { voice.finish() } }
-        @JavascriptInterface fun voiceStop() { runOnUiThread { voice.stop() } }
+        @JavascriptInterface fun voiceStop() { runOnUiThread { voiceWanted = false; voice.stop() } }
         /** may Efai's surroundings be heard now? (SceneAudio.kt); why they have to stop later comes through Lumen.efaiSound.hush */
         @JavascriptInterface fun sceneSoundStart(): Boolean = inFront && sceneAudio.start()
         @JavascriptInterface fun sceneSoundStop() = sceneAudio.release()
@@ -707,7 +707,7 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(code: Int, perms: Array<String>, res: IntArray) {
         super.onRequestPermissionsResult(code, perms, res)
         if (code == REQ_HEAR) {
-            if (res.isNotEmpty() && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) voiceGo() else js("window.Lumen&&Lumen._hear&&Lumen._hear('error','permission')")
+            if (res.isNotEmpty() && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) { if (voiceWanted) voiceGo() } else js("window.Lumen&&Lumen._hear&&Lumen._hear('error','permission')")
             return
         }
         if (code != REQ_MIC) return

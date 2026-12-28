@@ -38,5 +38,6 @@
   };
   const WHY = (w) => (w === 'permission' ? T('Pagae may not use the microphone. You can allow it in the settings of your phone.', 'Pagae mikrofonu kullanamıyor. Telefonunun ayarlarından izin verebilirsin.') : w === 'none' ? T('I did not hear any words. Try again.', 'Bir söz duyamadım. Yeniden dene.') : w === 'network' ? T('Speech recognition needs a connection right now.', 'Konuşma tanıma şu anda bağlantı istiyor.') : T('Speech recognition did not work. Try again.', 'Konuşma tanıma çalışmadı. Yeniden dene.'));
   L._hear = (ev, v) => V._ev(ev, v);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) V.stop(); });
+  /* the question of the phone whether Pagae may listen hides the page for a moment: that is not leaving. Who did leave finds the microphone at rest again */
+  document.addEventListener('visibilitychange', () => { if (V.state !== 'ask') { if (document.hidden) V.stop(); } else if (!document.hidden) { clearTimeout(V.t); V.t = setTimeout(() => V.stop(), 4000); } });
 })();
