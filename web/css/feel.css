@@ -1,0 +1,63 @@
+/* Pagae 4.6 - objects and touch. One place for how things look when they are things, and how they answer a finger.
+ * Objects: <x-ob class="ob-NAME"> is a picture made in Blender (tools/objects). ::before is its body, ::after its accent parts in the colour of the theme.
+ * Touch: --t-press down, --t-release up again, --t-state for a small change, --t-long for the one large movement of a screen. */
+:root{--t-press:80ms;--t-release:190ms;--t-state:210ms;--t-long:340ms;--e-out:cubic-bezier(.2,.8,.2,1);--e-back:cubic-bezier(.3,1.5,.5,1);
+  --ob-body:url(../img/obj/body-d.webp);--om-body:url(../img/obj/moves-d.webp);--lip:rgba(255,255,255,.09);--under:rgba(0,0,0,.34)}
+html.light-ui{--ob-body:url(../img/obj/body-l.webp);--om-body:url(../img/obj/moves-l.webp);--lip:rgba(255,255,255,.75);--under:rgba(60,45,20,.16)}
+
+x-ob{position:relative;display:block;flex:none;width:var(--ob,44px);height:var(--ob,44px);transition:transform var(--t-release) var(--e-back);pointer-events:none}
+x-ob::before,x-ob::after{content:'';position:absolute;inset:0;background:var(--ob-body) var(--op)/var(--ob-size) no-repeat}
+x-ob::after{background:var(--ob-tint,var(--accent)) url(../img/obj/accent.webp) var(--op)/var(--ob-size) no-repeat;background-blend-mode:multiply;-webkit-mask:url(../img/obj/accent.webp) var(--op)/var(--ob-size) no-repeat;mask:url(../img/obj/accent.webp) var(--op)/var(--ob-size) no-repeat}
+/* the short films: a row of pictures; 0 is the thing at rest, the last one is the thing in use */
+x-ob.om{--op:calc(var(--of,0)*100%/var(--om-n)) var(--oy)}
+x-ob.om::before{background-image:var(--om-body);background-size:var(--om-size)}
+x-ob.om::after{background-image:url(../img/obj/moves-accent.webp);background-size:var(--om-size);-webkit-mask-image:url(../img/obj/moves-accent.webp);mask-image:url(../img/obj/moves-accent.webp);-webkit-mask-size:var(--om-size);mask-size:var(--om-size)}
+.ef,body.ef-on .bnav{--ob-body:url(../img/obj/body-d.webp);--om-body:url(../img/obj/moves-d.webp);--ob-tint:var(--e-accent)}   /* Efai is dark in every look */
+
+/* where they stand */
+.bnav x-ob{--ob:30px;margin:-2px 0 -1px;filter:saturate(.35) opacity(.72);transition:transform var(--t-release) var(--e-back),filter var(--t-state) var(--e-out)}
+.bnav button.on x-ob{filter:none;transform:translateY(-1px)}
+.bnav button:active{transform:none}.bnav button:active x-ob{transform:translateY(1px) scale(.9);transition-duration:var(--t-press)}
+.hb-acts i,.cr-kinds i,.cr-row i,.hb-due i{width:46px;height:46px;background:radial-gradient(60% 16% at 50% 93%,var(--under),transparent 72%)}
+.hb-acts button{gap:5px;min-height:92px}.cr-kinds i{width:54px;height:54px;margin:-2px 0 6px -3px}.cr-kinds x-ob{--ob:52px}.cr-row x-ob,.hb-due x-ob{--ob:42px}
+#opts-sheet .opt x-ob{--ob:40px}#opts-sheet .opt{gap:5px}.ot-often .chip x-ob{--ob:26px;margin:-3px 0 -3px -4px}
+#opts-sheet.searching .opt{grid-template-columns:40px 1fr}#opts-sheet.searching .opt x-ob{grid-row:1/3}
+details.sg>summary x-ob{--ob:36px;margin:-4px 0}
+.ef-doors x-ob{--ob:28px;margin:-4px 0}
+:is(.hb-acts button,.cr-kinds button,.cr-row,.opt,.hb-due,details.sg>summary,.ef-doors button):active x-ob{transform:translateY(1px) scale(.93);transition-duration:var(--t-press)}
+
+/* surfaces: light from above on the upper edge, a thin shade under the lower one. Pressed, the thing goes down and the light goes with it */
+.btn,.fab,.icon-btn,.chip,.opt,.qs-t,.cr-kinds button,.hb-acts button,.cr-efai,.hb-ws button,.seg button,.lib-chips button,.sbtn,.pill-btn,.mode,.pf-row{transition:transform var(--t-release) var(--e-back),background-color var(--t-state) var(--e-out),box-shadow var(--t-state) var(--e-out),color var(--t-state),border-color var(--t-state)}
+.btn:not(.primary),.opt,.qs-t,.cr-kinds button,.hb-acts button,.cr-rows:not(dl),.hb-due{box-shadow:inset 0 1px 0 var(--lip),0 1px 2px -1px var(--under)}
+.btn.primary,.fab{background-image:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,0) 46%,rgba(0,0,0,.07))}
+.btn.primary{box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -1px 0 rgba(0,0,0,.14),0 8px 18px -10px rgba(var(--accent-rgb),.7)}
+.fab{box-shadow:inset 0 1px 0 rgba(255,255,255,.32),inset 0 -1px 0 rgba(0,0,0,.14),0 12px 26px -8px rgba(var(--accent-rgb),.65)}
+:is(.btn,.fab,.opt,.qs-t,.cr-kinds button,.hb-acts button,.cr-efai,.hb-ws button,.mode,.chip,.sbtn):not(:disabled):active{transform:translateY(1px) scale(.975);transition-duration:var(--t-press)}
+.btn:not(.primary):not(:disabled):active,:is(.opt,.qs-t,.cr-kinds button,.hb-acts button):active{box-shadow:inset 0 2px 5px -2px rgba(0,0,0,.45);filter:none}
+.btn.primary:not(:disabled):active,.fab:active{box-shadow:inset 0 2px 6px -1px rgba(0,0,0,.35),0 2px 6px -4px rgba(var(--accent-rgb),.7);filter:none}
+.icon-btn>svg,.icon-btn>x-ob,.pill-btn>svg{transition:transform var(--t-release) var(--e-back),opacity var(--t-state)}
+.icon-btn:active>svg,.icon-btn:active>x-ob,.pill-btn:active>svg{transform:translateY(.5px) scale(.88);transition-duration:var(--t-press)}
+.btn:disabled,.fab:disabled{box-shadow:none;background-image:none}
+.btn.ghost{box-shadow:inset 0 0 0 1px var(--line),inset 0 1px 0 var(--lip)}.opt.has-ob{display:grid;grid-template-columns:42px 1fr;column-gap:14px;align-items:center}.opt.has-ob x-ob{--ob:42px;grid-row:1/3}.opt.has-ob>b{align-self:end}.opt.has-ob>span{align-self:start}
+/* one of several: the chosen one stands up out of its row */
+.seg{box-shadow:inset 0 1px 3px -1px rgba(0,0,0,.4)}html.light-ui .seg{box-shadow:inset 0 1px 3px -1px rgba(60,45,20,.28)}
+.seg button.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.26),0 2px 6px -3px rgba(0,0,0,.6)}.seg button:active{transform:scale(.97);transition-duration:var(--t-press)}
+/* the switch: its knob is squeezed while the finger is on it and arrives with a little weight */
+.switch input[type=checkbox]{box-shadow:inset 0 1px 3px rgba(0,0,0,.35);transition:background var(--t-state) var(--e-out)}
+.switch input[type=checkbox]::after{background:linear-gradient(180deg,#fff,#e4e6ea);transition:transform var(--t-state) var(--e-back),width var(--t-press),margin var(--t-press)}
+.switch input[type=checkbox]:active::after{width:28px}.switch input[type=checkbox]:checked:active::after{margin-inline-start:-4px}
+/* done: the picture of the button turns into a tick for a moment */
+.did{position:relative}.did>svg{opacity:0;transform:scale(.6)}
+.did::after{content:'';position:absolute;inset:0;margin:auto;width:20px;height:20px;background:currentColor;-webkit-mask:var(--tick) center/contain no-repeat;mask:var(--tick) center/contain no-repeat;animation:didIn var(--t-state) var(--e-back)}
+:root{--tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.500l4.500 4.500L19 7' fill='none' stroke='%23000' stroke-width='2.600' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+@keyframes didIn{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
+.pop>svg{animation:popIn var(--t-long) var(--e-back)}@keyframes popIn{0%{transform:scale(.7)}55%{transform:scale(1.16)}to{transform:none}}
+
+/* calm: colours and light still answer, nothing moves */
+html.rm :is(x-ob,.btn,.fab,.icon-btn>svg,.chip,.opt,.qs-t,.sbtn,.mode,.seg button,.cr-kinds button,.hb-acts button,.cr-efai,.hb-ws button,.bnav button){transform:none!important;transition-property:background-color,color,box-shadow,filter}
+html.rm :is(.did::after,.pop>svg){animation:none}html.rm .switch input[type=checkbox]::after{transition:none}
+@media (prefers-contrast:more){.btn,.opt,.qs-t,.cr-kinds button,.hb-acts button{outline:1px solid var(--line)}}
+@media (forced-colors:active){x-ob{forced-color-adjust:none}}
+.pf-row x-ob{--ob:32px;margin:-6px 0}.ef-menu x-ob{--ob:34px;margin:-4px 0}.add-kinds x-ob{--ob:46px;margin:-4px 0 -2px}.add-kinds button{box-shadow:inset 0 1px 0 var(--lip),0 1px 2px -1px var(--under);background:var(--panel2);transition:transform var(--t-release) var(--e-back)}
+:is(.add-kinds button,.pf-row,.ef-menu button):active x-ob{transform:translateY(1px) scale(.93);transition-duration:var(--t-press)}.add-kinds button:active{transform:translateY(1px) scale(.975);transition-duration:var(--t-press)}
+.nh-quick x-ob{--ob:34px;margin:-4px 0}.nh-folder x-ob{--ob:44px}

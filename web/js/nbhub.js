@@ -12,7 +12,7 @@
   const ago = (t) => { if (!t) return ''; const m = Math.round((Date.now() - t) / 60000); if (m < 1) return T('just now', 'az önce'); if (m < 60) return T('{0} min ago', '{0} dk önce').replace('{0}', m); const h = Math.round(m / 60); if (h < 24) return T('{0} h ago', '{0} sa önce').replace('{0}', h); return new Date(t).toLocaleDateString(); };
   const UNT = () => T('Untitled page', 'Adsız sayfa');
   const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-  const ICON = { nb: ic('<path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M6 3v18M9 8h7M9 12h7"/>'), quick: ic('<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>'), find: ic('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>'), imp: ic('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'), folder: ic('<path d="M3 7h6l2 2h10v10H3z"/>') };
+  const ICON = L.ob ? { nb: L.ob('notebook'), quick: L.ob('quick'), find: L.ob('search'), imp: L.ob('imp'), folder: L.ob('file') } : { nb: ic('<path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M6 3v18M9 8h7M9 12h7"/>'), quick: ic('<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>'), find: ic('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>'), imp: ic('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'), folder: ic('<path d="M3 7h6l2 2h10v10H3z"/>') };
 
   // ---- the tab ------------------------------------------------------------------------------------------------------------
   async function render() {
@@ -21,7 +21,7 @@
     for (const b of all) if (!N.readIdx()[b.id]) await reindex(b); // notebooks restored from a backup get their search entry
     const focusQ = document.activeElement && document.activeElement.id === 'nh-q';
     let h = (L.hub.backTo ? L.hub.backTo('notes') : '') + `<h1 class="hb-h1">${esc(T('Notes', 'Notlar'))}</h1>`
-      + `<label class="nh-search">${ICON.find}<input id="nh-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(T('Search titles, text, #tags and files', 'Başlık, metin, #etiket ve dosya ara'))}" value="${esc(st.q)}" aria-label="${esc(T('Search notes', 'Notlarda ara'))}"></label>`;
+      + `<label class="nh-search">${ic('<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>')}<input id="nh-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="${esc(T('Search titles, text, #tags and files', 'Başlık, metin, #etiket ve dosya ara'))}" value="${esc(st.q)}" aria-label="${esc(T('Search notes', 'Notlarda ara'))}"></label>`;
     if (st.q.trim()) { h += results(N.search(st.q, ids)); hub.innerHTML = h; keepFocus(focusQ); return; }
     h += `<div class="nh-quick"><button data-nh="new">${ICON.nb}<span>${esc(T('New notebook', 'Yeni not defteri'))}</span></button><button data-nh="quick">${ICON.quick}<span>${esc(T('Quick note', 'Hızlı not'))}</span></button><button data-nh="find">${ICON.find}<span>${esc(T('Search', 'Ara'))}</span></button><button data-nh="import">${ICON.imp}<span>${esc(T('Import', 'İçe aktar'))}</span></button></div>`;
     const marked = await marks();

@@ -1,5 +1,16 @@
 # Pagae — Değişiklik günlüğü
 
+## 4.6.0 (versionCode 97) — Elle tutulur arayüz (ara sürüm)
+
+- Uygulamanın simgeleri artık birer nesne: Blender'da modellenmiş 68 küçük 3D simge. Ana sayfa, Oluştur, Araçlar, Ayarlar, Profil, Not defterleri ve Efai menüleri aynı dili konuşuyor.
+- Simgeler dört malzemeden yapıldı: seramik, saten metal, kâğıt ve temanın vurgu rengi. Renkleri seçtiğin temaya, gövdeleri açık ya da koyu görünüme uyuyor.
+- Alt çubuktaki sekmeler seçilince bir kez hareket ediyor: evin kapısı açılıyor, raftan kitap çıkıyor, kalem satırı yazıyor, kara deliğin maddesi dönüyor. Boştayken hiçbir şey çizilmiyor.
+- Efai'nin işareti yenilendi: yıldız yerine ışığı büken bir kara delik ve onu saran madde.
+- Butonlar basınca aşağı iniyor, bırakınca geri geliyor; seçili düğme yerinden yükseliyor, anahtarların topuzu parmağın altında esniyor. Kopyala düğmesi işi bitince kendi üstünde onay gösteriyor.
+- Yeni ayar: Genel > Dokunma hissi (telefonunun dokunma ayarına uyar).
+- Hareketi azalt açıkken renk ve ışık yanıt verir, hiçbir şey yer değiştirmez.
+- Bu sürüm Play'e gönderilmedi; kapsamlı testleri 4.7 ile birlikte yapılacak.
+
 ## 4.5.0 (versionCode 96) — Kitaptan kara deliğe
 
 ### Kara delik ve kitap

@@ -9,7 +9,7 @@
 A PDF, EPUB, comic and Office reader for Android that renders documents as a real **3D book** and pairs it with a notebook, a document scanner, a cover studio and **Efai**, an AI study assistant that shows the page behind every answer.
 
 [![Google Play](https://img.shields.io/badge/Google_Play-Live-34A853?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=com.ahmetefe.pagae)
-![Version](https://img.shields.io/badge/version-4.5.0_(96)-6E56CF)
+![Version](https://img.shields.io/badge/version-4.6.0_(97)-6E56CF)
 ![Android](https://img.shields.io/badge/Android-7.0%2B_·_target_SDK_36-3DDC84?logo=android&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Compose_·_Room-7F52FF?logo=kotlin&logoColor=white)
 ![WebGL2](https://img.shields.io/badge/WebGL_2-custom_page_renderer-990000?logo=webgl&logoColor=white)

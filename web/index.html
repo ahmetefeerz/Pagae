@@ -11,6 +11,8 @@
 <link rel="stylesheet" href="css/efai.css">
 <link rel="stylesheet" href="css/pejo.css">
 <link rel="stylesheet" href="css/pgd.css">
+<link rel="stylesheet" href="css/objects.css">
+<link rel="stylesheet" href="css/feel.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -25,10 +27,11 @@
     <symbol id="i-scroll" viewBox="0 0 24 24"><path d="M12 4v13M7 12l5 5 5-5M6 21h12"/></symbol>
     <symbol id="i-aa" viewBox="0 0 24 24"><path d="M3 18l5-12 5 12M5 14h6M15 18l3.5-8 3.5 8M16.3 15.5h4.4"/></symbol>
     <symbol id="efai-mark" viewBox="0 0 100 100">
-      <!-- Efai: a silver ring, a blue orbit and a four-point star (drawn after the owner's Efai logo) -->
-      <ellipse cx="50" cy="53" rx="41" ry="12.5" fill="none" stroke="url(#efg-e)" stroke-width="3.2" stroke-linecap="round"/>
-      <g transform="rotate(-33 50 50)"><path fill-rule="evenodd" stroke="none" d="M50 27c24.300 0 44 10.300 44 23s-19.700 23-44 23S6 62.700 6 50s19.700-23 44-23Zm2.500 3.800c-21.800 0-39.500 8.600-39.500 19.200s17.700 19.200 39.500 19.200S92 60.600 92 50s-17.700-19.200-39.500-19.200Z" fill="url(#efg-r)"/></g>
-      <path stroke="none" d="M50 32c1 12.200 4.300 16.300 22 18-17.700 1.700-21 5.800-22 18-1-12.200-4.300-16.300-22-18 17.700-1.700 21-5.800 22-18Z" fill="url(#efg-s)"/>
+      <!-- Efai: the hole, its ring of light, the light bent over the top and the disc that passes in front (4.6; the same thing as the object in tools/objects) -->
+      <path d="M24 44C8 50 3 58 7 62" fill="none" stroke="url(#efg-e)" stroke-width="5" stroke-linecap="round"/>
+      <path d="M18 50A32.500 32.500 0 0 1 82 46" fill="none" stroke="url(#efg-e)" stroke-width="5.500" stroke-linecap="round"/>
+      <circle cx="50" cy="52" r="24" fill="#000" stroke="url(#efg-r)" stroke-width="3.400"/>
+      <path stroke="none" d="M5 58c1.500-5 8-2.500 13-.5 18 7 45 6.500 62-2.500 5.500-3 6-6 2.500-9.500 8.500 1.500 13 5.500 12.500 10.500-1.200 10.500-22 18.500-46 18.500C24 74.500 3 66.500 5 58Z" fill="url(#efg-e)"/>
     </symbol>
   </defs>
 </svg>
@@ -731,6 +734,7 @@
     <h3>Screen</h3>
     <label class="row switch"><div><strong>Full screen</strong><p>Hides the phone's status and navigation bars. Always on when the phone is on its side. Swipe from the edge to peek.</p></div><input id="s-full" type="checkbox"></label>
     <label class="row switch"><div><strong>Keep screen on</strong><p>Stops the screen from dimming while you read.</p></div><input id="o-awake" type="checkbox"></label>
+    <label class="row switch"><div><strong>Touch feedback</strong><p>A very light tick when you press a main button. It follows the touch setting of your phone.</p></div><input id="s-touch" type="checkbox"></label>
     <label class="row switch"><div><strong>Keep buttons clear of the camera</strong><p>In full screen, moves the top buttons away from the front camera or notch.</p></div><input type="checkbox" id="s-cam" checked></label>
     <div class="row col"><div><strong>Extra top margin</strong><p>Phones differ - raise this if a button still touches the camera.</p></div>
       <div class="seg four" id="s-camx"><button data-v="0" class="on">0</button><button data-v="10">10</button><button data-v="20">20</button><button data-v="30">30</button></div></div>
@@ -1016,6 +1020,7 @@
 <script src="js/paper.js"></script>
 <script src="js/tourart.js"></script>
 <script src="js/onboard.js"></script>
+<script src="js/feel.js"></script>
 <script src="js/toolicons.js"></script>
 <script src="js/comicui.js"></script>
 <script src="js/a11y.js"></script>

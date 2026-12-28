@@ -105,10 +105,10 @@
   // 1.6: what to add - a file, a new photo album or a scan - instead of going straight to the file picker
   $('btn-add').onclick = () => {
     if (!L.album) return $('picker').click();
-    const H = L.hub, G = L.pgd && L.pgd.app, row = (k, t, d) => `<button class="opt" data-add="${k}"><b>${esc(t)}</b><span>${esc(d)}</span></button>`;
+    const H = L.hub, G = L.pgd && L.pgd.app, thing = { file: 'file', notebook: 'notebook', quick: 'quick', scan: 'scan', album: 'album', sample: 'book', samples: 'sample' }, row = (k, t, d) => `<button class="opt${L.ob ? ' has-ob' : ''}" data-add="${k}">${L.ob ? L.ob(thing[k] || 'doc') : ''}<b>${esc(t)}</b><span>${esc(d)}</span></button>`;
     $('ls-title').textContent = T('Add or create', 'Ekle ya da oluştur');
     $('ls-body').innerHTML = row('file', T('A book or document', 'Kitap veya belge'), T('PDF, EPUB, comic (CBZ), Word, Excel, PowerPoint or Pagae document from your phone.', 'Telefonundan PDF, EPUB, çizgi roman (CBZ), Word, Excel, PowerPoint ya da Pagae belgesi.'))
-      + (G && H && H.KINDS ? `<h3 class="add-h">${esc(T('New document', 'Yeni belge'))}</h3><div class="add-kinds">${H.KINDS().filter((k) => k[0] !== 'import').map(([k, n]) => `<button data-add="doc:${k}">${H.kindIcon(k)}<span>${esc(n)}</span></button>`).join('')}<button data-add="doc:efai"><svg class="ef-mk" viewBox="0 0 100 100" aria-hidden="true"><use href="#efai-mark"/></svg><span>${esc(T('With Efai', 'Efai ile'))}</span></button></div>` : '')
+      + (G && H && H.KINDS ? `<h3 class="add-h">${esc(T('New document', 'Yeni belge'))}</h3><div class="add-kinds">${H.KINDS().filter((k) => k[0] !== 'import').map(([k, n]) => `<button data-add="doc:${k}">${H.kindIcon(k)}<span>${esc(n)}</span></button>`).join('')}<button data-add="doc:efai">${L.ob ? L.ob('efai') : '<svg class="ef-mk" viewBox="0 0 100 100" aria-hidden="true"><use href="#efai-mark"/></svg>'}<span>${esc(T('With Efai', 'Efai ile'))}</span></button></div>` : '')
       + (L.nbhub ? row('notebook', T('New notebook', 'Yeni not defteri'), T('Typed notes, to-dos, pictures and voice recordings; write by hand in the 3D book.', 'Yazılı notlar, yapılacaklar, resimler ve ses kayıtları; 3B kitapta elle yaz.')) : '')
       + (L.nbedit ? row('quick', T('Quick note', 'Hızlı not'), T('Opens straight to an empty page; saved as you type.', 'Doğrudan boş bir sayfa açar; yazdıkça kaydedilir.')) : '')
       + ($('btn-scan') ? row('scan', T('Scan a document', 'Belge tara'), T('Use the camera to make a clean PDF.', 'Kamerayla temiz bir PDF yap.')) : '')

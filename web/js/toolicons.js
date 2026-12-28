@@ -15,7 +15,9 @@
     'o-compare': '<rect x="3.500" y="4" width="7" height="16" rx="1.200"/><rect x="13.500" y="4" width="7" height="16" rx="1.200"/><path d="M5.500 8h3M5.500 11h3M15.500 8h3M15.500 14h3"/>', 'o-stats': '<path d="M4 19h16M6 15l4-5 3.500 3L19 6"/><path d="M15 6h4v4"/>', 'o-wrapped': '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 15V12M12 15V8.500M16 15v-4.500"/>',
     'o-more': '<circle cx="12" cy="12" r="3"/><path d="M12 3.500v3M12 17.500v3M3.500 12h3M17.500 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2"/>', 'o-display': '<rect x="6.500" y="3" width="11" height="18" rx="2.200"/><path d="M11 18h2"/>', 'o-a11y': '<circle cx="12" cy="4.800" r="1.600"/><path d="M4.500 8.500c5 1.500 10 1.500 15 0M12 9.500v5M12 14.500L8.500 21M12 14.500l3.500 6.500"/>',
   };
-  const icon = (id) => `<svg class="ot-i" viewBox="0 0 24 24" aria-hidden="true">${D[id] || '<path d="M12 5v14M5 12h14"/>'}</svg>`;
+  /** 4.6: every tool is a small thing (tools/objects); the drawings above stay for tools that have none yet */
+  const THING = { 'o-draw': 'draw', 'o-hls': 'marker', 'o-study': 'study', 'o-translate': 'translate', 'o-cmap': 'cmap', 'o-analyse': 'analyse', 'o-switch': 'swap', 'o-comicset': 'sliders', 'o-comic': 'comic', 'o-book3d': 'book', 'o-epub': 'letters', 'o-view': 'search', 'o-paper': 'palette', 'o-nav': 'contents', 'o-reflow': 'reflow', 'o-nview': 'strip', 's-nbook': 'book', 'o-focus': 'timer', 'o-readonly': 'lock', 'o-rotate': 'rotate', 'o-ostudio': 'create', 'o-oedit': 'fixdoc', 'o-odoc': 'doc', 'o-pdftools': 'wrench', 'o-ocr': 'scan', 'o-sign': 'sign', 'o-compare': 'compare', 'o-stats': 'chart', 'o-wrapped': 'summary', 'o-more': 'settings', 'o-display': 'phone', 'o-a11y': 'access' };
+  const icon = (id) => (window.Lumen.ob && THING[id] ? window.Lumen.ob(THING[id]) : `<svg class="ot-i" viewBox="0 0 24 24" aria-hidden="true">${D[id] || '<path d="M12 5v14M5 12h14"/>'}</svg>`);
   for (const b of document.querySelectorAll('#opts-sheet .opt[id]')) b.insertAdjacentHTML('afterbegin', icon(b.id));
   window.Lumen.toolIcon = icon;
 })();

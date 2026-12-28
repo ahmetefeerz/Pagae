@@ -1,0 +1,15 @@
+/* Made by tools/objects/sheet.py. Do not edit. */
+:root{--ob-size:1000% 700%;--om-size:1200% 700%;--om-n:11}
+.ob-access{--op:0% 0%}.ob-album{--op:11.1111% 0%}.ob-analyse{--op:22.2222% 0%}.ob-bell{--op:33.3333% 0%}.ob-blank{--op:44.4444% 0%}.ob-book{--op:55.5556% 0%}
+.ob-bookmark{--op:66.6667% 0%}.ob-camera{--op:77.7778% 0%}.ob-chart{--op:88.8889% 0%}.ob-clock{--op:100% 0%}.ob-cloud{--op:0% 16.6667%}.ob-cmap{--op:11.1111% 16.6667%}
+.ob-comic{--op:22.2222% 16.6667%}.ob-compare{--op:33.3333% 16.6667%}.ob-contents{--op:44.4444% 16.6667%}.ob-create{--op:55.5556% 16.6667%}.ob-doc{--op:66.6667% 16.6667%}.ob-download{--op:77.7778% 16.6667%}
+.ob-draw{--op:88.8889% 16.6667%}.ob-drive{--op:100% 16.6667%}.ob-efai{--op:0% 33.3333%}.ob-export{--op:11.1111% 33.3333%}.ob-file{--op:22.2222% 33.3333%}.ob-film{--op:33.3333% 33.3333%}
+.ob-fixdoc{--op:44.4444% 33.3333%}.ob-gift{--op:55.5556% 33.3333%}.ob-globe{--op:66.6667% 33.3333%}.ob-heart{--op:77.7778% 33.3333%}.ob-home{--op:88.8889% 33.3333%}.ob-imp{--op:100% 33.3333%}
+.ob-info{--op:0% 50%}.ob-lesson{--op:11.1111% 50%}.ob-letters{--op:22.2222% 50%}.ob-library{--op:33.3333% 50%}.ob-lock{--op:44.4444% 50%}.ob-marker{--op:55.5556% 50%}
+.ob-mic{--op:66.6667% 50%}.ob-moon{--op:77.7778% 50%}.ob-newchat{--op:88.8889% 50%}.ob-notebook{--op:100% 50%}.ob-palette{--op:0% 66.6667%}.ob-phone{--op:11.1111% 66.6667%}
+.ob-profile{--op:22.2222% 66.6667%}.ob-quality{--op:33.3333% 66.6667%}.ob-quick{--op:44.4444% 66.6667%}.ob-reflow{--op:55.5556% 66.6667%}.ob-rotate{--op:66.6667% 66.6667%}.ob-sample{--op:77.7778% 66.6667%}
+.ob-scan{--op:88.8889% 66.6667%}.ob-search{--op:100% 66.6667%}.ob-settings{--op:0% 83.3333%}.ob-share{--op:11.1111% 83.3333%}.ob-shield{--op:22.2222% 83.3333%}.ob-sign{--op:33.3333% 83.3333%}
+.ob-sliders{--op:44.4444% 83.3333%}.ob-slides{--op:55.5556% 83.3333%}.ob-social{--op:66.6667% 83.3333%}.ob-sound{--op:77.7778% 83.3333%}.ob-strip{--op:88.8889% 83.3333%}.ob-study{--op:100% 83.3333%}
+.ob-summary{--op:0% 100%}.ob-swap{--op:11.1111% 100%}.ob-table{--op:22.2222% 100%}.ob-timer{--op:33.3333% 100%}.ob-translate{--op:44.4444% 100%}.ob-trash{--op:55.5556% 100%}
+.ob-voice{--op:66.6667% 100%}.ob-wrench{--op:77.7778% 100%}
+.om-home{--oy:0%}.om-library{--oy:16.6667%}.om-efai{--oy:33.3333%}.om-create{--oy:50%}.om-social{--oy:66.6667%}.om-book{--oy:83.3333%}.om-voice{--oy:100%}
