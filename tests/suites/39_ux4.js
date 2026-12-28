@@ -43,7 +43,7 @@ test('4.0 reading question: asked once, remembered by default', async ({ boot })
 });
 test('4.0 tools: a grid with a picture for each tool, the last used first, search kept', async ({ boot }) => {
   const { ctx, p, errors } = await boot(); await sample(p); await p.evaluate(() => Lumen.app.openOpts()); await p.waitForTimeout(250);
-  const g = await p.evaluate(() => { const v = [...document.querySelectorAll('#opts-sheet .opt[id]')].filter((e) => e.checkVisibility()); const a = v[0].getBoundingClientRect(), b = v[1].getBoundingClientRect(); return { n: v.length, no: v.filter((e) => !e.querySelector('.ot-i')).map((e) => e.id), row: Math.abs(a.top - b.top) < 2, small: v.filter((e) => e.getBoundingClientRect().height < 48).map((e) => e.id) }; });
+  const g = await p.evaluate(() => { const v = [...document.querySelectorAll('#opts-sheet .opt[id]')].filter((e) => e.checkVisibility()); const a = v[0].getBoundingClientRect(), b = v[1].getBoundingClientRect(); return { n: v.length, no: v.filter((e) => !e.querySelector('.ot-i, x-ob')).map((e) => e.id), row: Math.abs(a.top - b.top) < 2, small: v.filter((e) => e.getBoundingClientRect().height < 48).map((e) => e.id) }; });
   assert(g.n > 8 && !g.no.length && g.row && !g.small.length, JSON.stringify(g));
   await p.evaluate(() => localStorage.setItem('pagae.toollast', '[]')); await p.fill('#ot-q', 'odak'); await p.waitForTimeout(150); assert(await p.evaluate(() => [...document.querySelectorAll('#opts-sheet .opt[id]')].filter((e) => e.checkVisibility()).length) <= 2, 'search narrows');
   assert(!errors.length, errors.join(' | ')); await ctx.close();

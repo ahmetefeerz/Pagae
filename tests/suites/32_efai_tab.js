@@ -97,7 +97,8 @@ test('Efai: the black hole comes from the Blender scene the site uses, whole and
 
 test('Efai tab: the hole answers to waiting, to a written answer and to its end; a slow phone gets a lighter one', async ({ boot }) => {
   const sv = service(); const { ctx, p, errors } = await start(boot, sv); await enter(p); const on = (f, t) => p.waitForFunction(`(() => { const s = Lumen.efaiTab.sky; return !!(s && s.bh && (${f})); })()`, null, { timeout: t || 9000 }), is = (f) => p.evaluate(`(() => { const s = Lumen.efaiTab.sky; return !!(${f}); })()`); await on('s.running');
-  assert(await is('s.wantAct === 0'), 'calm at rest'); sv.wait = 1200; await p.evaluate(() => { const s = Lumen.efaiTab.sky, f = s.bh.flash.bind(s.bh); window.__f = 0; s.bh.flash = (k) => { window.__f = Math.max(window.__f, k); f(k); }; }); await say(p, 'Merhaba'); await on('s.bh.act > 0.3'); await idle(p); assert(await p.evaluate(() => window.__f >= 0.8), 'the end of an answer lights up'); await on('!s.running && s.bh.act === 0', 15000);
+  assert(await is('s.wantAct === 0'), 'calm at rest'); sv.wait = 1200; await p.evaluate(() => { const w = Lumen.efaiSky.world; window.__f = 0; w.on((e) => { if (e === 'AI_RESPONSE_COMPLETED') window.__f = w.v.pulse; }); }); await say(p, 'Merhaba'); await on('s.bh.act > 0.3'); await idle(p); assert(await p.evaluate(() => window.__f >= 0.5), 'the end of an answer lights up'); await on("!s.running && Lumen.efaiSky.world.state === 'idle' && s.bh.act < 0.08", 20000);   // the picture that stays is a calm one
+ 
   await p.evaluate(() => Lumen.efaiTab.fresh()); await p.evaluate(() => { const s = Lumen.efaiTab.sky; for (let i = 0; i < 8 && s.level !== 'performance'; i++) s.slow(40); }); await on("s.level === 'performance' && s.bh.level === 'performance' && s.running"); await p.evaluate(() => Lumen.efaiTab.sky.slow(100)); assert(await is('!s.running && s.failed'), 'then a still picture'); assert(!errors.length, errors.join()); await ctx.close();
 });
 

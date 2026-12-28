@@ -32,7 +32,7 @@
       ['f', 'cine', T('Always the full approach', 'Her zaman tam yaklaşma'), T('The camera goes all the way in for each question. The answer never waits for it.', 'Kamera her soruda sonuna kadar içeri girer. Yanıt bunu hiç beklemez.')]]],
   ];
   const get = (k) => (k.startsWith('s:') ? S[k.slice(2)] : W[k]), put = (k, v) => (k.startsWith('s:') ? K.sound.change(k.slice(2), v) : K.setWorld(k, v));
-  const e = (s) => A.esc(s), slider = (k, n, a, b, note) => `<label class="efp-r"><span><b>${e(n)}</b><output>${pct(get(k))}</output></span><input type="range" data-k="${k}" min="${a}" max="${b}" step="0.05" value="${get(k)}">${note ? `<em>${e(note)}</em>` : ''}</label>`;
+  const e = (s) => A.esc(s), slider = (k, n, a, b, note) => `<label class="efp-r"><span><b>${e(n)}</b><output>${pct(get(k))}</output></span><input type="range" aria-label="${e(n)}" data-k="${k}" min="${a}" max="${b}" step="0.05" value="${get(k)}">${note ? `<em>${e(note)}</em>` : ''}</label>`;
   const flag = (k, n, note) => `<label class="efp-f"><span><b>${e(n)}</b>${note ? `<em>${e(note)}</em>` : ''}</span><input type="checkbox" role="switch" data-k="${k}"${get(k) !== false && get(k) ? ' checked' : ''}></label>`;
   const chips = (k, n, list, note, hide) => `${hide ? '' : `<p class="efp-h">${e(n)}</p>`}<div class="efp-q" role="radiogroup" aria-label="${e(n)}">${list.map(([id, name]) => `<button type="button" role="radio" aria-checked="${id === get(k)}" data-k="${k}" data-v="${id}" class="${id === get(k) ? 'on' : ''}">${e(name)}</button>`).join('')}</div>${note ? `<p class="efp-n">${e(note)}</p>` : ''}`;
   const row = (x) => (x[0] === 'r' ? slider(...x.slice(1)) : x[0] === 'f' ? flag(...x.slice(1)) : chips(...x.slice(1)));

@@ -66,13 +66,14 @@
     creative: { look: { order: -0.12, breath: 0.4, orbit: -0.05, glow: 0.06 }, ways: [3, 2], sound: 'warm' }, image: { look: { glow: 0.08, ring: 0.05 }, ways: [3, 4], sound: 'glass' },
     voice: { look: { lean: 0.15 }, ways: [3, 0], sound: 'warm' }, long: { look: { disk: -0.10, tense: -0.08, order: 0.10 }, ways: [0, 5], sound: 'deep' },
   };
+  // \b knows Latin letters only: a word that begins with ş, ö, ç or a Cyrillic letter would never be found
   const SIGNS = [
-    ['code', /```|[{};]\s*$|=>|\b(?:function|const|class|import|return|def|void|SELECT|npm|git|python|javascript|typescript|kotlin|java|c\+\+|rust|sql|html|css|regex|api|json|algoritma|algorithm|kod(?:u|la|lama)?|code|bug|debug|derle|compile)\b/im],
-    ['math', /[∫∑√π≤≥≠∞]|\d\s*[-+*/^=]\s*\d|\b(?:x|y|n)\s*[\^=]|\b(?:integral|türev|limit|denklem|matris|olasılık|geometri|teorem|ispat|logaritma|trigonometri|equation|derivative|matrix|probability|theorem|proof|geometry|algebra|calculus|gleichung|ableitung|ecuación|équation|уравнение|интеграл)\w*/iu],
-    ['creative', /\b(?:şiir|hikaye|hikâye|öykü|masal|senaryo|slogan|şarkı sözü|deneme yaz|hayal|poem|story|tale|lyrics|screenplay|slogan|imagine|creative|gedicht|geschichte|poema|historia|poème|histoire|стих|рассказ)\w*/iu],
-    ['image', /\b(?:görsel|resim|fotoğraf|grafiğ|şekil|image|picture|photo|figure|diagram|bild|imagen|изображение)\w*/iu],
-    ['document', /\b(?:özet|sayfa|bölüm|belge|kitap|paragraf|makale|summar|page|chapter|document|book|paragraph|article|zusammenfass|kapitel|resumen|résum|документ|глава)\w*/iu],
-    ['science', /\b(?:kara delik|kuantum|görelilik|atom|molekül|hücre|evrim|galaksi|yıldız|kimya|fizik|biyoloji|dna|enerji|deney|black hole|quantum|relativity|molecule|cell|evolution|galaxy|star|chemistry|physics|biology|energy|experiment|gravity|spacetime|kütle ?çekim|physik|chemie|física|química|физика|химия)\w*/iu],
+    ['code', /```|[{};]\s*$|=>|(?<![\p{L}\d_])(?:function|const|class|import|return|def|void|SELECT|npm|git|python|javascript|typescript|kotlin|java|c\+\+|rust|sql|html|css|regex|api|json|algoritma|algorithm|kod(?:u|la|lama)?|code|bug|debug|derle|compile)(?![\p{L}\d_])/imu],
+    ['math', /[∫∑√π≤≥≠∞]|\d\s*[-+*/^=]\s*\d|(?<![\p{L}\d_])(?:x|y|n)\s*[\^=]|(?<![\p{L}\d_])(?:integral|türev|limit|denklem|matris|olasılık|geometri|teorem|ispat|logaritma|trigonometri|equation|derivative|matrix|probability|theorem|proof|geometry|algebra|calculus|gleichung|ableitung|ecuación|équation|уравнение|интеграл)\w*/iu],
+    ['creative', /(?<![\p{L}\d_])(?:şiir|hikaye|hikâye|öykü|masal|senaryo|slogan|şarkı sözü|deneme yaz|hayal|poem|story|tale|lyrics|screenplay|slogan|imagine|creative|gedicht|geschichte|poema|historia|poème|histoire|стих|рассказ)\w*/iu],
+    ['image', /(?<![\p{L}\d_])(?:görsel|resim|fotoğraf|grafiğ|şekil|image|picture|photo|figure|diagram|bild|imagen|изображение)\w*/iu],
+    ['document', /(?<![\p{L}\d_])(?:özet|sayfa|bölüm|belge|kitap|paragraf|makale|summar|page|chapter|document|book|paragraph|article|zusammenfass|kapitel|resumen|résum|документ|глава)\w*/iu],
+    ['science', /(?<![\p{L}\d_])(?:kara delik|kuantum|görelilik|atom|molekül|hücre|evrim|galaksi|yıldız|kimya|fizik|biyoloji|dna|enerji|deney|black hole|quantum|relativity|molecule|cell|evolution|galaxy|star|chemistry|physics|biology|energy|experiment|gravity|spacetime|kütle ?çekim|physik|chemie|física|química|физика|химия)\w*/iu],
   ];
   function kind(text, o) {
     const s = String(text || '').slice(0, 1200); if (o && o.voice) return 'voice'; if (o && o.image) return 'image'; const hit = SIGNS.find(([, r]) => r.test(s)); if (hit && (hit[0] === 'code' || hit[0] === 'math')) return hit[0]; if (o && o.doc) return 'document'; if (hit) return hit[0]; return String(text || '').length > 900 || (String(text || '').match(/\?/g) || []).length > 3 ? 'long' : 'chat';

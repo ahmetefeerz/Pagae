@@ -21,7 +21,7 @@ test('SPACE physics: known values of the Kerr metric, light bent by the right an
 test('SPACE picture: the drawn shadow has the edge that the equations give', async ({ boot }) => {
   const { ctx, p, errors } = await begin(boot, { ls: { 'lumen.efaiQuality': '"high"' } }); await enter(p, false);
   const out = await p.evaluate(() => {
-    const L = Lumen, h = L.efaiTab.sky.bh, gl = h.gl, K = L.kerr, out = []; h.stop(); h.show.disk = 0;
+    const L = Lumen, h = L.efaiTab.sky.bh, gl = h.gl, K = L.kerr, out = []; h.stop(); h.show.disk = 0; h.aimed = false;   // the rays evenly over the picture, as the comparison below reads them
     for (const [a, r, incl, fov] of [[0, 40, 8, 30], [0.6, 40, 8, 30], [0.95, 30, 4, 34], [0.6, 12, 40, 80], [0.95, 9, -60, 95]]) {
       h.spin = a; h.pose = Object.assign({}, L.EfaiSpace.POSE, { r, incl, fov }); h.draw(); const R = h.buf.raw, px = new Float32Array(R.w * R.h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, R.f); gl.readBuffer(gl.COLOR_ATTACHMENT1); gl.readPixels(0, 0, R.w, R.h, gl.RGBA, gl.FLOAT, px); gl.readBuffer(gl.COLOR_ATTACHMENT0);
       const m = L.EfaiSpace.basis(0, 0, 0), k = 2 * Math.tan(fov * Math.PI / 360) / Math.min(R.w, R.h), dot = (d, i) => d[0] * m[i] + d[1] * m[i + 1] + d[2] * m[i + 2], E = K.edge(a, r, Math.sin(incl * Math.PI / 180), 240).map((d) => [R.w / 2 + dot(d, 0) / dot(d, 6) / k, R.h / 2 + dot(d, 3) / dot(d, 6) / k]);

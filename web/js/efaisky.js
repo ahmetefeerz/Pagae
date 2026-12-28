@@ -122,14 +122,15 @@
     }
     /** a finger on the sky: the small pages near it make room */
     feelAt(x, y, k) { const r = this.c.getBoundingClientRect(); if (!r.width) return; this.hand[0] = (x - r.left) / r.width * 2 - 1; this.hand[1] = 1 - (y - r.top) / r.height * 2; this.reach = wset.touch ? k : 0; }
-    settle(ms) { this.until = performance.now() + ms; clearTimeout(this.dt); this.dt = setTimeout(() => this.run(), ms + 40); }
+    /** goes on for at least so long; a longer time that was asked for before stays */
+    settle(ms) { this.until = Math.max(this.until || 0, performance.now() + ms); clearTimeout(this.dt); this.dt = setTimeout(() => this.run(), this.until - performance.now() + 40); }
     /** with "remove animations" SPACE moves only under the finger */
     poke(ms) { if (calm()) { this.settle(ms || 900); this.run(); } }
     /** what the world says. The camera goes in when a question has left and comes out with the first words, an error or a stop; never otherwise */
     hear(e, s, d) {
       if (e !== 'STATE' || !this.o.visible()) return; const c = this.cam;
       if (s === 'intake' || (s === 'thinking' && d.was !== 'intake')) { if (!calm() && wset.camera && world.profile.cam > 0.05) { c.ask(world.profile.cam * (wset.cine ? 1 : Math.min(1, 0.4 + 0.6 * wset.presence))); if (this.space) this.tale.stop(); } }
-      else if (c.trip && !this.wait) c.answer(); if (s === 'done' || s === 'error') this.settle(c.trip ? 5200 : 4600); this.run();
+      else if (c.trip && !this.wait) c.answer(); if (s === 'done' || s === 'error') this.settle(s === 'done' ? 9000 : 5400); /* until the numbers are back at rest: what stands still then is a calm picture */ this.run();
     }
     /** the truth of the talk: a question is on its way; its answer is being written. What was not told as an event yet becomes one */
     state(wait, write) {
