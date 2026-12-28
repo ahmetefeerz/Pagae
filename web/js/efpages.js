@@ -136,18 +136,22 @@ void main(){
   c = clamp(c, 0.0, 16.0); float vis = before(v_p, sign(u_eyeAt.z)); o = vec4(c * vis * u_bright, vis) * v_k.z;
 }`;
   const SWARM_V = (head) => head + SEEN + RND + `
-in vec2 a_at; uniform float u_az, u_time, u_count, u_fill, u_front, u_spin, u_act, u_dpr, u_big, u_speed; out vec3 v_p, v_n; out vec2 v_uv; out vec4 v_k; flat out vec2 v_id;
+in vec2 a_at; uniform float u_az, u_time, u_count, u_fill, u_front, u_spin, u_act, u_dpr, u_big, u_speed, u_memo; uniform vec4 u_way, u_stir; uniform vec3 u_hand; out vec3 v_p, v_n; out vec2 v_uv; out vec4 v_k; flat out vec2 v_id;
 void main(){
-  float i = float(gl_InstanceID); vec4 h = h4(i + 3.0), g = h4(i * 1.31 + 777.0), w = h4(i * 2.17 + 4001.0);
+  // 4.7, told by efworld.js. u_way: pulled in, wider, tidier, pages kept for this talk; u_stir: strays, a change of lanes, a ring of light [ln r, strength]; u_hand: a finger (x, y, strength).
+  // The pace of a page follows from the orbit it has at rest, so none of this ever makes it jump. The first twelve are the kept ones: one ring, evenly spaced
+  float i = float(gl_InstanceID - 12); bool kept = i < 0.0; vec4 h = h4(i + 3.0), g = h4(i * 1.31 + 777.0), w = h4(i * 2.17 + 4001.0);
   // lanes: pages keep company, with gaps in between; a tenth of them strays far from the plane
-  float lane = floor(h.x * 13.0), r = 6.6 + 29.0 * pow((lane + 0.5 + 0.8 * (h.y - 0.5) + 0.25 * (h.z - 0.5)) / 13.0, 1.45), sp = 3.2 / (r * sqrt(r) + u_spin) * u_speed, f0 = h.z * 6.28318, f = f0 + 0.35 * sin(f0 * 3.0 + lane * 2.1), inc = (w.x - 0.5) * (w.y > 0.90 ? 1.25 : 0.30) + (w.x > 0.5 ? 0.05 : -0.05), node = w.z * 6.28318 + lane * 0.7;
-  f += sp * u_time; float q = f - node; vec3 c = r * vec3(cos(q), sin(q) * cos(inc), sin(q) * sin(inc)); float nd = node - u_az, cn = cos(nd), sn = sin(nd); c = vec3(cn * c.x - sn * c.y, sn * c.x + cn * c.y, c.z); c.z += (g.w - 0.5) * 0.5;
-  float grow = smoothstep(g.z, g.z + 0.04, u_fill * 1.05), wave = ease(u_front, u_front - 5.0, r), size = mix(0.10, 0.36, g.x * g.x * g.x) * (w.w > 0.97 ? 2.2 : 1.0) * mix(1.0, 0.80, smoothstep(12.0, 34.0, r)) * u_big * grow * smoothstep(0.0, 0.10, 1.0 - wave);
+  float lane = floor(h.x * 13.0), r = 6.6 + 29.0 * pow((lane + 0.5 + (0.8 * (h.y - 0.5) + 0.25 * (h.z - 0.5)) * (1.0 - 0.72 * u_way.z)) / 13.0, 1.45), sp = 3.2 / (r * sqrt(r) + u_spin) * u_speed, f0 = h.z * 6.28318, f = f0 + 0.35 * sin(f0 * 3.0 + lane * 2.1), inc = (w.x - 0.5) * (w.y > 0.90 ? 1.25 : 0.30) + (w.x > 0.5 ? 0.05 : -0.05), node = w.z * 6.28318 + lane * 0.7; if (kept) { r = 10.4; sp = 3.2 / (r * sqrt(r) + u_spin); f = f0 = (i + 12.0) * 2.39996 + u_memo; inc = 0.24; node = u_memo * 1.7; }
+  else { inc *= 1.0 - 0.72 * u_way.z; inc += u_stir.x * (w.y > 0.86 ? 0.75 : 0.0) * sin(h.w * 40.0); }
+  f += sp * u_time; if (!kept) { r *= 1.0 + 0.20 * (u_way.y - 0.15); r += u_stir.y * 2.6 * sin(lane * 2.1 + h.w * 5.0) * step(0.55, g.x); r = mix(r, 5.9 + (r - 5.9) * (0.62 - 0.34 * h.w), u_way.x); } float ring = (log(r) - u_stir.z) / 0.13; ring = u_stir.w * exp(-ring * ring); float q = f - node; vec3 c = r * vec3(cos(q), sin(q) * cos(inc), sin(q) * sin(inc)); float nd = node - u_az, cn = cos(nd), sn = sin(nd); c = vec3(cn * c.x - sn * c.y, sn * c.x + cn * c.y, c.z); c.z += kept ? 0.0 : (g.w - 0.5) * 0.5 * (1.0 - 0.7 * u_way.z) + ring * 0.8 * (h.y - 0.3);
+  float grow = smoothstep(g.z, g.z + 0.04, u_fill * 1.05), wave = ease(u_front, u_front - 5.0, r), size = mix(0.10, 0.36, g.x * g.x * g.x) * (w.w > 0.97 ? 2.2 : 1.0) * mix(1.0, 0.80, smoothstep(12.0, 34.0, r)) * u_big * grow * smoothstep(0.0, 0.10, 1.0 - wave); if (kept) size = 0.40 * u_big * ease(i + 12.0, i + 13.0, u_way.w) * smoothstep(0.0, 0.10, 1.0 - wave) * step(0.01, u_fill);
   // it turns around itself, each around another axis
   vec3 ax = normalize(g.xyz - 0.5 + 1e-3); float an = u_time * (0.35 + 1.1 * h.w) * (g.y > 0.5 ? 1.0 : -1.0) + h.y * 40.0; vec3 U = turn(normalize(cross(ax, vec3(0.3, 0.2, 0.93))), ax, an), W = normalize(turn(cross(U, ax), U, 0.6 * sin(an * 0.7))), V = cross(W, U); float x = a_at.x - 0.5, y = a_at.y - 0.5, bend = 0.55 * sin(u_time * (0.8 + g.w) + h.x * 30.0) + 0.5 * (g.z - 0.5);
   vec3 X = c + size * (U * x + V * y * 1.4 + W * bend * (x * x - 0.08) * 1.9); v_n = normalize(W - U * bend * 3.8 * x); float far, ok; vec3 d = seen(X, far, ok); gl_Position = size < 0.004 || ok < 0.02 ? vec4(2.0, 2.0, 2.0, 1.0) : place(d, far);
-  vec3 vel = normalize(cross(vec3(0.0, 0.0, 1.0), c)); float beta = 1.0 / sqrt(max(r - 2.0, 2.0)), to = dot(vel, normalize(eye() - c)), dop = pow(sqrt(1.0 - beta * beta) / (1.0 - beta * to), 3.0), near = smoothstep(1.2, 4.0, far);
-  v_p = X; v_uv = a_at; v_k = vec4(dop, sin(3.14159 * wave) + (w.w < 0.045 ? 0.55 : 0.0) * (0.6 + 0.4 * sin(u_time * 0.9 + h.y * 20.0)) * grow + u_act * 0.25 * step(0.85, g.y), ok * near, size * 0.9 / (far * u_px)); v_id = vec2(floor(h.w * 3.999), g.y);
+  if (u_hand.z > 0.001) { vec2 to = gl_Position.xy / gl_Position.w - u_hand.xy, k = vec2(u_size.x / u_size.y, 1.0); float l = length(to * k); gl_Position.xy += to / max(l, 0.02) * gl_Position.w * u_hand.z * 0.11 * exp(-l * l * 16.0) * (g.y > 0.88 ? -1.5 : 1.0); }   // most make room for the finger, a few come along
+  vec3 vel = normalize(cross(vec3(0.0, 0.0, 1.0), c)); float beta = 1.0 / sqrt(max(r - 2.0, 2.0)), to = dot(vel, normalize(eye() - c)), dop = pow(sqrt(1.0 - beta * beta) / (1.0 - beta * to), 3.0), near = smoothstep(2.4, 6.0, far);
+  v_p = X; v_uv = a_at; v_k = vec4(dop, sin(3.14159 * wave) + (w.w < 0.045 ? 0.55 : 0.0) * (0.6 + 0.4 * sin(u_time * 0.9 + h.y * 20.0)) * grow + u_act * 0.25 * step(0.85, g.y) + ring * 0.9 + (kept ? 0.42 + 0.10 * sin(u_time * 0.6 + i) : 0.0), ok * near, size * 0.9 / (far * u_px)); v_id = vec2(floor(h.w * 3.999), g.y);
 }`;
   const SWARM_F = (head, color) => head + LIT(color) + `
 in vec3 v_p, v_n; in vec2 v_uv; in vec4 v_k; flat in vec2 v_id; uniform sampler2D u_paper; uniform vec3 u_eyeAt; out vec4 o;
@@ -179,7 +183,7 @@ void main(){
   class Pages {
     /** s: the Space it belongs to; prog: its program maker; head, color: shader text shared with it */
     constructor(s, kit) {
-      this.s = s; this.kit = kit; this.gl = s.gl; this.ok = false; this.set = { book: 1, stream: 1, orbit: 1, pace: 1, orbitPace: 1, spread: 1, lamp: 1 }; this.now = { book: 0, stream: 0, orbit: 0 }; this.open = 1; this.front = -20; this.fill = 1; this.first = -1e6; this.head = 40; this.clock = 0; this.orbitT = 300; this.extra = false; /* the lines of the simulation are drawn into this layer too */ this.lag = null; this.sink = true; this.tall = null; this.level = s.level;
+      this.s = s; this.kit = kit; this.gl = s.gl; this.ok = false; this.set = { book: 1, stream: 1, orbit: 1, pace: 1, orbitPace: 1, spread: 1, lamp: 1, pull: 0, wide: 0.15, order: 0, kept: 0, memo: 0, stray: 0, move: 0, wave: 0, waveK: 0, hand: [0, 0, 0] }; this.now = { book: 0, stream: 0, orbit: 0 }; this.open = 1; this.front = -20; this.fill = 1; this.first = -1e6; this.head = 40; this.clock = 0; this.orbitT = 300; this.extra = false; /* the lines of the simulation are drawn into this layer too */ this.lag = null; this.sink = true; this.tall = null; this.level = s.level;
       this.ready = load().then((f) => { if (s.gone) return false; this.data = f; this.build(); return this.ok; });
     }
     get q() { return LEVEL[this.level]; }
@@ -205,15 +209,15 @@ void main(){
       if (ms) { this.rc = rb(gl.RGBA16F); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, this.rc); this.fr = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fr); } gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
       if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE && !gl.isContextLost()) throw new Error('page layer');
     }
-    /** time goes on. dt in seconds; act: how lively it is (0 .. 1) */
-    step(dt, act) {
-      const S = this.set, N = this.now, k = 1 - Math.exp(-dt * 1.6); for (const n of ['book', 'stream', 'orbit']) { N[n] += (S[n] - N[n]) * k; if (Math.abs(N[n] - S[n]) < 0.004) N[n] = S[n]; } const p = S.pace * (1 + 1.2 * act), most = this.most; this.many = this.many ? this.many + (most - this.many) * (1 - Math.exp(-dt * 1.8)) : most; this.clock += dt * (0.4 + 0.6 * Math.min(p, 2.5)); this.head += dt * 0.72 * p * (this.open > 0.6 ? 1 : 0); this.orbitT += dt * S.orbitPace * (1 + 1.5 * act);
+    /** time goes on. dt in seconds; set.pace: leaves (below 0 they go back into the book), set.orbitPace: small pages */
+    step(dt) {
+      const S = this.set, N = this.now, k = 1 - Math.exp(-dt * 1.6); for (const n of ['book', 'stream', 'orbit']) { N[n] += (S[n] - N[n]) * k; if (Math.abs(N[n] - S[n]) < 0.004) N[n] = S[n]; } const p = S.pace, most = this.most; this.many = this.many ? this.many + (most - this.many) * (1 - Math.exp(-dt * 1.8)) : most; this.clock += dt * (0.4 + 0.6 * Math.min(Math.abs(p), 2.5)); this.head += dt * 0.72 * p * (this.open > 0.6 ? 1 : 0); this.orbitT += dt * S.orbitPace; this.kept = (this.kept || 0) + (S.kept - (this.kept || 0)) * (1 - Math.exp(-dt * 0.9));
       const az = this.s.pose.az; if (this.lag === null) this.lag = az; else if (this.hold) this.lag = this.hold === 'free' ? this.lag : az; else { const d = az - this.lag, lim = 0.16; this.lag += d * (1 - Math.exp(-dt * 0.55)); if (az - this.lag > lim) this.lag = az - lim; if (az - this.lag < -lim) this.lag = az + lim; }
     }
     /** any of it to be seen? */
     get on() { return this.ok && (this.extra || this.now.book > 0.004 || this.now.stream > 0.004 || this.now.orbit > 0.004); }
     /** everything is at its goal at once (for a still picture) */
-    settle() { this.many = this.most; Object.assign(this.now, { book: this.set.book, stream: this.set.stream, orbit: this.set.orbit }); if (!this.hold) this.lag = this.s.pose.az; }
+    settle() { this.many = this.most; this.kept = this.set.kept; Object.assign(this.now, { book: this.set.book, stream: this.set.stream, orbit: this.set.orbit }); if (!this.hold) this.lag = this.s.pose.az; }
     /** the length of the curve p0 .. p3, and in arc[] which of its numbers belongs to each sixteenth of the length: so sheets move at an even pace */
     way(p0, p1, p2, p3) {
       const N = 64, d = this.arcs || (this.arcs = new Float32Array(N + 1)), arc = this.arc || (this.arc = new Float32Array(17)); let a = p0[0], b = p0[1], c = p0[2]; for (let i = 1; i <= N; i++) { const t = i / N, r = 1 - t, A = r * r * r, B = 3 * r * r * t, C = 3 * r * t * t, D = t * t * t, x = A * p0[0] + B * p1[0] + C * p2[0] + D * p3[0], y = A * p0[1] + B * p1[1] + C * p2[1] + D * p3[1], z = A * p0[2] + B * p1[2] + C * p2[2] + D * p3[2]; d[i] = d[i - 1] + Math.hypot(x - a, y - b, z - c); a = x; b = y; c = z; }
@@ -235,7 +239,7 @@ void main(){
         const U = common(this.pLeaf); book(U); const arr = (n, i, t) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D_ARRAY, t); gl.uniform1i(U(n), i); }; s._bind(U, 'u_paper', 1, this.tex[0]); arr('u_flap', 3, this.tex[3]); arr('u_flapN', 4, this.tex[4]); sheets(U); gl.uniform1f(U('u_ms'), this.ms);
         if (this.ms) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.bindVertexArray(this.gLeaf.v); gl.drawElementsInstanced(gl.TRIANGLES, this.gLeaf.n, gl.UNSIGNED_SHORT, 0, N.stream > 0.004 ? Math.round(q.fan + q.loose * N.stream) : q.fan); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
       }
-      if (N.orbit > 0.004 && this.front < 45) { const U = common(this.pSwarm); gl.uniform1f(U('u_time'), this.orbitT); gl.uniform1f(U('u_az'), P.az % TAU); gl.uniform1f(U('u_fill'), this.fill * N.orbit); gl.uniform1f(U('u_spin'), s.spin); gl.uniform1f(U('u_act'), s.act); gl.uniform1f(U('u_big'), 1.0 + 0.35 * sm(40, 90, P.r)); gl.uniform1f(U('u_speed'), 1); s._bind(U, 'u_paper', 1, this.tex[0]); gl.bindVertexArray(this.gSmall.v); gl.drawElementsInstanced(gl.TRIANGLES, this.gSmall.n, gl.UNSIGNED_SHORT, 0, Math.round(this.many)); }
+      if (N.orbit > 0.004 && this.front < 45) { const U = common(this.pSwarm); gl.uniform1f(U('u_time'), this.orbitT); gl.uniform1f(U('u_az'), P.az % TAU); gl.uniform1f(U('u_fill'), this.fill * N.orbit); gl.uniform1f(U('u_spin'), s.spin); gl.uniform1f(U('u_act'), s.act); gl.uniform1f(U('u_big'), 1.0 + 0.35 * sm(40, 90, P.r)); gl.uniform1f(U('u_speed'), 1); { const S = this.set; gl.uniform4f(U('u_way'), S.pull, S.wide, S.order, this.kept || 0); gl.uniform4f(U('u_stir'), S.stray, S.move, S.wave, S.waveK); gl.uniform1f(U('u_memo'), S.memo); gl.uniform3f(U('u_hand'), ...S.hand); } s._bind(U, 'u_paper', 1, this.tex[0]); gl.bindVertexArray(this.gSmall.v); gl.drawElementsInstanced(gl.TRIANGLES, this.gSmall.n, gl.UNSIGNED_SHORT, 0, 12 + Math.round(this.many)); }
       if (this.more) this.more(c, common);
       gl.disable(gl.DEPTH_TEST); if (this.ms) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.fb); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.fr); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.fb); gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_ATTACHMENT]); } else { gl.bindFramebuffer(gl.FRAMEBUFFER, this.fb); gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_ATTACHMENT]); }
       gl.bindVertexArray(s.tri); return this.out;

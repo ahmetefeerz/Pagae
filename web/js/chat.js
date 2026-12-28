@@ -105,10 +105,10 @@
         if (L.aiConsent) await L.aiConsent('claude');
         const res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: sig, headers: { 'content-type': 'application/json', 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: cfg.model, max_tokens: 800, system: CTX_SYSTEM, messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: url.split(',')[1] } }, { type: 'text', text: prompt + '\n' + lng }] }] }) });
         if (!res.ok) throw new Error('Claude request failed (' + res.status + ')'); const j = await res.json(); out = (j.content || []).filter((x) => x.type === 'text').map((x) => x.text).join('\n').trim();
-      } else out = await L.Efai.groqChat({ model: VISION, system: 'You are Efai, the reading assistant inside the Pagae document reader. You see one page of the user\'s document as an image. Describe only what is visible; if something is unreadable, say so. Do not invent numbers.', messages: [{ role: 'user', content: [{ type: 'text', text: prompt + '\n' + lng }, { type: 'image_url', image_url: { url } }] }], signal: sig, maxTokens: 800, onDelta: (t) => { if (epoch === st.epoch) bot.innerHTML = liveHtml(t); } });
+      } else out = await L.Efai.groqChat({ model: VISION, system: 'You are Efai, the reading assistant inside the Pagae document reader. You see one page of the user\'s document as an image. Describe only what is visible; if something is unreadable, say so. Do not invent numbers.', messages: [{ role: 'user', content: [{ type: 'text', text: prompt + '\n' + lng }, { type: 'image_url', image_url: { url } }] }], signal: sig, maxTokens: 800, onDelta: (t) => { if (epoch === st.epoch) bot.innerHTML = liveHtml(t); feel('part', t.length); } });
       if (epoch !== st.epoch) return; if (!out) throw new Error(T('Efai returned an empty answer.', 'Efai boş yanıt döndürdü.'));
       st.hist.push({ role: 'bot', text: out + ' [p.' + (page + 1) + ']', pages: [page + 1], cited: [page + 1] }); saveHist(); bot.remove(); renderHist();
-    } catch (e) { st.hist.pop(); if (e.name === 'AbortError') { bot.remove(); return; } bot.className = 'msg bot err'; bot.innerHTML = '<p>' + esc(e.message) + '</p>'; }
+    } catch (e) { st.hist.pop(); feel(e.name === 'AbortError' ? 'cancel' : 'error', e.offline ? 'network' : 'model'); if (e.name === 'AbortError') { bot.remove(); return; } bot.className = 'msg bot err'; bot.innerHTML = '<p>' + esc(e.message) + '</p>'; }
     finally { st.busy = false; st.abort = null; setBusy(false); }
   }
   /** "Which pages talk about X?" - answered on the phone from the book index, no AI needed */
@@ -237,7 +237,7 @@
   }
 
   async function ask(q, o = {}) {
-    q = q.trim(); if (!q || st.busy) return; st.busy = true; setBusy(true); st.abort = new AbortController(); const sig = st.abort.signal, epoch = st.epoch, cfg = A.efaiCfg();
+    q = q.trim(); if (!q || st.busy) return; st.busy = true; asked = q; setBusy(true); asked = ''; st.abort = new AbortController(); const sig = st.abort.signal, epoch = st.epoch, cfg = A.efaiCfg();
     st.lastAction = o.action || ''; st.act = L.Efai.newAct();   // the keyword lookup and the answer are one question
     if (st.ctx.kind === 'multi') { st.busy = false; setBusy(false); st.abort = null; return L.multidoc.ask(q, o.label); }
     const ctx = o.upTo != null || (st.ctx.kind === 'doc' && !isComic()) ? null : isComic() ? { kind: 'page' } : st.ctx, shown0 = o.label ? o.label + (ctx ? ' · ' + ctxLabel(ctx) : '') : q;
@@ -269,7 +269,7 @@
       const user = `Book excerpts:\n${ex}\n\nQuestion: ${q}\n${lang(q, !!o.label)}`, sent = Math.round((SYSTEM.length + user.length + prior.reduce((a, m) => a + m.content.length, 0)) / 3.6);
       bot.innerHTML = '<div class="efai-think"><div class="spinner"></div><span>' + T('Efai is thinking…', 'Efai düşünüyor…') + '</span></div>';
       let out;
-      if (cfg.mode === 'groq') out = await L.Efai.groqChat({ key: cfg.groqKey, model: cfg.groqModel, system: SYSTEM, messages: prior.concat([{ role: 'user', content: user }]), signal: sig, maxTokens: 600, act: st.act, onDelta: (t) => { if (epoch === st.epoch) { bot.innerHTML = liveHtml(t); $('ch-msgs').scrollTop = $('ch-msgs').scrollHeight; } } });
+      if (cfg.mode === 'groq') out = await L.Efai.groqChat({ key: cfg.groqKey, model: cfg.groqModel, system: SYSTEM, messages: prior.concat([{ role: 'user', content: user }]), signal: sig, maxTokens: 600, act: st.act, onDelta: (t) => { if (epoch === st.epoch) { bot.innerHTML = liveHtml(t); feel('part', t.length); $('ch-msgs').scrollTop = $('ch-msgs').scrollHeight; } } });
       else out = await claudeChat(cfg, SYSTEM, prior.concat([{ role: 'user', content: user }]), sig);
       if (epoch !== st.epoch) return;
       const allowed = new Set(pages), cited = [...out.matchAll(/p\.?\s*(\d+)/gi)].map((m) => +m[1]).filter((n) => allowed.has(n)), shown = [...new Set(cited.length ? cited : pages)];
@@ -277,6 +277,7 @@
       const last = $('ch-msgs').lastElementChild; if (last) { const f = document.createElement('div'); f.className = 'foot'; f.textContent = T('Answered from {0} pages of this book', 'Bu kitabın {0} sayfasına bakarak yanıtladı').replace('{0}', new Set(pages).size); f.title = sent.toLocaleString() + ' tokens · ' + (cfg.mode === 'groq' ? cfg.groqModel : cfg.model); last.appendChild(f); }
     } catch (e) {
       if (e.scan) { st.hist.pop(); bot.remove(); const um = $('ch-msgs').querySelectorAll('.msg.user'); if (um.length) um[um.length - 1].remove(); setTimeout(() => visionAsk(q + '\nThis page has no text layer (it is a scan or a photo). Answer from what is visible on the page.', o.label || q), 0); return; }
+      feel(e.name === 'AbortError' ? 'cancel' : 'error', e.offline ? 'network' : 'model');
       st.hist.pop(); if (e.name === 'AbortError' || epoch !== st.epoch) { bot.remove(); if (!$('ch-msgs').children.length) renderHist(); return; }
       bot.className = 'msg bot err'; bot.innerHTML = '<p>' + esc(e.message) + '</p>' + (e.final ? '' : '<button class="retry btn small" data-q="' + esc(q) + '" data-l="' + esc(o.label || '') + '">' + T('Try again', 'Tekrar dene') + '</button>');
       if (/^Efai (stays on|telefonda)/.test(e.message) || e.final) { /* nothing to retry */ }
@@ -296,17 +297,17 @@
     const prior = pq && pa && pq.role === 'user' && pa.role !== 'user' && pq.text && pa.text && !pa.offline ? [{ role: 'user', content: pq.text.slice(0, 600) }, { role: 'assistant', content: pa.text.slice(0, 600) }] : [];
     bot.innerHTML = '<div class="efai-think"><div class="spinner"></div><span>' + T('Efai is thinking…', 'Efai düşünüyor…') + '</span></div>';
     let out;
-    if (cfg.mode === 'groq') out = await L.Efai.groqChat({ model: cfg.groqModel, system: CTX_SYSTEM, messages: prior.concat([{ role: 'user', content: user }]), signal: sig, maxTokens: 900, act: st.act, onDelta: (t) => { if (epoch === st.epoch) { bot.innerHTML = liveHtml(t); $('ch-msgs').scrollTop = $('ch-msgs').scrollHeight; } } });
+    if (cfg.mode === 'groq') out = await L.Efai.groqChat({ model: cfg.groqModel, system: CTX_SYSTEM, messages: prior.concat([{ role: 'user', content: user }]), signal: sig, maxTokens: 900, act: st.act, onDelta: (t) => { if (epoch === st.epoch) { bot.innerHTML = liveHtml(t); feel('part', t.length); $('ch-msgs').scrollTop = $('ch-msgs').scrollHeight; } } });
     else out = await claudeChat(cfg, CTX_SYSTEM, prior.concat([{ role: 'user', content: user }]), sig);
     if (epoch !== st.epoch) return;
     const allowed = new Set(pages), cited = [...out.matchAll(/p\.?\s*(\d+)/gi)].map((m) => +m[1]).filter((n) => allowed.has(n));
     st.hist.push({ role: 'bot', text: out, pages, cited: [...new Set(cited.length ? cited : pages)] }); saveHist(); bot.remove(); renderHist();
     if (st.lastAction === 'cards') offerCards(out, parts[0] ? parts[0].page : curPage());
   }
-  function setBusy(b) { const sh = $('ch-send').closest('.sheet'); if (sh) sh.classList.toggle('ch-busy', b); $('ch-send').setAttribute('aria-label', b ? T('Stop', 'Durdur') : T('Send', 'Gönder')); feel(b ? 'ask' : 'done'); $('ch-send').classList.toggle('stop', b); $('ch-in').disabled = false; }
+  function setBusy(b) { const sh = $('ch-send').closest('.sheet'); if (sh) sh.classList.toggle('ch-busy', b); $('ch-send').setAttribute('aria-label', b ? T('Stop', 'Durdur') : T('Send', 'Gönder')); feel(b ? 'ask' : 'done', { kind: asked ? L.EfaiWorld.kind(asked, { doc: true }) : 'document' }); $('ch-send').classList.toggle('stop', b); $('ch-in').disabled = false; }
 
   // 4.0: the same black hole as in the Efai tab (efailook.js draws it); it turns while Efai works and dims behind the conversation
-  let hole = null; const feel = (w) => { if (hole) hole.feel(w); };
+  let hole = null, asked = ''; const feel = (w, d) => { if (hole) hole.feel(w, d); };
   const talk = () => { $('chat-sheet').classList.toggle('talk', !!st.hist.length); if (hole) hole.sync(); };
   new MutationObserver(() => { const on = !$('chat-sheet').classList.contains('hidden'); if (on && !hole && L.efaiLook && L.efaiLook.hole) hole = L.efaiLook.hole($('ch-bh'), $('chat-sheet')); if (hole) hole.show(on); }).observe($('chat-sheet'), { attributes: true, attributeFilter: ['class'] });
 

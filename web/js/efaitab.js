@@ -39,11 +39,14 @@
 
   // ---- the black hole ------------------------------------------------------------------------------------------------
   /** the scene, its camera and its quality: efaisky.js */
-  const talking = () => !!(st.conv && st.conv.messages.length), kbOn = () => document.body.classList.contains('ef-kb');
+  let asked = 0; const talking = () => !!(st.conv && st.conv.messages.length), kbOn = () => document.body.classList.contains('ef-kb');
   function sky() { if (!st.on) return; if (!sk) { sk = new L.efaiSky.Sky($('ef-bh'), el, { visible: () => st.on && !A.current, talk: talking, space: () => L.efaiSpaceUi && L.efaiSpaceUi.space() }); sk.touch($('ef-log')); } sk.fit(kbOn()); }
   function run() { if (sk) sk.state(st.busy && !st.live, st.busy && st.live); }
   /** typing, a new part of the answer, the end of it: what the hole answers to */
-  function feel(what) { if (sk && st.on) sk.feel(what); }
+  function feel(what, n) { if (sk && st.on) sk.feel(what, n); }
+  /** 4.7: what really happens in the talk, told to the one world (efworld.js) that the scene, the camera and the sound listen to */
+  const tell = (e, d) => L.efaiSky.world.emit(e, d);
+  const whole = (c, o) => tell('CONVERSATION_CHANGED', Object.assign({ id: c ? c.id : '', answers: c ? c.messages.filter((m) => m.role === 'assistant').length : 0 }, o));
   /** the two themes and the quality, from the menu or the round button in the sky */
   function looks() { closeMenus(); const m = $('ef-menu'); m.innerHTML = `<p>${esc(T('The black hole', 'Kara delik'))}</p><div class="efp"></div>`; L.efaiSky.picker(m.querySelector('.efp')); m.classList.remove('hidden'); el.querySelector('.ef-scrim').classList.remove('hidden'); const f = m.querySelector('[aria-checked=true]'); if (f) f.focus({ preventScroll: true }); }
 
@@ -97,20 +100,21 @@
   }
   async function answer() {
     const c = st.conv, q = c.messages[c.messages.length - 1]; if (!c || st.busy || !q || q.role !== 'user') return;
-    const ac = st.busy = new AbortController(), mode = st.mode; st.err = null; st.live = ''; st.note = ''; render();
+    const ac = st.busy = new AbortController(), mode = st.mode; st.err = null; st.live = ''; st.note = ''; const id = ++asked; whole(c, { look: false }); tell('USER_MESSAGE_SUBMITTED', { id, kind: L.EfaiWorld.kind(q.content, { doc: !!c.doc, voice: st.spoken }) }); st.spoken = false; render();
     const mine = () => st.busy === ac;
     try {
-      let doc = null; if (c.doc) { const d = await docOf(c); if (d && d.pages) { st.note = T('Looking through the book…', 'Kitapta aranıyor…'); const n = $('ef-live'); if (n) n.querySelector('span').textContent = st.note; doc = { name: d.name, text: passages(d, c.messages) }; } }
+      let doc = null; if (c.doc) { const d = await docOf(c); if (d && d.pages) { tell('AI_TOOL_ACTIVITY', { id, name: 'document' }); st.note = T('Looking through the book…', 'Kitapta aranıyor…'); const n = $('ef-live'); if (n) n.querySelector('span').textContent = st.note; doc = { name: d.name, text: passages(d, c.messages) }; } }
       if (ac.signal.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
       const msgs = c.messages.map((m) => ({ role: m.role, content: m.content })); if (mode === 'creative') msgs[msgs.length - 1].content = '[' + 'Creative mode: original, vivid and bold ideas; offer a few different options when that helps.' + ']\n\n' + q.content; const U = L.efaiSpaceUi, tip = U && U.hint(); if (tip) msgs[msgs.length - 1].content = tip + '\n\n' + msgs[msgs.length - 1].content; let shown = false;
       const lang = A.efaiCfg().lang, tier = W.tierFor(mode, q.content);
-      const r = await W.chat({ messages: msgs, tier, task: q.task || 'chat', language: lang === 'ui' ? L.i18n.code() : lang, attachment: doc && doc.text ? doc : null, signal: ac.signal, onText: (t) => { const first = !st.live; st.live = t; if (first) run(); if (U && !shown && t.length > 24) { shown = true; if (st.conv === c) U.guide(t, q.content); } feel('part'); if (st.conv === c) live(); } });
+      const r = await W.chat({ messages: msgs, tier, task: q.task || 'chat', language: lang === 'ui' ? L.i18n.code() : lang, attachment: doc && doc.text ? doc : null, signal: ac.signal, onText: (t) => { const first = !st.live; st.live = t; if (first) { tell('AI_FIRST_TOKEN_RECEIVED', { id }); run(); } if (U && !shown && t.length > 24) { shown = true; if (st.conv === c) U.guide(t, q.content); } feel('part', t.length); if (st.conv === c) live(); } });
       if (U && !shown && st.conv === c) U.guide(r.text, q.content); if (U) r.text = U.clean(r.text);
-      c.messages.push({ role: 'assistant', content: r.text, at: Date.now(), mode: doc || tier === 'fast' ? T('Fast', 'Hızlı') : T('Thinking', 'Düşünerek') }); st.conn = 'connected'; st.checkedAt = Date.now();
+      c.messages.push({ role: 'assistant', content: r.text, at: Date.now(), mode: doc || tier === 'fast' ? T('Fast', 'Hızlı') : T('Thinking', 'Düşünerek') }); st.conn = 'connected'; st.checkedAt = Date.now(); tell('AI_RESPONSE_COMPLETED', { id }); if (st.conv === c) whole(c, { look: false });
       if (!st.on || A.current) A.toast(T('Efai has answered. You will find it in the Efai tab.', 'Efai yanıtladı. Yanıtı Efai sekmesinde bulabilirsin.'), 3600);
     } catch (e) {
       const part = L.efaiSpaceUi ? L.efaiSpaceUi.clean(e.partial || st.live) : e.partial || st.live;
       if (part) c.messages.push({ role: 'assistant', content: part, at: Date.now(), cut: true });
+      if (e.name === 'AbortError' || part) tell('AI_RESPONSE_INTERRUPTED', { id, why: e.name === 'AbortError' ? 'cancel' : 'cut' }); else tell('AI_ERROR', { id, why: e.offline ? 'network' : 'model' });
       if (e.name !== 'AbortError') { st.err = part ? null : e; if (e.offline) st.conn = 'unreachable'; if (part) A.toast(e.message); }
     } finally { const m = mine(), wrote = m && !!st.live; if (m) { st.busy = null; st.live = ''; st.note = ''; } save(c); render(); if (wrote) feel('done'); }
   }
@@ -167,8 +171,8 @@
     closeMenus(); s.innerHTML = `<div class="ef-side-top"><button class="ef-new" data-x="new">${svg('plus')}${esc(T('New conversation', 'Yeni sohbet'))}</button><button class="ef-ic" data-x="close" aria-label="${esc(T('Close', 'Kapat'))}">${svg('x')}</button></div><label class="ef-find">${svg('search')}<input type="search" id="ef-q" placeholder="${esc(T('Search conversations', 'Sohbetlerde ara'))}" aria-label="${esc(T('Search conversations', 'Sohbetlerde ara'))}"></label><div class="ef-lists">${body}</div>`;
     s.inert = false; s.classList.add('open'); el.querySelector('.ef-scrim').classList.remove('hidden'); let t = 0; $('ef-q').oninput = (e) => { clearTimeout(t); t = setTimeout(() => side(e.target.value), 140); };
   }
-  function open(id) { const c = W.convs.get(id); if (!c) return; if (st.busy) stop(); st.busy = null; st.live = ''; st.conv = c; st.edit = -1; st.err = null; st.doc = c.doc ? { key: c.doc.key, name: c.doc.name, book: c.doc.book } : null; closeMenus(); render(); if (c.doc) docOf(c); }
-  function fresh() { if (st.busy) stop(); st.busy = null; st.live = ''; st.conv = null; st.edit = -1; st.err = null; st.doc = null; closeMenus(); render(); }
+  function open(id) { const c = W.convs.get(id); if (!c) return; if (st.busy) { tell('AI_RESPONSE_INTERRUPTED', { why: 'cancel' }); stop(); } st.busy = null; st.live = ''; st.conv = c; st.edit = -1; st.err = null; st.doc = c.doc ? { key: c.doc.key, name: c.doc.name, book: c.doc.book } : null; closeMenus(); whole(c); render(); if (c.doc) docOf(c); }
+  function fresh() { if (st.busy) { tell('AI_RESPONSE_INTERRUPTED', { why: 'cancel' }); stop(); } st.busy = null; st.live = ''; st.conv = null; st.edit = -1; st.err = null; st.doc = null; closeMenus(); whole(null, { fresh: true }); render(); }
   /** a conversation from inside a book goes on here, with the book at hand */
   async function fromBook(id) {
     const b = (await bookChats()).find((x) => x.id === id); if (!b) return false; const old = W.convs.all().find((c) => c.from === id && c.n === b.n); if (old) { open(old.id); return true; }

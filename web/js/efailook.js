@@ -14,7 +14,7 @@
   /** the black hole behind the Efai panel of the reader: the one of the Efai tab, with the same theme and quality (efaisky.js) */
   function hole(canvas, sheet) {
     let on = false; const sk = new L.efaiSky.Sky(canvas, sheet, { visible: () => on, pages: false, talk: () => sheet.classList.contains('talk') });
-    return { sync: () => sk.run(), sky: sk, get running() { return sk.running; }, show(v) { if (v === on) return; on = v; sk.show(v); }, feel(w) { if (w === 'ask') sk.state(true, false); else { sk.state(false, false); sk.feel('done'); } } };
+    return { sync: () => sk.run(), sky: sk, get running() { return sk.running; }, show(v) { if (v === on) return; on = v; sk.show(v); }, feel(w, d) { const W = L.efaiSky.world; if (w === 'ask') W.emit('USER_MESSAGE_SUBMITTED', { kind: (d && d.kind) || 'document' }); else if (w === 'part') W.emit('AI_RESPONSE_STREAMING', { length: d || 0 }); else if (w === 'error') W.emit('AI_ERROR', { why: d || 'model' }); else if (w === 'cancel') W.emit('AI_RESPONSE_INTERRUPTED', { why: 'cancel' }); else sk.state(false, false); } };
   }
   L.efaiLook = { LOOKS, apply, hole, get current() { return cur; } };
 })();

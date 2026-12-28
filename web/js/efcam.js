@@ -46,9 +46,10 @@
     /** a question was sent: the camera travels inwards, waits in an orbit close to the ring of light for as long as the answer takes, and comes
      *  out somewhere else. Nothing waits for it: an answer can come at any moment and the way out starts from where the camera is.
      *  Ten parts: signal, align, pull, stars stretch, outer matter, inner matter, ring of light (as long as needed), turn, open, rest */
-    ask() {
+    /** deep: 1 = all the way, less = a shorter way in (the calm profiles) */
+    ask(deep) {
       if (this.trip && !this.trip.out) return; const n = (this.trips = (this.trips || 0) + 1) + this.seed, h = (k) => { const x = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
-      this.path = this.drive = null; this.spin = this.lift = 0; const s = this.s; this.trip = { t: 0, out: 0, from: { q: s.q, incl: s.incl, az: s.az, fov: s.fov }, side: h(1) < 0.5 ? -1 : 1, low: 7 + 5 * h(2), near: 8.5 + 3 * h(3), swing: 0.5 + 0.35 * h(4), rest: { r: this.home.r * (0.86 + 0.3 * h(5)), incl: clamp(this.home.incl * (0.75 + 0.6 * h(6)), 5, 60), fov: this.home.fov } }; if (this.trip.from.incl < 0) { this.trip.low *= -1; this.trip.rest.incl *= -1; }
+      this.path = this.drive = null; this.spin = this.lift = 0; const s = this.s; this.trip = { t: 0, out: 0, from: { q: s.q, incl: s.incl, az: s.az, fov: s.fov }, side: h(1) < 0.5 ? -1 : 1, low: 7 + 5 * h(2), near: Math.exp(mix(s.q, Math.log(8.5 + 3 * h(3)), deep === undefined ? 1 : deep)), swing: (0.5 + 0.35 * h(4)) * (deep === undefined ? 1 : deep), /* the way out ends further away than it began: the universe finds its balance again */ rest: { r: this.home.r * (this.tight ? 1.05 : 1.04 + 0.20 * h(5)), incl: clamp(this.home.incl * (this.tight ? 0.94 + 0.14 * h(6) : 0.75 + 0.6 * h(6)), 5, 60), fov: this.home.fov } }; if (this.trip.from.incl < 0) { this.trip.low *= -1; this.trip.rest.incl *= -1; }
     }
     /** the first words are here: way out */
     answer() { const p = this.trip; if (!p || p.out) return; const s = this.s; p.out = 1e-6; p.back = { q: s.q, incl: s.incl, az: s.az, fov: s.fov }; p.v = Object.assign({}, this.vel); p.long = clamp(1.6 + (Math.log(p.rest.r) - s.q) * 1.1, 1.6, 3.4); }
@@ -72,9 +73,9 @@
       if (!own) {
         // what the finger threw goes on turning and runs out
         if (!this.held) { const e = Math.exp(-dt * 2.4); w.az += this.spin * (1 - e) / 2.4; w.incl = clamp(w.incl + this.lift * (1 - e) / 2.4, -TOP, TOP); this.spin *= e; this.lift *= e; w.q = clamp(w.q, Math.log(R0), Math.log(R1)); }
-        const quiet = clamp((this.idle - 4) / 4, 0, 1) * (this.held || this.reading || this.calm ? 0 : 1); w.az += this.drift * RAD * dt * (this.calm ? 0 : this.reading ? 0.35 : 0.35 + 0.65 * quiet);
+        const quiet = clamp((this.idle - 4) / 4, 0, 1) * (this.held || this.reading || this.calm ? 0 : 1); w.az += this.drift * RAD * dt * (this.calm || this.fixed ? 0 : this.reading ? 0.35 : 0.35 + 0.65 * quiet);
         // the slow pull: a weak force towards a point a little nearer than home, that lets go again. Never against a finger or while reading
-        const want = this.pull.on ? quiet * this.pull.k : 0; follow(this, '_pull', want, 3, dt); if (this._pull > 0.002) { const deep = Math.log(this.home.r) - 0.30 + 0.16 * Math.sin(this.t * 0.11); if (Math.abs(w.q - Math.log(this.home.r)) < 0.75) w.q += (deep - w.q) * (1 - Math.exp(-dt * 0.055 * this._pull * 2)); }
+        const want = this.pull.on && !this.fixed ? quiet * this.pull.k : 0; follow(this, '_pull', want, 3, dt); if (this._pull > 0.002) { const deep = Math.log(this.home.r) - 0.30 + 0.16 * Math.sin(this.t * 0.11); if (Math.abs(w.q - Math.log(this.home.r)) < 0.75) w.q += (deep - w.q) * (1 - Math.exp(-dt * 0.055 * this._pull * 2)); }
         follow(s, 'q', w.q, 0.42, dt); follow(s, 'az', w.az, 0.26, dt); follow(s, 'incl', w.incl, 0.26, dt); follow(s, 'fov', w.fov, 0.6, dt);
       }
       if (dt > 0) { const l = this.last || s; for (const n of ['q', 'incl', 'az', 'fov']) this.vel[n] = clamp((s[n] - l[n]) / dt, -60, 60); this.last = { q: s.q, incl: s.incl, az: s.az, fov: s.fov }; }

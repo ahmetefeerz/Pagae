@@ -1,6 +1,7 @@
-/* Pagae 4.4 - the sky behind Efai, in the Efai tab, in SPACE and in the panel inside a book: which of the three themes it wears, how
+/* Pagae 4.7 - the sky behind Efai, in the Efai tab, in SPACE and in the panel inside a book: which of the three themes it wears, how
  * fine it is drawn, where the camera stands in each part of a talk, and when it must not draw at all. efspace.js only draws,
- * efcam.js only moves the camera, efmotion.js only reads the phone's attitude; here they come together.
+ * efcam.js only moves the camera, efmotion.js only reads the phone's attitude, efworld.js knows what is going on in the app; here they come together.
+ * Whatever changes with a question or an answer comes from the one world: the scene, the camera and the sound never decide for themselves.
  * Theme and quality are the reader's choice (menu of the Efai tab, SPACE, or Settings) and are kept on the phone. */
 (() => {
   'use strict';
@@ -10,9 +11,14 @@
   const NAMES = () => ({ auto: T('Automatic', 'Otomatik'), ultra: 'Ultra', high: T('High', 'Yüksek'), balanced: T('Balanced', 'Dengeli'), performance: T('Performance', 'Performans') });
   const S = { theme: A.store.get('efaiTheme', 'mono'), quality: A.store.get('efaiQuality', 'auto'), found: A.store.get('efaiFound', '') }, all = new Set();
   if (!IDS.includes(S.theme)) S.theme = 'mono'; if (S.quality !== 'auto' && !ORDER.includes(S.quality)) S.quality = 'auto';
-  const calm = () => !!(L.a11y && L.a11y.reduceMotion) || root.classList.contains('rm') || matchMedia('(prefers-reduced-motion:reduce)').matches;
-  /** automatic: a first guess from the memory of the phone; what the phone could not keep up with is remembered */
-  const guess = () => { const m = navigator.deviceMemory || 4, g = m >= 6 ? 'high' : m >= 3 ? 'balanced' : 'performance'; return ORDER.includes(S.found) && ORDER.indexOf(S.found) > ORDER.indexOf(g) ? S.found : g; };
+  const WKEY = 'efaiWorld', wset = Object.assign({}, L.EfaiWorld.DEFAULTS, { dyn: true, scale: 1, bloom: 1, motes: 1, pages: 1, film: 'auto' }, A.store.get(WKEY, {})), kept = A.store.get('efaiSeed', null);
+  /** the one state of the surroundings, for every place Efai is seen in */
+  const world = new L.EfaiWorld({ seed: (kept && kept.seed) || 1 + Math.floor(Math.random() * 9973) }); world.set = wset; if (kept) world.load(kept, (Date.now() - (kept.at || Date.now())) / 1000);
+  const calm = () => !!wset.still || !!(L.a11y && L.a11y.reduceMotion) || root.classList.contains('rm') || matchMedia('(prefers-reduced-motion:reduce)').matches;
+  /** automatic: a first guess from the memory of the phone and the name of its graphics chip; what the phone could not keep up with is remembered */
+  let chip = A.store.get('efaiChip', ''); const weak = (n) => /adreno \(tm\) (?:[345]\d\d|6[01]\d)\b|mali-(?:t|4|g[357][12]\b)|powervr|videocore/i.test(n);
+  function chipOf(gl) { try { const x = gl.getExtension('WEBGL_debug_renderer_info'), n = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || ''); if (n && n !== chip) { chip = n; A.store.set('efaiChip', n); } } catch (e) { /* unknown */ } }
+  const guess = () => { const m = navigator.deviceMemory || 4, i = (m >= 6 ? 1 : m >= 3 ? 2 : 3) + (weak(chip) ? 1 : 0), g = ORDER[Math.min(3, i)]; return ORDER.includes(S.found) && ORDER.indexOf(S.found) > ORDER.indexOf(g) ? S.found : g; };
   const level = () => (S.quality === 'auto' ? guess() : S.quality);
   const paint = () => { root.dataset.ef = S.theme; if (L.efaiTab) L.efaiTab.bars(); }; paint();
 
@@ -26,41 +32,62 @@
   const M = L.EfaiMotion, MKEY = 'efaiMotion', mset = Object.assign({}, M.DEFAULTS, { pull: true, pullK: 0.5, touch: true, sound: false, buzz: false }, A.store.get(MKEY, {})), motion = new M(mset); motion.set = mset;
   function setMotion(k, v) { mset[k] = v; A.store.set(MKEY, mset); if (k === 'profile' || k === 'on') motion.wake(); all.forEach((s) => s.run()); }
 
+  // ---- the one clock of the world -------------------------------------------------------------------------------------------------------
+  /** the sky that is drawn moves the world on with every picture; when none is, a slow clock does, as long as something is still changing or can be heard */
+  let stepped = 0, clock = 0; const beat = (dt, blind) => { stepped = performance.now(); world.seen = !blind; return world.step(dt); };
+  function tick() { if (document.hidden) { clearInterval(clock); clock = 0; return; } if (performance.now() - stepped > 160) beat(0.125, true); if ([...all].some((s) => s.running) || !(world.still && !(L.efaiSound && L.efaiSound.on))) return; clearInterval(clock); clock = 0; }
+  const wake = () => { if (!clock && !document.hidden) clock = setInterval(tick, 125); }; world.on(wake);
+  const remember = () => A.store.set('efaiSeed', Object.assign(world.save(), { at: Date.now() })); if (!kept) remember();
+  document.addEventListener('visibilitychange', () => { world.emit(document.hidden ? 'APPLICATION_PAUSED' : 'APPLICATION_RESUMED'); if (document.hidden) remember(); });
+  /** a choice of the reader about motion, light and pace. All of it works at once */
+  function setWorld(k, v) { wset[k] = v; A.store.set(WKEY, wset); if (k === 'film' || k === 'still') all.forEach((s) => s.revive()); if (k === 'scale' || k === 'dyn') all.forEach((s) => { s.load = 0; s.limit = 0; if (s.bh && !s.bh.lost) { s.bh.setShare(1, 0); s.refit(); } }); world.emit('VISUAL_MODE_CHANGED', { key: k }); all.forEach((s) => { s.settle(1600); s.run(); if (calm()) s.still(); }); }
+  /** how a phone that falls behind is helped: [what is seen last is left out, share of the rays]. The size of the picture is never the first thing to go */
+  const HELP = [[0, 1], [0.5, 1], [1, 1], [1, 0.82], [1, 0.66], [1, 0.52], [1, 0.40]];
+
   class Sky {
     /** host: the element that gets the class has-bh; o.pages: false leaves out the book and the pages; o.visible(), o.talk() say what is on the screen; o.space(): null, or { cx, cy, fold }
      *  while SPACE is open; o.lift: how much higher the hole stands (a panel has a lower top) */
     constructor(canvas, host, o) {
-      this.c = canvas; this.host = host; this.o = Object.assign({ space: () => null }, o); this.bh = null; this.failed = false; this.wait = this.write = this.typing = false; this.until = 0; this.level = level(); this.share = 1; this.gaps = []; this.good = 0;
+      this.c = canvas; this.host = host; this.o = Object.assign({ space: () => null }, o); this.bh = null; this.failed = false; this.world = world; this.until = 0; this.level = level(); this.load = 0; this.slim = 1; this.gaps = []; this.good = 0; this.hand = [0, 0, 0]; this.reach = 0; world.on((e, s, d) => this.hear(e, s, d));
       this.tale = new L.EfaiTale(); this.sim = { on: {}, map: 0, pace: 1 }; this.cam = new L.EfaiCam({ view: 'observer', seed: 1 + Math.floor(Math.random() * 97) }); all.add(this); document.addEventListener('visibilitychange', () => this.run());
     }
     get running() { return !!(this.bh && this.bh.running); }
     get space() { return this.o.space(); }
+    /** a question is on its way; its answer is being written; the reader is typing */
+    get wait() { return world.state === 'intake' || world.state === 'thinking'; }
+    get write() { return world.state === 'arrival' || world.state === 'answer'; }
+    get typing() { return world.state === 'typing'; }
+    /** how lively the matter is to be (0: at rest) */
+    get wantAct() { return calm() || !(world.busy || this.typing) ? 0 : world.goals().glow; }
+    get share() { return HELP[this.load][1]; }
     fail(e) { this.failed = true; this.host.classList.remove('has-bh'); this.host.classList.add('no-bh'); if (e) console.info('Efai: film (' + e.message + ')'); if (!this.film && L.EfaiFilm) this.film = new L.EfaiFilm(this.c.parentElement, { theme: () => S.theme, visible: () => this.o.visible(), calm }); if (this.film) this.film.run(); }
     /** measure and, the first time, make the scene. The canvas keeps the height it had without the keyboard, so nothing is squashed */
     fit(kb) {
-      if (this.failed && this.film) this.film.run(); if (this.failed || !this.o.visible()) return; const box = this.c.parentElement, w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; this.kb = !!kb; if (kb && this.bh && !this.bh.lost) { this.run(); return; }
+      if (this.failed && this.film) this.film.run(); if (this.failed || !this.o.visible()) return; if (wset.film === 'always') { this.byChoice = true; this.fail(); return; } const box = this.c.parentElement, w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; this.kb = !!kb; if (kb && this.bh && !this.bh.lost) { this.run(); return; }
       try {
         if (!this.bh || this.bh.lost) {
           if (this.bh) { const n = document.createElement('canvas'); n.id = this.c.id; this.c.replaceWith(n); this.c = n; }
-          this.wide = w > h; this.place(true); const b = this.bh = new L.EfaiSpace(this.c, { level: this.level, theme: S.theme, pose: this.cam.pose(), pages: this.o.pages !== false }); if (this.o.pages !== false && L.EfaiSim) { b.sim = new L.EfaiSim(b); b.onpagesready = (ok) => { if (b !== this.bh || !ok) return; this.scene(); if (this.onpages) this.onpages(); if (calm() || !b.running) this.still1(); }; } this.gaps = []; if (this.look) this.look(b);
+          this.wide = w > h; this.place(true); const b = this.bh = new L.EfaiSpace(this.c, { level: this.level, theme: S.theme, pose: this.cam.pose(), pages: this.o.pages !== false }); chipOf(b.gl); if (this.o.pages !== false && L.EfaiSim) { b.sim = new L.EfaiSim(b); b.onpagesready = (ok) => { if (b !== this.bh || !ok) return; this.scene(); if (this.onpages) this.onpages(); if (calm() || !b.running) this.still1(); }; } this.gaps = []; if (this.look) this.look(b);
           b.onstep = (dt, gap) => this.step(dt, gap); b.onrestore = () => this.run(); b.ready.then((ok) => { if (b !== this.bh) return; if (ok) { this.host.classList.add('has-bh'); this.refit(); if (calm()) this.still(); this.run(); } else if (!b.gone) { b.destroy(); this.fail(); } });
         }
         this.refit(); this.run();
       } catch (e) { this.fail(e); }
     }
     refit() {
-      const b = this.bh, box = this.c.parentElement, w = box.clientWidth, h = box.clientHeight; if (!b || b.lost || !w || !h) return; const q = L.EfaiSpace.LEVEL[this.level], d = Math.min(devicePixelRatio || 1, q.dpr, Math.sqrt(q.max * 1e6 / (w * h))), W = Math.round(w * d), H = Math.round(h * d), c = b.canvas; c.style.height = h + 'px'; this.wide = w > h;
+      const b = this.bh, box = this.c.parentElement, w = box.clientWidth, h = box.clientHeight; if (!b || b.lost || !w || !h) return; const q = L.EfaiSpace.LEVEL[this.level], d = Math.min((devicePixelRatio || 1) * Math.max(1, wset.scale), Math.min(q.dpr, Math.sqrt(q.max * 1e6 / (w * h))) * wset.scale * this.slim), W = Math.round(w * d), H = Math.round(h * d), c = b.canvas; c.style.height = h + 'px'; this.wide = w > h;
       if (Math.abs(c.width - W) > 2 || Math.abs(c.height - H) > 2) { c.width = W; c.height = H; b.resize(); this.place(true); if (calm()) this.still(); else { b.pose = this.cam.pose(); b.draw(); } }
     }
     /** which parts of the scene are there: pages in orbit everywhere, the book and what leaves it only in SPACE */
     scene(now) {
       const b = this.bh, m = b && b.sim, p = b && b.pages, sp = this.space, show = b && b.show.pages !== 0 ? 1 : 0; if (!m) return; const v = this.tale.v, still = calm(); m.book = sp ? show : 0; m.open = still ? 1 : v.open; m.map = this.sim.map; m.long = this.level === 'performance' ? 3.6 : 5.6; for (const k of L.EfaiSim.KINDS) m.set(k, this.sim.on[k] === undefined ? L.EfaiSim.ON[k] : this.sim.on[k]);
       const want = sp && sp.mode === 'science' ? 1 : 0; if (m.want !== want) m.go(want, now || still || !b.running); else if (now || still) m.go(want, true); if (!p) return;
-      p.set.orbit = show; p.set.stream = sp ? show : 0; p.set.pace = still ? 0 : v.pace; p.fill = still ? 1 : v.fill; p.hold = sp && sp.mode === 'free' ? 'free' : null; if (now || still) p.settle();
+      p.set.orbit = show; p.set.stream = sp ? show : 0; p.set.pace = still ? 0 : this.flow; p.set.many = wset.pages; p.set.memo = (world.conv.seed % 628) / 100; p.set.kept = this.tale.playing ? 0 : world.kept; p.fill = still ? 1 : v.fill; p.hold = sp && sp.mode === 'free' ? 'free' : null; if (now || still) p.settle();
     }
+    /** the pace of the leaves: the story has its own, afterwards the world says it (below 0 they go back into the book) */
+    get flow() { const p = this.tale.v.pace; return this.tale.playing ? p : p > 1.02 ? p : p * world.v.flow; }
     /** the story of the book, or the slow journey through the finished scene. Both give way to a finger */
     story() { const b = this.bh, p = b && b.pages; if (!p || !p.ok || calm() || this.cam.trip) return false; this.cam.path = null; this.tale.play(this.wide, this.cam.s.az); p.head = 40; p.first = 41; /* no sheet has left the book yet */ this.tale.v.open = 0; this.tale.v.fill = 0.001; b.sim.go(0, true); this.scene(true); this.cam.drive = (dt) => this.tale.step(dt); this.run(); return true; }
-    tour() { const c = this.cam, s = c.s; if (calm() || c.trip || c.drive || c.path) return; this.tale.tour(this.wide, { r: c.r, incl: s.incl, fov: s.fov, cx: s.cx, cy: s.cy, az: s.az }); c.drive = (dt) => this.tale.step(dt); }
+    tour() { const c = this.cam, s = c.s; if (calm() || !wset.camera || c.trip || c.drive || c.path) return; this.tale.tour(this.wide, { r: c.r, incl: s.incl, fov: s.fov, cx: s.cx, cy: s.cy, az: s.az }); c.drive = (dt) => this.tale.step(dt); }
     /** at the end of the story at once */
     skip() { if (this.tale.playing) { this.tale.stop(); this.cam.drive = null; this.cam.go('cinema', 1.2); } else this.cam.skip(); }
     /** one more picture of a scene that stands still */
@@ -73,51 +100,65 @@
     run() {
       const b = this.bh; if (!b || b.lost) return; const talk = this.o.talk(), sp = this.space, still = calm(), now = performance.now(); if (this.last !== undefined && this.last !== talk && talk && !this.wait && !this.write && now > this.until) this.settle(2600);
       const low = this.level === 'performance', on = this.o.visible() && !document.hidden, go = on && !this.failed && (still ? !!sp && now < this.until : !(this.kb && low) && (!!sp || !talk || this.wait || (this.write && !low) || now < this.until || !!this.cam.trip)); // a journey is always finished, however slow the phone
-      this.place(); this.cam.calm = still; this.cam.reading = !!(this.kb || (sp && sp.reading)); this.cam.pull.on = mset.pull; this.cam.pull.k = mset.pullK; this.cam.drift = sp && sp.mode === 'free' ? 0 : sp && sp.mode === 'science' ? 0.12 : 0.35; b.pace = still ? 0 : sp && sp.mode === 'science' ? this.sim.pace : 1; this.scene();
-      this.wantAct = still ? 0 : this.wait ? 1 : this.write ? 0.4 : this.typing ? 0.3 : 0; const full = L.EfaiSpace.LEVEL[this.level].fps; b.fps = this.write && !sp ? Math.min(24, full) : sp && sp.reading ? Math.min(30, full) : full;
-      if (go) { if (!b.running) { this.gaps = []; b.start(); } } else if (b.running || (on && still && this.last !== talk)) { b.stop(); b.energy = 1; b.act = b.pulse = 0; if (on) { if (still) this.still(); else b.draw(); } }
+      this.place(); this.cam.calm = still; this.cam.reading = !!(this.kb || (sp && sp.reading)); this.cam.pull.on = mset.pull; this.cam.pull.k = mset.pullK; this.cam.fixed = !wset.camera; this.cam.tight = !!(sp && sp.mode === 'cinema'); /* there the book has to stay in the picture */ world.weak = this.level === 'performance' || this.load > 1; if (sp) world.emit(sp.reading ? 'READING_STARTED' : 'READING_STOPPED'); else if (world.reading) world.emit('READING_STOPPED'); this.cam.drift = sp && sp.mode === 'free' ? 0 : sp && sp.mode === 'science' ? 0.12 : 0.35; b.pace = still ? 0 : sp && sp.mode === 'science' ? this.sim.pace : 1; this.scene();
+      const full = low && !this.lean && (this.cam.trip || this.cam.held || this.wait) ? 60 : L.EfaiSpace.LEVEL[this.level].fps; b.fps = this.write && !sp ? Math.min(24, full) : sp && sp.reading ? Math.min(30, full) : full;
+      if (go) { if (!b.running) { this.gaps = []; b.start(); } } else if (b.running || (on && still && this.last !== talk)) { b.stop(); b.pulse = b.wave[1] = 0; if (on) { if (still) this.still(); else b.draw(); } }
       if (go && mset.on && (sp || !talk) && !this.kb) { if (M.phone.start()) this.sensing = true; } else if (this.sensing) { this.sensing = false; if (![...all].some((s) => s.sensing)) M.phone.stop(); motion.wake(); } this.last = talk;
     }
     /** one frame: the phone's attitude, the camera, the matter, and how the phone keeps up */
     step(dt, gap) {
-      const b = this.bh, c = this.cam, k = 1 - Math.exp(-dt * (this.wantAct > b.act ? 1.9 : 1.3)); b.act += ((this.wantAct || 0) - b.act) * k; if (b.act < 0.003 && !this.wantAct) b.act = 0; const want = this.wait ? 1.16 : 1; b.energy += (want - b.energy) * (1 - Math.exp(-dt * 2.2));
+      const b = this.bh, c = this.cam, w = beat(dt); this.dress(w);
       if (this.sensing) { motion.step(M.phone.read(), dt, (screen.orientation && screen.orientation.angle) || 0, this.kb || c.reading || this.fingers > 1); c.look.yaw = motion.yaw * RAD; c.look.pitch = motion.pitch * RAD; } else if (c.look.yaw || c.look.pitch) { const e = Math.exp(-dt / 0.9); c.look.yaw *= e; c.look.pitch *= e; if (Math.hypot(c.look.yaw, c.look.pitch) < 1e-4) c.look.yaw = c.look.pitch = 0; }
-      if (this.tale.mode && !c.drive) this.tale.stop(); const far = !!c.trip, p = c.step(dt); if (!c.drive) this.tale.step(dt); if (b.sim && this.o.pages !== false) { const v = this.tale.v; b.sim.open = v.open; if (b.pages) { b.pages.fill = v.fill; b.pages.set.pace = v.pace; } } if (far && !c.trip) this.settle(900); // the head moves a little with the look: what is near passes in front of what is far
-      p.az += p.yaw * 0.10; p.incl = Math.max(-88, Math.min(88, p.incl + p.pitch / RAD * 0.12)); b.pose = p; if (gap) this.keepUp(gap); if (this.onframe) this.onframe(dt); if (this.until && performance.now() > this.until && calm()) { this.until = 0; setTimeout(() => this.run()); }
+      if (this.tale.mode && !c.drive) this.tale.stop(); const far = !!c.trip, p = c.step(dt); if (!c.drive) this.tale.step(dt); if (b.sim && this.o.pages !== false) { const v = this.tale.v; b.sim.open = v.open; if (b.pages) { b.pages.fill = v.fill; b.pages.set.pace = this.flow; b.pages.set.kept = this.tale.playing ? 0 : world.kept; } } if (far && !c.trip) this.settle(900); // the head moves a little with the look: what is near passes in front of what is far
+      p.az += p.yaw * 0.10; p.incl = Math.max(-88, Math.min(88, p.incl + p.pitch / RAD * 0.12)); { const own = c.held || (this.space && this.space.mode === 'science') ? 0 : 1; this.near = (this.near || 0) + (own - (this.near || 0)) * (1 - Math.exp(-dt * 2)); const n = this.near; p.r = Math.max(3.2, Math.min(190, p.r * wset.dist * (1 - 0.085 * w.lean * n + 0.007 * w.breathe * n))); p.incl += 0.35 * w.breathe * n * (Math.abs(p.incl) < 80 ? 1 : 0); } b.pose = p; if (gap) this.keepUp(gap); if (this.onframe) this.onframe(dt); if (this.until && performance.now() > this.until && calm()) { this.until = 0; setTimeout(() => this.run()); }
     }
+    /** the numbers of the world, handed to those who draw */
+    dress(w) {
+      const b = this.bh, p = b.pages; b.act = Math.max(0, w.glow + 0.45 * w.voice); b.ring = Math.max(0, w.ring + 0.9 * w.voice); b.energy = w.light; b.speed = Math.max(0.05, 1 + (w.disk - 1) * (w.disk > 1 ? 0.10 + 0.90 * Math.max(0, Math.min(1, (b.pose.r - 9) / 34)) : 1)); /* near the disk everything already rushes past: faster still, and the eye sees only grain */ b.wave[0] = w.wave; b.wave[1] = w.waveK; b.wind = w.wind; b.haze = w.dust; b.dawn = w.dawn; b.bloomK = wset.bloom; b.moteK = wset.motes; if (w.pulse > b.pulse + 0.05) b.flash(w.pulse); if (!p) return; const S = p.set;
+      S.orbitPace = Math.max(0.05, w.orbit); S.pull = Math.max(0, w.pull); S.wide = w.wide; S.order = Math.max(0, w.order); S.stray = w.stray; S.move = w.move; S.wave = w.wave; S.waveK = w.waveK; const k = this.reach; this.hand[2] += (k - this.hand[2]) * (k > this.hand[2] ? 0.18 : 0.045); if (this.hand[2] < 0.002) this.hand[2] = 0; S.hand = this.hand;
+    }
+    /** a finger on the sky: the small pages near it make room */
+    feelAt(x, y, k) { const r = this.c.getBoundingClientRect(); if (!r.width) return; this.hand[0] = (x - r.left) / r.width * 2 - 1; this.hand[1] = 1 - (y - r.top) / r.height * 2; this.reach = wset.touch ? k : 0; }
     settle(ms) { this.until = performance.now() + ms; clearTimeout(this.dt); this.dt = setTimeout(() => this.run(), ms + 40); }
     /** with "remove animations" SPACE moves only under the finger */
     poke(ms) { if (calm()) { this.settle(ms || 900); this.run(); } }
-    /** wait: a question is on its way; write: its answer is being written. The first words, an error or a stop: the camera comes out */
+    /** what the world says. The camera goes in when a question has left and comes out with the first words, an error or a stop; never otherwise */
+    hear(e, s, d) {
+      if (e !== 'STATE' || !this.o.visible()) return; const c = this.cam;
+      if (s === 'intake' || (s === 'thinking' && d.was !== 'intake')) { if (!calm() && wset.camera && world.profile.cam > 0.05) { c.ask(world.profile.cam * (wset.cine ? 1 : Math.min(1, 0.4 + 0.6 * wset.presence))); if (this.space) this.tale.stop(); } }
+      else if (c.trip && !this.wait) c.answer(); if (s === 'done' || s === 'error') this.settle(c.trip ? 5200 : 4600); this.run();
+    }
+    /** the truth of the talk: a question is on its way; its answer is being written. What was not told as an event yet becomes one */
     state(wait, write) {
-      wait = !!wait; write = !!write; const was = this.wait || this.write; if (this.wait && !wait) { this.cam.answer(); if (write && this.bh) this.bh.flash(0.8); } if (wait) { this.typing = false; if (!this.wait && !calm()) this.cam.ask(); } this.wait = wait; this.write = write; if (was && !wait && !write) this.settle(this.cam.trip ? 4200 : 3000); this.run();
+      if (wait) { if (!this.wait) world.emit('USER_MESSAGE_SUBMITTED', {}); } else if (write) { if (this.wait) world.emit('AI_FIRST_TOKEN_RECEIVED'); else world.sync(false, true); } else if (world.busy) world.emit('AI_RESPONSE_COMPLETED'); this.run();
     }
     /** type: a key was pressed; part: a piece of the answer came; done: the answer is complete */
-    feel(what) {
-      const b = this.bh;
-      if (what === 'type') { const was = this.typing; clearTimeout(this.tt); this.typing = true; this.tt = setTimeout(() => { this.typing = false; this.run(); }, 1400); if (was) return; }
-      else if (what === 'part') { const t = performance.now(); if (t - (this.pt || 0) < 420) return; this.pt = t; if (b) b.flash(0.35); return; }
-      else if (what === 'done') { if (b) b.flash(0.9); this.settle(this.cam.trip ? 4200 : 3000); }
-      this.run();
+    feel(what, n) {
+      if (what === 'type') world.emit('USER_TYPING'); else if (what === 'part') this.world.emit('AI_RESPONSE_STREAMING', { length: n || 0 }); else if (what === 'done' && world.busy) world.emit('AI_RESPONSE_COMPLETED');
     }
-    /** the real time between pictures decides. First the ray picture gets smaller in fine steps nobody sees, then the next lower level;
-     *  it only grows again after a long good stretch, and not back to a size that was too much */
+    /** the real time between pictures decides (HELP): first dust, sparks and small pages that are seen last, then fewer rays in fine steps, then the next lower level.
+     *  It takes a step back only after a long good stretch, and a step that was too much is not tried again for some minutes, so nothing swings to and fro */
     keepUp(gap) {
-      if (gap > 400) { this.gaps = []; return; } const g = this.gaps; g.push(gap); if (g.length < 48) return; const s = g.slice(8).sort((a, b) => a - b), med = s[s.length >> 1]; this.gaps = []; this.best = Math.min(this.best || 99, med); const aim = Math.max(1000 / this.bh.fps, this.best, 8);
-      if (med > aim * 1.35 && med > 18) { this.good = 0; this.limit = this.share; if (this.share > 0.52) { this.share *= 0.8; this.bh.setShare(this.share); } else this.slow(med); }
-      else if (med < aim * 1.1 && this.share < 1 && ++this.good > 14) { this.good = 0; const up = this.share / 0.8; if (!this.limit || up < this.limit - 0.01) { this.share = Math.min(1, up); this.bh.setShare(this.share); } }
+      if (gap > 400) { this.gaps = []; return; } const g = this.gaps; g.push(gap); if (g.length < 48) return; const s = g.slice(8).sort((a, b) => a - b), med = s[s.length >> 1]; this.gaps = []; this.pace = med; if (!wset.dyn && med < 120) return; this.best = Math.min(this.best || 99, med); const aim = Math.max(1000 / this.bh.fps, this.best, 8);
+      if (med > aim * 1.35 && med > 18) { this.good = 0; this.limit = this.load; this.limitT = performance.now(); if (med > 60) this.load = Math.min(HELP.length - 1, this.load + 1); if (this.load < HELP.length - 1) { this.load++; this.help(); } else this.slow(med); }
+      else if (med < aim * 1.1 && this.load > 0 && ++this.good > 14) { this.good = 0; const free = performance.now() - (this.limitT || 0) > 180000; if (this.load - 1 > this.limit || free) { this.load--; this.help(); } }
     }
+    help() { const [cut, share] = HELP[this.load]; this.bh.setShare(share, cut); world.emit('PERFORMANCE_PROFILE_CHANGED', { level: this.level, load: this.load }); }
     /** a phone that cannot keep the pace gets the next lower level, and at last a still picture. A level the reader chose is only left
      *  when the picture really stutters, and only for this visit */
     slow(gap) {
-      if (S.quality !== 'auto' && gap < 38) return; const i = ORDER.indexOf(this.level); this.limit = 0; this.good = 0;
-      if (i < ORDER.length - 1) { this.level = ORDER[i + 1]; this.share = 1; if (S.quality === 'auto') { S.found = this.level; A.store.set('efaiFound', S.found); } this.bh.setLevel(this.level); this.refit(); this.run(); }
-      else if (gap > 90 && !this.space) { this.slowed = true; this.bh.destroy(); this.fail(new Error('too slow: ' + Math.round(gap) + ' ms')); }
+      if (S.quality !== 'auto' && gap < 38) return; const i = ORDER.indexOf(this.level); this.limit = 0; this.limitT = 0; this.good = 0;
+      if (i < ORDER.length - 1) { this.level = ORDER[i + 1]; this.load = 0; this.bh.setShare(1, 0); if (S.quality === 'auto') { S.found = this.level; A.store.set('efaiFound', S.found); } this.bh.setLevel(this.level); this.refit(); this.run(); }
+      else if (!this.lean) { this.lean = true; this.run(); }   // 30 pictures a second also while the camera travels
+      else if (this.slim > 0.75) { this.slim = 0.8; this.load = 2; this.help(); this.refit(); }   // only now a coarser picture
+      else if (gap > 90 && !this.space && wset.film !== 'never') { this.slowed = true; this.bh.destroy(); this.fail(new Error('too slow: ' + Math.round(gap) + ' ms')); }
     }
     retheme() { const b = this.bh; if (this.failed && this.film) this.film.run(); if (!b || b.lost) return; b.setTheme(S.theme, !b.running && !this.o.visible()); if (!this.o.visible()) return; if (calm() || this.failed) this.still(); else { this.settle(1600); this.run(); } }
     requality() {
-      this.level = level(); this.share = 1; this.limit = 0; if (this.slowed) { this.slowed = this.failed = false; if (this.film) { this.film.destroy(); this.film = null; } this.host.classList.remove('no-bh'); this.fit(); return; }   // another level was picked: it gets its chance
-      if (this.bh && !this.bh.lost) { if (this.host.classList.contains('has-bh')) this.failed = false; this.bh.setLevel(this.level); this.bh.setShare(1); this.refit(); this.run(); if (calm()) this.still(); } }
+      this.level = level(); this.load = 0; this.slim = 1; this.lean = false; this.limit = 0; if (this.slowed) { this.slowed = false; this.revive(true); return; }   // another level was picked: it gets its chance
+      if (this.bh && !this.bh.lost) { if (this.host.classList.contains('has-bh')) this.failed = false; this.bh.setLevel(this.level); this.bh.setShare(1, 0); this.refit(); this.run(); if (calm()) this.still(); } }
+    /** the film instead of the scene, or the scene again: a choice in the settings */
+    revive(force) { if (wset.film === 'always') { if (!this.failed && this.bh) { this.byChoice = true; this.host.classList.remove('has-bh'); this.bh.destroy(); this.fail(); } return; } if (!force && !this.byChoice) return; this.byChoice = this.failed = false; if (this.film) { this.film.destroy(); this.film = null; } this.host.classList.remove('no-bh'); if (this.bh) this.bh.lost = true; this.fit(); }
     /** 20 s after it went out of sight the graphics memory is given back */
     show(v) { clearTimeout(this.away); if (this.film) this.film.run(); if (v) requestAnimationFrame(() => this.fit()); else { this.run(); this.away = setTimeout(() => { if (!this.o.visible() && this.bh) { this.host.classList.remove('has-bh'); this.bh.destroy(); } }, 20000); } }
     /** one finger turns the camera around the hole, two come nearer or go away; on the welcome screen one finger on the empty sky.
@@ -125,9 +166,9 @@
     touch(box, o) {
       o = o || {}; const at = new Map(); let gap = 0, last = 0, far = 0, t0 = 0; const side = () => Math.min(innerWidth, innerHeight), span = () => { const [a, b] = [...at.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
       const free = (e) => this.bh && !this.bh.lost && !this.failed && !o.space === !this.space && (o.space ? mset.touch || at.size : this.running && !this.o.talk() && e.isPrimary) && !e.target.closest('button,a,input,textarea,select');
-      box.addEventListener('pointerdown', (e) => { if (!free(e) || at.size > 1) return; at.set(e.pointerId, { x: e.clientX, y: e.clientY }); this.fingers = at.size; if (this.space) { try { box.setPointerCapture(e.pointerId); } catch (er) { /* a finger that is gone again */ } } if (at.size === 1) { far = 0; t0 = e.timeStamp; this.cam.hold(); } else gap = span(); last = e.timeStamp; this.poke(); });
-      box.addEventListener('pointermove', (e) => { const p = at.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y, dt = Math.max(0.001, (e.timeStamp - last) / 1000); p.x = e.clientX; p.y = e.clientY; far += Math.hypot(dx, dy); if (at.size === 1) { last = e.timeStamp; if (far > 6) this.cam.drag(dx / side(), dy / side(), dt); } else { const g = span(); if (gap > 20 && g > 20) this.cam.zoom(g / gap); gap = g; this.cam.drag(dx / side() / 2, dy / side() / 2, 0); } this.poke(); });
-      const up = (e) => { if (!at.delete(e.pointerId)) return; this.fingers = at.size; if (at.size) return; if (e.timeStamp - last > 90) this.cam.spin = this.cam.lift = 0; this.cam.drop(); this.poke(1400); if (o.tap && far < 8 && e.timeStamp - t0 < 400 && e.type === 'pointerup') o.tap(e.clientX, e.clientY); }; for (const n of ['pointerup', 'pointercancel']) box.addEventListener(n, up);
+      box.addEventListener('pointerdown', (e) => { if (!free(e) || at.size > 1) return; at.set(e.pointerId, { x: e.clientX, y: e.clientY }); this.fingers = at.size; if (this.space) { try { box.setPointerCapture(e.pointerId); } catch (er) { /* a finger that is gone again */ } } if (at.size === 1) { far = 0; t0 = e.timeStamp; this.cam.hold(); this.feelAt(e.clientX, e.clientY, 1); world.emit('USER_TOUCH'); } else gap = span(); last = e.timeStamp; this.poke(); });
+      box.addEventListener('pointermove', (e) => { const p = at.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y, dt = Math.max(0.001, (e.timeStamp - last) / 1000); p.x = e.clientX; p.y = e.clientY; far += Math.hypot(dx, dy); if (at.size === 1) { last = e.timeStamp; this.feelAt(e.clientX, e.clientY, far > 30 ? 0.45 : 1); if (far > 6) this.cam.drag(dx / side(), dy / side(), dt); } else { const g = span(); if (gap > 20 && g > 20) this.cam.zoom(g / gap); gap = g; this.cam.drag(dx / side() / 2, dy / side() / 2, 0); } this.poke(); });
+      const up = (e) => { if (!at.delete(e.pointerId)) return; this.fingers = at.size; if (at.size) return; if (e.timeStamp - last > 90) this.cam.spin = this.cam.lift = 0; this.cam.drop(); this.reach = 0; this.poke(1400); if (far < 8 && e.timeStamp - t0 < 400 && e.type === 'pointerup') world.emit('USER_TOUCH', { tap: true }); if (o.tap && far < 8 && e.timeStamp - t0 < 400 && e.type === 'pointerup') o.tap(e.clientX, e.clientY); }; for (const n of ['pointerup', 'pointercancel']) box.addEventListener(n, up);
       if (o.wheel) box.addEventListener('wheel', (e) => { if (!this.space) return; e.preventDefault(); this.cam.zoom(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0016))); this.poke(); }, { passive: false });
     }
   }
@@ -143,5 +184,5 @@
   }
   const st = document.getElementById('e-sky'); if (st) { picker(st); const s = st.closest('details'); if (s) s.addEventListener('toggle', () => picker(st)); }
 
-  L.efaiSky = { Sky, ORDER, picker, calm, setTheme, setQuality, level, setMotion, motion, get theme() { return S.theme; }, get quality() { return S.quality; } };
+  L.efaiSky = { Sky, ORDER, picker, calm, setTheme, setQuality, level, setMotion, motion, world, wset, setWorld, NAMES, guess, get theme() { return S.theme; }, get quality() { return S.quality; } };
 })();
