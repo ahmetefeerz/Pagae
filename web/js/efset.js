@@ -57,6 +57,6 @@ ${GROUPS().map(([id, n, d, list]) => `<details class="efp-g" data-g="${id}"${ope
     box.onchange = (ev) => { const i = ev.target, k = i.dataset.k; if (!k) return; ev.stopPropagation(); if (i.type === 'range') { if (/^s:(master|ambient|interact|reply)$/.test(k)) K.sound.taste(k); return; } put(k, i.checked); if (k === 's:on') { box.querySelector('.efp-vol').classList.toggle('hidden', !i.checked); if (i.checked) K.sound.taste(); } };
     box.addEventListener('toggle', (ev) => { const d = ev.target; if (!d.classList || !d.classList.contains('efp-g')) return; ev.stopPropagation(); if (d.open) { open = d.dataset.g; for (const x of box.querySelectorAll('.efp-g[open]')) if (x !== d) x.open = false; } else if (open === d.dataset.g) open = ''; }, true);
   }
-  K.picker = picker; const st = document.getElementById('e-sky'); if (st) { picker(st); const s = st.closest('details'); if (s) s.addEventListener('toggle', (ev) => { if (ev.target === s && s.open) picker(st); }); }
-  document.addEventListener('lumen-lang', () => { if (st) picker(st); });
+  K.picker = picker; const st = document.getElementById('e-sky'); if (st) { const later = window.requestIdleCallback || ((fn) => setTimeout(fn, 900)); setTimeout(() => later(() => { if (!st.firstChild) picker(st); }), 1200); const s = st.closest('details'); if (s) s.addEventListener('toggle', (ev) => { if (ev.target === s && s.open) picker(st); }); }
+  document.addEventListener('lumen-lang', () => { if (st && st.firstChild) picker(st); });
 })();

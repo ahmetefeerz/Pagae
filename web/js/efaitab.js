@@ -54,7 +54,7 @@
   /** the system bars above and below the page: the colour of the scene here, the app's own colour everywhere else */
   function bars() { const N = window.LumenNative; if (!N || !N.setBarColor) return; const cs = getComputedStyle(document.documentElement), m = document.querySelector('meta[name=theme-color]'); try { if (st.on) N.setBarColor(cs.getPropertyValue('--e-solid').trim(), false); else if (m) N.setBarColor(m.content, document.documentElement.classList.contains('light-ui')); } catch (e) { /* older app */ } }
   function enter() { setTimeout(foot, 0);
-    if (!el) build(); st.on = true; kb.base = innerHeight; sndLook(); el.classList.remove('hidden'); document.body.classList.add('ef-on'); bars(); render(); if (sk) sk.show(true); else requestAnimationFrame(sky);
+    if (!el) build(); if (!st.on) tell('PLACE_CHANGED', { place: 'efai' }); st.on = true; kb.base = innerHeight; sndLook(); el.classList.remove('hidden'); document.body.classList.add('ef-on'); bars(); render(); if (sk) sk.show(true); else requestAnimationFrame(sky);
     if (Date.now() - st.checkedAt > 60000 || st.conn !== 'connected') check();
   }
   function leave() { if (!st.on) return; if (L.efaiSpaceUi) L.efaiSpaceUi.close(); L.efaiFilm.close(); st.on = false; L.efaiVoice.stop(); if (st.speaking !== '') quiet(); closeMenus(); el.classList.add('hidden'); document.body.classList.remove('ef-on', 'ef-kb'); bars(); if (sk) sk.show(false); }

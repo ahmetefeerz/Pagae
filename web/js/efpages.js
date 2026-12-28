@@ -184,19 +184,25 @@ void main(){
     /** s: the Space it belongs to; prog: its program maker; head, color: shader text shared with it */
     constructor(s, kit) {
       this.s = s; this.kit = kit; this.gl = s.gl; this.ok = false; this.set = { book: 1, stream: 1, orbit: 1, pace: 1, orbitPace: 1, spread: 1, lamp: 1, pull: 0, wide: 0.15, order: 0, kept: 0, memo: 0, stray: 0, move: 0, wave: 0, waveK: 0, hand: [0, 0, 0] }; this.now = { book: 0, stream: 0, orbit: 0 }; this.open = 1; this.front = -20; this.fill = 1; this.first = -1e6; this.head = 40; this.clock = 0; this.orbitT = 300; this.extra = false; /* the lines of the simulation are drawn into this layer too */ this.lag = null; this.sink = true; this.tall = null; this.level = s.level;
-      this.ready = load().then((f) => { if (s.gone) return false; this.data = f; this.build(); return this.ok; });
+      this.ready = load().then((f) => { if (s.gone) return false; this.data = f; return this.build(); });
     }
     get q() { return LEVEL[this.level]; }
     /** how many small pages there are to be: the level, less what the scene leaves out just now, times what the reader wants */
     get most() { return Math.min(LEVEL.ultra.orbit, this.q.orbit * (1 - 0.5 * (this.s.wantCut || 0)) * (this.set.many === undefined ? 1 : this.set.many)); }
+    /** the programs first, and nothing else until the driver has finished them: any question to it in between would wait for them */
     build() {
-      const gl = this.gl, { program, HEAD, COLOR } = this.kit, q = this.q, [bk, fl, paper, skin, relief] = this.data; if (this.s.lost) return; this.ok = false; const V = (t) => t.replace(/^#version.*\n/, '#version 300 es\n');
-      this.pLeaf = program(gl, V(LEAF_V(HEAD, q)), LEAF_F(HEAD, COLOR), ['a_at']); this.pBook = program(gl, BOOK_V(HEAD), BOOK_F(HEAD, COLOR), ['a_pos', 'a_shut', 'a_n', 'a_t', 'a_uv']); this.pSwarm = program(gl, SWARM_V(HEAD), SWARM_F(HEAD, COLOR), ['a_at']); for (const p of [this.pLeaf, this.pBook, this.pSwarm]) p.check();
+      const gl = this.gl, { program, linked, HEAD, COLOR } = this.kit, q = this.q; if (this.s.lost) return Promise.resolve(false); this.ok = false; const V = (t) => t.replace(/^#version.*\n/, '#version 300 es\n');
+      this.pLeaf = program(gl, V(LEAF_V(HEAD, q)), LEAF_F(HEAD, COLOR), ['a_at']); this.pBook = program(gl, BOOK_V(HEAD), BOOK_F(HEAD, COLOR), ['a_pos', 'a_shut', 'a_n', 'a_t', 'a_uv']); this.pSwarm = program(gl, SWARM_V(HEAD), SWARM_F(HEAD, COLOR), ['a_at']);
+      const mine = [this.pLeaf, this.pBook, this.pSwarm]; return linked(gl, mine).then(() => { if (this.s.lost || this.s.gone || this.pLeaf !== mine[0]) return this.ok; for (const p of mine) p.check(); this.fillUp(); return (this.ok = true); });
+    }
+    /** shapes and pictures of the book and the pages */
+    fillUp() {
+      const gl = this.gl, [bk, fl, paper, skin, relief] = this.data;
       this.bufs = []; const buf = (t, d) => { const b = gl.createBuffer(); this.bufs.push(b); gl.bindBuffer(t, b); gl.bufferData(t, d, gl.STATIC_DRAW); return b; }, grid = (c, r) => { const v = gl.createVertexArray(), p = [], x = []; for (let j = 0; j < r; j++) for (let i = 0; i < c; i++) p.push(i / (c - 1), j / (r - 1)); for (let j = 0; j < r - 1; j++) for (let i = 0; i < c - 1; i++) { const a = j * c + i; x.push(a, a + 1, a + c + 1, a, a + c + 1, a + c); } gl.bindVertexArray(v); buf(gl.ARRAY_BUFFER, new Float32Array(p)); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); buf(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(x)); return { v, n: x.length }; };
       this.gLeaf = grid(13, 17); this.gSmall = grid(4, 2); const b = read.book(bk), v = gl.createVertexArray(); gl.bindVertexArray(v); buf(gl.ARRAY_BUFFER, b.pos); for (const [i, o] of [[0, 0], [1, 8]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.SHORT, true, 16, o); } buf(gl.ARRAY_BUFFER, b.dir); for (const [i, o] of [[2, 0], [3, 4]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.BYTE, true, 8, o); } buf(gl.ARRAY_BUFFER, b.uv); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 2, gl.UNSIGNED_SHORT, true, 0, 0); buf(gl.ELEMENT_ARRAY_BUFFER, b.ix); this.gBook = { v, n: b.m }; gl.bindVertexArray(null);
       const tex = (t, min, mag, f) => { const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(t, x); gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, min); gl.texParameteri(t, gl.TEXTURE_MAG_FILTER, mag); gl.texParameteri(t, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(t, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); f(); return x; }, img = (im) => tex(gl.TEXTURE_2D, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR, () => { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); const a = gl.getExtension('EXT_texture_filter_anisotropic'); if (a) gl.texParameterf(gl.TEXTURE_2D, a.TEXTURE_MAX_ANISOTROPY_EXT, 4); });
       const f = read.flap(fl), A = gl.TEXTURE_2D_ARRAY; gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); this.tex = [img(paper), img(skin), img(relief), tex(A, gl.NEAREST, gl.NEAREST, () => gl.texImage3D(A, 0, gl.RGBA16F, f.c, f.r, f.n, 0, gl.RGBA, gl.FLOAT, f.pos)), tex(A, gl.NEAREST, gl.NEAREST, () => gl.texImage3D(A, 0, gl.RG8_SNORM, f.c, f.r, f.n, 0, gl.RG, gl.BYTE, f.nor))]; gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
-      this.made = this.level; this.w = 0; this.ok = true; if (gl.getError() && !gl.isContextLost()) console.info('Efai pages: a graphics error while building');
+      this.made = this.level; this.w = 0; if (gl.getError() && !gl.isContextLost()) console.info('Efai pages: a graphics error while building');
     }
     /** another level: the layer gets its samples with the next picture, the small pages come or go one by one (step) */
     setLevel(l) { if (!LEVEL[l] || l === this.level) return; this.level = l; this.made = l; this.w = 0; }

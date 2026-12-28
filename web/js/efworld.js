@@ -14,7 +14,7 @@
   const L = (window.Lumen = window.Lumen || {}), clamp = (v, a, b) => (v < a ? a : v > b ? b : v), mix = (a, b, t) => a + (b - a) * t;
   const EVENTS = ['USER_TYPING', 'USER_MESSAGE_SUBMITTED', 'AI_PROCESSING_STARTED', 'AI_TOOL_ACTIVITY', 'AI_FIRST_TOKEN_RECEIVED', 'AI_RESPONSE_STREAMING', 'AI_RESPONSE_COMPLETED', 'AI_RESPONSE_INTERRUPTED', 'AI_ERROR',
     'VOICE_INPUT_STARTED', 'VOICE_INPUT_LEVEL_CHANGED', 'VOICE_INPUT_STOPPED', 'VOICE_OUTPUT_STARTED', 'VOICE_OUTPUT_PROGRESS', 'VOICE_OUTPUT_COMPLETED',
-    'USER_TOUCH', 'READING_STARTED', 'READING_STOPPED', 'CONVERSATION_CHANGED', 'VISUAL_MODE_CHANGED', 'PERFORMANCE_PROFILE_CHANGED', 'APPLICATION_PAUSED', 'APPLICATION_RESUMED', 'RESET'];
+    'USER_TOUCH', 'READING_STARTED', 'READING_STOPPED', 'CONVERSATION_CHANGED', 'PLACE_CHANGED', 'VISUAL_MODE_CHANGED', 'PERFORMANCE_PROFILE_CHANGED', 'APPLICATION_PAUSED', 'APPLICATION_RESUMED', 'RESET'];
 
   /** what the reader can set; the names are the ones that are kept on the phone */
   const DEFAULTS = {
@@ -144,6 +144,7 @@
         case 'READING_STARTED': if (this.reading) return false; this.reading = true; break;
         case 'READING_STOPPED': if (!this.reading) return false; this.reading = false; this.quiet = 0; break;
         case 'CONVERSATION_CHANGED': this.conv = { seed: d.id ? word(d.id) : 0, pages: clamp(Math.floor(d.answers || 0), 0, 12) }; if (d.fresh || !d.id) this.wide = 0; if (!this.busy && d.look !== false) this.near = 1; break;
+        case 'PLACE_CHANGED': this.quiet = 0; if (!this.busy && d.place === 'efai') this.near = 1; break;   // who comes in is met by the camera
         case 'APPLICATION_PAUSED': if (this.paused) return false; this.paused = true; this._mute(); break;
         case 'APPLICATION_RESUMED': if (!this.paused) return false; this.paused = false; this.quiet = 0; if (!this.busy) this.near = 1; break;
         case 'RESET': this.reset(); break;

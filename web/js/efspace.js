@@ -279,6 +279,12 @@ void main(){
     (at || ['p']).forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); const u = {};
     return { p, u: (n) => (n in u ? u[n] : (u[n] = gl.getUniformLocation(p, n))), check() { if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error('Efai space: ' + (gl.getAttachedShaders(p).map((h) => gl.getShaderInfoLog(h)).join(' ') || gl.getProgramInfoLog(p))); } };
   }
+  /** resolves when the driver has finished these programs. It works on them beside the app; asking for the result too early would hold everything up until
+   *  then (more than a second on a slow phone). A driver that cannot say how far it is gets asked for one program at a time, with room for touches in between */
+  const linked = (gl, list) => new Promise((ok) => {
+    const x = gl.getExtension('KHR_parallel_shader_compile'), left = list.slice(), end = performance.now() + 12000;
+    const go = () => { if (gl.isContextLost()) { ok(); return; } if (x) while (left.length && (gl.getProgramParameter(left[0].p, x.COMPLETION_STATUS_KHR) || performance.now() > end)) left.shift(); else if (left.length) left.shift().check(); if (left.length) setTimeout(go, 12); else ok(); }; go();
+  });
   /** columns right, up, ahead of the camera in the local directions (out, down, along). yaw to the right, pitch up, roll: radians */
   function basis(yaw, pitch, roll) {
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll), F = [-cy * cp, -sp, sy * cp], R = [sy, 0, cy], U = [cy * sp, -cp, -sy * sp];
@@ -296,7 +302,7 @@ void main(){
       canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; this.stop(); }); canvas.addEventListener('webglcontextrestored', () => { if (this.gone) return; this.lost = false; this._init(); this.resize(true); this.draw(); if (this.onrestore) this.onrestore(); });
       this._init();
       /** true once the files are in and the first picture is drawn; false when they could not be read */
-      this.ready = Promise.all([picture('space.webp', this.tex0), picture('sky.webp', 0)]).then((r) => { if (this.gone) return false; this.img = r; if (!this.lost) { for (const p of this.all) p.check(); this._textures(); this.resize(true); this.draw(); } if (this.wantPages) this.addPages(); return true; }).catch((e) => { console.info('Efai space: ' + e.message); this.failed = true; return false; });
+      this.ready = Promise.all([picture('space.webp', this.tex0), picture('sky.webp', 0), linked(gl, this.all)]).then((r) => { if (this.gone) return false; this.img = r; if (!this.lost) { for (const p of this.all) p.check(); this._textures(); this.resize(true); this.draw(); } if (this.wantPages) this.addPages(); return true; }).catch((e) => { console.info('Efai space: ' + e.message); this.failed = true; return false; });
     }
     _init() {
       const gl = this.gl; if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw new Error('no float targets'); gl.getExtension('OES_texture_float_linear');
@@ -306,7 +312,7 @@ void main(){
       this.buf = null; this.tex = null; this.w = this.h = 0; const e = this.none = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, e); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); if (this.img) this._textures(); if (this.pages && this.pages.data) { this.pages.ok = false; this.pages.fb = this.pages.fr = this.pages.rc = this.pages.rd = this.pages.out = null; this.pages.build(); } if (this.sim) this.sim.lose();
     }
     /** the book and the pages (efpages.js) come after the first picture, so that nobody waits for them */
-    addPages() { if (this.pages || this.gone || !L.EfaiPages) return this.pagesReady || Promise.resolve(false); const p = this.pages = new L.EfaiPages(this, { program, HEAD, COLOR }); if (this.onpages) this.onpages(p); this.pagesReady = p.ready.then((ok) => { if (ok && !this.running && !this.gone && !this.lost) this.draw(); if (this.onpagesready) this.onpagesready(ok); return ok; }).catch((e) => { console.info('Efai pages: ' + e.message); p.ok = false; return false; }); return this.pagesReady; }
+    addPages() { if (this.pages || this.gone || !L.EfaiPages) return this.pagesReady || Promise.resolve(false); const p = this.pages = new L.EfaiPages(this, { program, linked, HEAD, COLOR }); if (this.onpages) this.onpages(p); this.pagesReady = p.ready.then((ok) => { if (ok && !this.running && !this.gone && !this.lost) this.draw(); if (this.onpagesready) this.onpagesready(ok); return ok; }).catch((e) => { console.info('Efai pages: ' + e.message); p.ok = false; return false; }); return this.pagesReady; }
     _textures() {
       const gl = this.gl, make = (target, min, s, w, f) => { const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(target, x); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, min], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, s], [gl.TEXTURE_WRAP_T, w], [gl.TEXTURE_WRAP_R, gl.REPEAT]]) gl.texParameteri(target, k, v); f(); gl.generateMipmap(target); return x; }, M = gl.LINEAR_MIPMAP_LINEAR, img = (im) => () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, im), p = got.puff || (got.puff = puff());
       this.tex = [make(gl.TEXTURE_2D, M, gl.REPEAT, gl.CLAMP_TO_EDGE, img(this.img[0])), make(gl.TEXTURE_3D, M, gl.REPEAT, gl.REPEAT, () => { gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, p.N, p.N, p.N, 0, gl.RED, gl.UNSIGNED_BYTE, p.out); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); }), make(gl.TEXTURE_2D, M, gl.REPEAT, gl.CLAMP_TO_EDGE, img(this.img[1]))];

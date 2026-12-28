@@ -14,15 +14,23 @@
   function lit(t) { const at = UNDER[t] || t; for (const b of nav.querySelectorAll('button')) { const on = b.dataset.t === at; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); } }
   /** the way back at the top of such a page */
   const backTo = (t) => { const p = UNDER[t]; return p ? `<button class="hb-back" data-tab="${p}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg><span>${esc(p === 'create' ? T('Create', 'Oluştur') : T('Home', 'Ana sayfa'))}</span></button>` : ''; };
+  /** 4.7: every screen has its place: Home, Library and Create lie side by side, Efai lies further in. What arrives comes a short way from there. Only opacity and
+   *  position, so nothing is laid out again; the screen can be used from the first moment */
+  const PLACE = { home: 0, study: 0.5, library: 1, efai: 2, create: 3, notes: 3.3, albums: 3.6, social: 4 };
+  function arrive(from, to) {
+    if (from === to || !hub.animate || document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion:reduce)').matches) return; const deep = to === 'efai' || from === 'efai', way = (PLACE[to] > PLACE[from] ? 1 : -1) * (document.dir === 'rtl' || document.documentElement.dir === 'rtl' ? -1 : 1);
+    const at = to === 'efai' ? 'none' : deep ? 'scale(1.018)' : `translateX(${way * 18}px)`, what = to === 'library' ? ['shelf', 'lib-tools', 'lib-sugg'].map($) : to === 'efai' ? [$('ef')] : [hub];
+    for (const x of what) if (x) x.animate([{ opacity: to === 'efai' ? 0 : 0.2, transform: at }, { opacity: 1, transform: 'none' }], { duration: to === 'efai' ? 260 : 210, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }
   function setTab(t) {
     if (t === 'profile') { const pb = $('btn-profile'); if (pb) pb.click(); return; } // the profile keeps its own sheet
     if (tab === 'home' && t !== 'home') stash();
-    tab = t; lit(t); if (t === 'home' || t === 'library') try { A.store.set('startTab', t); } catch (e) { /* ignore */ }
+    const from = tab; tab = t; lit(t); if (t === 'home' || t === 'library') try { A.store.set('startTab', t); } catch (e) { /* ignore */ }
     $('library').classList.toggle('hub-on', t !== 'library'); hub.classList.toggle('hidden', t === 'library');
     if (L.efaiTab) { if (t === 'efai') L.efaiTab.enter(); else L.efaiTab.leave(); }
     if (L.social) { if (t === 'social') L.social.enter(); else L.social.leave(); } if (t === 'social') hub.innerHTML = '';
     if (t === 'home') home(); else if (t === 'efai') efai(); else if (t === 'study') study(); else if (t === 'create') create(); else if (t === 'notes' && L.nbhub) L.nbhub.render(); else if (t === 'albums') albums();
-    if (t !== 'home') hub.scrollTop = 0; try { A.store.set('tab', t); } catch (e) { /* ignore */ }
+    if (t !== 'home') hub.scrollTop = 0; try { A.store.set('tab', t); } catch (e) { /* ignore */ } arrive(from, t);
   }
   /** 4.3: My Albums; its code comes with the first visit */
   const albumUi = () => L.pgd.need('view', 'album', 'albumtpl', 'albumui').then(() => L.pgd.albumui);
