@@ -1,0 +1,104 @@
+<en-US>
+Efai opens with a story now.
+• The first time you open Efai a book is read below a black hole; its pages turn faster and faster until the hole takes them all
+• Skip it at any time, play it again from the settings
+• Pages on or off with one tap: Efai also works with the black hole alone
+• Pages no longer grow huge when you zoom in
+• A living black hole with its own sound, questions by voice and 68 new 3D icons
+</en-US>
+<tr-TR>
+Efai artık bir hikâyeyle açılıyor.
+• İlk açılışta kara deliğin altında bir kitap okunur; sayfaları gitgide hızlanır, sonunda hepsini kara delik çeker
+• İstediğin an atla, ayarlardan yeniden oynat
+• Sayfaları tek dokunuşla aç, kapat: Efai yalnızca kara delikle de kullanılır
+• Yakınlaştırınca sayfalar artık dev görünmüyor
+• Kendi sesi olan yaşayan kara delik, sesle soru ve 68 yeni 3D simge
+</tr-TR>
+<de-DE>
+Efai beginnt jetzt mit einer Geschichte.
+• Beim ersten Öffnen wird unter einem Schwarzen Loch ein Buch gelesen; die Seiten blättern immer schneller, bis das Loch alle holt
+• Jederzeit überspringen, in den Einstellungen erneut abspielen
+• Seiten mit einem Tippen aus: Efai geht auch nur mit dem Schwarzen Loch
+• Seiten werden beim Zoomen nicht mehr riesig
+• Lebendiges Schwarzes Loch mit eigenem Klang, Fragen per Stimme, 68 neue 3D-Symbole
+</de-DE>
+<fr-FR>
+Efai s’ouvre désormais sur une histoire.
+• À la première ouverture, un livre se lit sous un trou noir ; ses pages tournent de plus en plus vite, puis le trou les prend toutes
+• À passer quand vous voulez, à revoir depuis les réglages
+• Pages affichées ou non d’un toucher
+• Les pages ne deviennent plus énormes au zoom
+• Un trou noir vivant avec son propre son, questions à la voix, 68 nouvelles icônes 3D
+</fr-FR>
+<es-ES>
+Efai ahora empieza con una historia.
+• La primera vez se lee un libro bajo un agujero negro; sus páginas giran cada vez más rápido hasta que el agujero se las lleva todas
+• Sáltala cuando quieras o repítela desde los ajustes
+• Páginas sí o no con un toque
+• Las páginas ya no se ven enormes al acercarte
+• Un agujero negro vivo con su propio sonido, preguntas por voz y 68 iconos 3D nuevos
+</es-ES>
+<it-IT>
+Efai ora si apre con una storia.
+• La prima volta si legge un libro sotto un buco nero; le pagine girano sempre più veloci finché il buco le prende tutte
+• Saltala quando vuoi, rivedila dalle impostazioni
+• Pagine sì o no con un tocco
+• Le pagine non diventano più enormi con lo zoom
+• Un buco nero vivo con il suo suono, domande a voce e 68 nuove icone 3D
+</it-IT>
+<pt-BR>
+O Efai agora começa com uma história.
+• Na primeira vez, um livro é lido sob um buraco negro; as páginas viram cada vez mais rápido até o buraco levar todas
+• Pule quando quiser, veja de novo nas configurações
+• Páginas ligadas ou não com um toque
+• As páginas não ficam mais enormes no zoom
+• Um buraco negro vivo com som próprio, perguntas por voz e 68 novos ícones 3D
+</pt-BR>
+<ru-RU>
+Efai теперь открывается историей.
+• В первый раз под чёрной дырой читают книгу; страницы листаются всё быстрее, пока дыра не заберёт их все
+• Можно пропустить или посмотреть снова из настроек
+• Страницы включаются одним касанием
+• При приближении страницы больше не становятся огромными
+• Живая чёрная дыра со своим звуком, вопросы голосом и 68 новых 3D-значков
+</ru-RU>
+<ar>
+يفتتح Efai الآن بقصة.
+• في المرة الأولى يُقرأ كتاب تحت ثقب أسود، وتتقلب صفحاته أسرع فأسرع حتى يأخذها الثقب كلها
+• تخطَّها متى شئت، وأعد تشغيلها من الإعدادات
+• أظهر الصفحات أو أخفها بلمسة واحدة
+• لم تعد الصفحات تبدو ضخمة عند التقريب
+• ثقب أسود حي بصوته الخاص، وأسئلة بالصوت، و68 أيقونة ثلاثية الأبعاد جديدة
+</ar>
+<zh-CN>
+Efai 现在以一段故事开场。
+• 第一次打开时，黑洞下方有人在读一本书；书页越翻越快，最后全部被黑洞吸走
+• 随时可以跳过，也可以在设置中重看
+• 轻点一下即可显示或隐藏书页
+• 放大时书页不再变得巨大
+• 有自己声音的活黑洞、语音提问和 68 个全新 3D 图标
+</zh-CN>
+<ja-JP>
+Efai が物語で始まるようになりました。
+• 初回はブラックホールの下で本が読まれ、ページはどんどん速くめくれ、最後はすべて吸い込まれます
+• いつでもスキップでき、設定からもう一度見られます
+• ワンタップでページを表示・非表示
+• 拡大してもページが巨大になりません
+• 独自の音を持つ生きたブラックホール、音声での質問、68個の新しい3Dアイコン
+</ja-JP>
+<ko-KR>
+이제 Efai가 이야기로 시작합니다.
+• 처음 열면 블랙홀 아래에서 책이 읽히고, 책장은 점점 빨리 넘어가다 모두 블랙홀로 빨려 듭니다
+• 언제든 건너뛰고 설정에서 다시 볼 수 있어요
+• 한 번 탭해 책장을 켜고 끄세요
+• 확대해도 책장이 거대해지지 않습니다
+• 고유한 소리를 가진 살아 있는 블랙홀, 음성 질문, 새 3D 아이콘 68개
+</ko-KR>
+<hi-IN>
+Efai अब एक कहानी से खुलता है।
+• पहली बार ब्लैक होल के नीचे एक किताब पढ़ी जाती है; पन्ने तेज़ होते जाते हैं और अंत में ब्लैक होल सब खींच लेता है
+• जब चाहें छोड़ें, सेटिंग्स से फिर देखें
+• एक टैप में पन्ने चालू या बंद
+• ज़ूम करने पर पन्ने अब बहुत बड़े नहीं दिखते
+• अपनी आवाज़ वाला जीवंत ब्लैक होल, बोलकर सवाल और 68 नए 3D आइकन
+</hi-IN>

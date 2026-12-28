@@ -160,3 +160,13 @@ pictures a second, only then a coarser picture, and at last the film. Performanc
 
 **The start** (`linked()` in `efspace.js`): shader programs are built by the driver beside the app; they are only asked for their result when they are
 ready (`KHR_parallel_shader_compile`), without the extension one at a time with room for touches in between.
+
+# 4.8: sizes, the switch for the pages and the first opening
+
+**Sizes.** A page in the orbit is limited to `MOST` (0.032) of the shorter side of the screen by a soft curve and fades where it would pass the camera (`SWARM_V`). A sheet that has left the book has the limit `u_room`. The book keeps its distance from the camera (`keep`), and it is gone before the camera reaches it (`there`). Behind the hole the corners of a page stay near the image of its middle, because light bending would otherwise draw it out into a blade.
+
+**The switch.** `wset.paper` in `efaisky.js` is the only place. `setWorld('paper', v)` sends the event `PAGES_CHANGED` through the world engine, so picture and sound follow together. Off: `Pages.setPaper(false)` lets everything fall into the hole, then nothing of it is drawn; at a start with the pages off `efpages.js` data is not loaded, except for the simulation, whose lines use that layer. Phones with the film get `film-<theme>-bare.webm` and `still-<theme>-bare.webp`.
+
+**The first opening** is `EfaiTale.first(t, wide, home)`: one function of the time that gives camera, place of the leaves, way of the book and of the small pages. Parts: read (two single pages), wake, free, drift, fall, gone, end. The place of the leaves is the integral of their speed, so it can be read at any moment. Its clock waits for the first real picture and never makes a step longer than 0.05 s.
+
+**The look of the example film.** `Space.glass` (0 .. 1) makes the disk thin and clear and puts a crown of light around the shadow. Measured in `Pagae kara delik story.mp4` (768 x 1344, 243 pictures at 24 a second): shadow 0.23 of the width, middle at (0.52, 0.24), book around (0.48, 0.62). The crown is art, not computed light, and it is used in the story only. At `glass` 0 the shaders give the same picture as before.

@@ -1,5 +1,23 @@
 # Pagae — Değişiklik günlüğü
 
+## 4.8.0 (versionCode 99) — Açılış hikâyesi ve sayfasız Efai
+
+### Efai'nin ilk açılışı
+- Üstte örnek videodaki kara delik, altta kitap. Kitap açılır ve sayfa sayfa okunur; sonra sayfalar kendiliğinden, gitgide hızlanarak döner.
+- Kitap ağırlığını kaybedip süzülür, sayfaları tek tek kopar. Sonunda kitabı ve bütün sayfaları kara delik çeker.
+- Kitabı yutan kara delik, seçtiğin temanın renklerine bürünür.
+- Bir kez oynar. "Atla", yazmaya başlamak ya da geri tuşu hemen bitirir; soru göndermek için beklenmez. Ayarlardan yeniden oynatılabilir veya her açılışta oynaması istenebilir. "Hareketi azalt" açıkken oynamaz.
+
+### Sayfasız Efai
+- Gökyüzündeki yeni düğme kitabı ve sayfaları tek dokunuşla açar, kapatır. Kapatınca sayfalar kara deliğe düşer, açınca yeniden toplanır.
+- Aynı düğme SPACE'te, Efai menüsünde ve ayarlarda da var; seçim her yerde aynıdır ve saklanır.
+- Kapalıyken sayfalar yüklenmez ve çizilmez.
+- Sahneyi canlı çizemeyen telefonlar için sayfasız filmler ve resimler eklendi.
+
+### Düzeltmeler
+- Yakınlaşınca bazı sayfalar ekranda dev gibi görünüyordu. Artık hiçbir sayfa belirli bir boyun üstüne çıkmıyor; kitap da kameradan geri çekiliyor.
+- Kara deliğin arkasındaki sayfalar ışık bükülmesiyle uzun bıçaklara dönüşmüyor.
+
 ## 4.7.0 (versionCode 98) — Yaşayan kara delik
 
 ### Üç ritim

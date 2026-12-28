@@ -45,7 +45,7 @@ test('life of the scene: levels, modes, leaving and coming back leave nothing be
 });
 
 test('every level has its pages: fewer on weaker phones, never none; the reader can leave them out', async ({ boot }) => {
-  const { ctx, p, errors } = await begin(boot); await enter(p); const r = await p.evaluate(() => { const b = Lumen.efaiTab.sky.bh, Q = Lumen.EfaiPages.LEVEL, o = ['ultra', 'high', 'balanced', 'performance'].map((l) => Q[l].orbit); b.stop(); b.show.pages = 0; Lumen.efaiTab.sky.scene(true); const off = [b.pages.set.orbit, b.pages.set.stream, b.pages.set.book]; b.show.pages = 1; Lumen.efaiTab.sky.scene(true); return { o, off, on: b.pages.set.orbit }; });
+  const { ctx, p, errors } = await begin(boot); await enter(p); const r = await p.evaluate(() => { const b = Lumen.efaiTab.sky.bh, Q = Lumen.EfaiPages.LEVEL, o = ['ultra', 'high', 'balanced', 'performance'].map((l) => Q[l].orbit); b.stop(); const K = Lumen.efaiSky, q = b.pages; K.setWorld('paper', false); Lumen.efaiTab.sky.scene(true); const off = [q.on ? 1 : 0, q.hidden ? 0 : 1]; K.setWorld('paper', true); Lumen.efaiTab.sky.scene(true); return { o, off, on: q.hidden ? 0 : 1 }; });
   assert(r.o.every((n, i) => n >= 500 && (!i || n < r.o[i - 1])) && r.off.every((v) => !v) && r.on === 1, JSON.stringify(r)); assert(!errors.length, errors.join(' | ')); await ctx.close();
 });
 

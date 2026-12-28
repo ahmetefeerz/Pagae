@@ -2,7 +2,7 @@
  *
  * The camera circles the hole: distance (kept as a logarithm, so that zooming feels the same at 150 M and at 5 M), height above the disk,
  * angle around it, and where it looks. Every value has a wish and a state; the state follows with a critically damped spring, which is
- * exact for any frame rate and never swings over. The horizon stays level: there is no roll, no shake and no sudden change of the lens. */
+ * exact for any frame rate and never swings over. The horizon stays level (only the first opening leans it, eftale.js): there is no roll, no shake and no sudden change of the lens. */
 (() => {
   'use strict';
   const L = (window.Lumen = window.Lumen || {}), RAD = Math.PI / 180, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ease = (t) => t * t * t * (t * (6 * t - 15) + 10), mix = (a, b, t) => a + (b - a) * t, turn = (d) => d - Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
@@ -68,7 +68,7 @@
           w.q = s.q = mix(f.q, Math.log(p.rest.r), k); w.incl = s.incl = mix(f.incl, p.rest.incl, k); w.fov = s.fov = mix(f.fov, p.rest.fov, k); w.az = s.az = f.az + p.side * p.swing * 0.6 * k; if (p.out >= p.long) { this.trip = null; this.idle = 0; own = false; } }
         s._q = s._incl = s._az = s._fov = 0;
       } else if (p) { this.trip = p.out ? null : p; }
-      if (!own && this.drive && !this.calm) { const g = this.drive(dt); if (g) { Object.assign(w, { q: Math.log(g.r), incl: g.incl, az: g.az, fov: g.fov, cx: g.cx, cy: g.cy }); for (const n of ['q', 'incl', 'az', 'fov', 'cx', 'cy']) { s[n] = w[n]; s['_' + n] = 0; } this.path = null; this.idle = 0; own = true; } else { this.drive = null; w.cx = this.lay.cx; w.cy = this.lay.cy; } } else if (!this.drive) { w.cx = this.lay.cx; w.cy = this.lay.cy; }
+      if (!own && this.drive && !this.calm) { const g = this.drive(dt); if (g) { Object.assign(w, { q: Math.log(g.r), incl: g.incl, az: g.az, fov: g.fov, cx: g.cx, cy: g.cy }); for (const n of ['q', 'incl', 'az', 'fov', 'cx', 'cy']) { s[n] = w[n]; s['_' + n] = 0; } s.roll = g.roll || 0; s._roll = 0; this.path = null; this.idle = 0; own = true; } else { this.drive = null; w.cx = this.lay.cx; w.cy = this.lay.cy; } } else if (!this.drive) { w.cx = this.lay.cx; w.cy = this.lay.cy; }
       if (!own && this.path) { const g = this.path; g.t += dt; const k = ease(clamp(g.t / g.s, 0, 1)); for (const n of ['q', 'incl', 'az', 'fov']) { w[n] = s[n] = mix(g.a[n], g.b[n], k); s['_' + n] = 0; } if (g.t >= g.s) this.path = null; own = true; }
       if (!own) {
         // what the finger threw goes on turning and runs out
@@ -79,9 +79,9 @@
         follow(s, 'q', w.q, 0.42, dt); follow(s, 'az', w.az, 0.26, dt); follow(s, 'incl', w.incl, 0.26, dt); follow(s, 'fov', w.fov, 0.6, dt);
       }
       if (dt > 0) { const l = this.last || s; for (const n of ['q', 'incl', 'az', 'fov']) this.vel[n] = clamp((s[n] - l[n]) / dt, -60, 60); this.last = { q: s.q, incl: s.incl, az: s.az, fov: s.fov }; }
-      follow(s, 'cx', w.cx, 0.9, dt); follow(s, 'cy', w.cy, 0.9, dt); follow(s, 'yaw', this.look.yaw, 0.10, dt); follow(s, 'pitch', this.look.pitch, 0.10, dt); follow(this, 'far', this.lay.k, 0.9, dt); void now; return this.pose();
+      follow(s, 'cx', w.cx, 0.9, dt); follow(s, 'cy', w.cy, 0.9, dt); follow(s, 'yaw', this.look.yaw, 0.10, dt); follow(s, 'pitch', this.look.pitch, 0.10, dt); follow(this, 'far', this.lay.k, 0.9, dt); if (!this.drive || !own) follow(s, 'roll', 0, 0.7, dt); void now; return this.pose();
     }
-    pose() { const s = this.s, near = this.trip ? 1 : this.far || this.lay.k; return { r: clamp(Math.exp(s.q) * near, 3.2, 190), incl: clamp(s.incl, -88, 88), az: s.az, yaw: s.yaw, pitch: s.pitch, roll: 0, fov: s.fov, cx: s.cx, cy: s.cy }; }
+    pose() { const s = this.s, near = this.trip ? 1 : this.far || this.lay.k; return { r: clamp(Math.exp(s.q) * near, 3.2, 190), incl: clamp(s.incl, -88, 88), az: s.az, yaw: s.yaw, pitch: s.pitch, roll: s.roll || 0, fov: s.fov, cx: s.cx, cy: s.cy }; }
     settle() { Object.assign(this.s, this.w); for (const k of Object.keys(this.s)) if (k[0] === '_') this.s[k] = 0; this.far = this.lay.k; this.path = this.drive = null; this.trip = null; }
   }
   Cam.VIEWS = VIEWS; Cam.LIMITS = { R0, R1, TOP }; L.EfaiCam = Cam;

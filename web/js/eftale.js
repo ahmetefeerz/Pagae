@@ -29,15 +29,17 @@
     let h = H0; for (const [a, b] of F.READ) { if (t >= b) h += 1; else if (t > a) { const q = clamp(hand((t - a) / (b - a)), 0.0013, 0.9987); h += 0.5 + SOFT * Math.atanh(2 * q - 1); } }
     return h + 15 * run(F.WAKE, F.WAKE + 3.2, t) - 3 * run(F.FREE + 0.4, F.FREE + 2.4, t) + 17 * run(F.AWAY + 1.2, F.AWAY + 3.0, t);
   }
+  /** where hole and book stand (see EfaiPages.stage): measured in the example film, 768 x 1344: the shadow 0.23 of the width at (0.52, 0.24), the book around (0.48, 0.62) */
+  const SCENE = { tall: { r: 58, incl: 21, tip: -0.2, fov: 42, cx: 0.5, cy: 0.235, at: [0.47, 0.635], far: 19, size: 3.6, rise: 1.05, yaw: -0.05, roll: 0.22, bow: 2.0 }, wide: { r: 58, incl: 21, tip: -0.2, fov: 44, cx: 0.52, cy: 0.27, at: [0.46, 0.71], far: 20, size: 3.1, rise: 1.0, yaw: -0.05, roll: 0.20, bow: 2.4 } };
   const BIND = Math.floor(headAt(F.FREE)) + 1, TO = Math.floor(headAt(F.GONE - 1.15));
   /** the whole first opening at t. home: the camera of the welcome screen, where it ends */
   function first(t, wide, home) {
-    const S = shots(wide), W = S.all, z = (fov, x, y) => { const G = L.EfaiPages.STAGE[wide ? 'wide' : 'tall'], k = Math.tan(W.fov * RAD / 2) / Math.tan(fov * RAD / 2); return { r: W.r, incl: W.incl, fov, cx: x - (G.at[0] - G.cx) * k, cy: y - (G.at[1] - G.cy) * k }; };
-    const read = z(wide ? 25 : 31, wide ? 0.5 : 0.465, wide ? 0.55 : 0.47), near = z(wide ? 28 : 33, wide ? 0.46 : 0.485, wide ? 0.60 : 0.50), low = { r: 56, incl: 9, fov: wide ? 44 : 46, cx: wide ? 0.58 : 0.5, cy: wide ? 0.42 : 0.33 };
-    let cam = blend(read, near, ease(0.4, F.WAKE + 0.8, t)); cam = blend(cam, W, ease(F.WAKE + 0.5, F.AWAY + 0.5, t)); cam = blend(cam, low, ease(F.AWAY - 0.3, F.FALL + 1.4, t)); cam = blend(cam, home, ease(F.GONE - 0.9, F.END, t)); cam.az = -0.16 * (1 - ease(0, F.AWAY, t)) + 0.10 * ease(F.AWAY - 1, F.END, t);
-    /* first it only drifts, without weight; then it falls, faster and faster */ const s = clamp((t - F.AWAY - 1.3) / (F.GONE - F.AWAY - 1.3), 0, 1), drift = 0.13 * ease(F.AWAY, F.AWAY + 2.4, t), soft = mix(SOFT, 1, ease(F.WAKE - 0.1, F.FREE - 0.5, t));
+    // the picture of the example film: the hole above, all of it, its disk leaning, and the book below; both are in view the whole time
+    const G = SCENE[wide ? 'wide' : 'tall'], shot = (fov, cy, incl) => ({ r: G.r, incl, fov, cx: G.cx, cy }); let cam = blend(shot(G.fov - 5, G.cy - 0.03, G.incl + 1.5), shot(G.fov - 1, G.cy, G.incl), ease(0.4, F.FREE, t));
+    cam = blend(cam, shot(G.fov + 2, G.cy + 0.035, G.incl - 1.5), ease(F.FREE - 0.6, F.FALL + 1.2, t)); cam = blend(cam, home, ease(F.GONE - 0.5, F.END, t)); cam.roll = G.tip * (1 - ease(F.GONE - 0.5, F.END, t)); cam.az = -0.10 * (1 - ease(0, F.AWAY, t)) + 0.08 * ease(F.AWAY - 1, F.END, t);
+    /* first it only drifts, without weight; then it falls, faster and faster */ const s = clamp((t - F.AWAY - 1.2) / (F.GONE - F.AWAY - 1.2), 0, 1), drift = 0.05 * ease(F.AWAY, F.AWAY + 2.4, t), soft = mix(SOFT, 1, ease(F.WAKE - 0.1, F.FREE - 0.5, t));
     return { cam, head: headAt(t), first: t < F.FREE ? 1e9 : BIND, open: ease(0.15, 1.8, t), fill: 0.001 + 0.96 * ease(F.FREE + 0.5, F.FALL + 0.4, t) * (t < F.END ? 1 : 0), pace: mix(0.35, 2.4, ease(F.WAKE, F.FREE, t)),
-      tell: { away: drift + (1 - drift) * Math.pow(s, 2.3), fall: clamp((t - F.FALL) / (F.GONE + 0.25 - F.FALL), 0, 1), loose: ease(F.WAKE + 0.9, F.AWAY + 0.4, t), wild: 1, soft, to: TO }, dark: 1 - ease(0, 1.1, t), done: t >= F.END };
+      tell: { away: drift + (1 - drift) * Math.pow(s, 2.05), fall: clamp((t - F.FALL) / (F.GONE + 0.25 - F.FALL), 0, 1), loose: ease(F.WAKE + 0.9, F.AWAY + 0.4, t), wild: 1, bow: G.bow, soft, to: TO }, /* 1: the hole of the example film; when it has swallowed the book it takes the colours of the reader's theme */ look: 1 - ease(F.GONE - 0.05, F.END - 0.2, t), done: t >= F.END };
   }
   /** the tour: [shot, seconds it takes to get there, seconds it stays, turn around the hole meanwhile] */
   const TOUR = [['all', 7, 13, 0.02], ['pages', 7, 9, 0.03], ['over', 10, 5, 0.05], ['close', 8, 9, 0.45], ['high', 9, 8, 0.5], ['all', 9, 13, 0.1]];
@@ -62,5 +64,5 @@
       return null;
     }
   }
-  Tale.at = at; Tale.first = first; Tale.FIRST = F; Tale.BIND = BIND; Tale.TO = TO; Tale.shots = shots; Tale.TOUR = TOUR; Tale.LONG = LONG; L.EfaiTale = Tale;
+  Tale.at = at; Tale.first = first; Tale.SCENE = SCENE; Tale.FIRST = F; Tale.BIND = BIND; Tale.TO = TO; Tale.shots = shots; Tale.TOUR = TOUR; Tale.LONG = LONG; L.EfaiTale = Tale;
 })();
