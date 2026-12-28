@@ -4,7 +4,7 @@
 (() => {
   'use strict';
   const L = window.Lumen, A = L.app, W = L.efaiWeb, $ = (id) => document.getElementById(id), T = (en, tr) => L.i18n.t(en, tr), esc = A.esc;
-  const I = { hole: 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17zM12 3.500v17M12 7.500h5.800M12 12h8.500M12 16.500h5.800', gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.500l1.700 1.700M16.800 16.800l1.700 1.700M5.500 18.500l1.700-1.700M16.800 7.200l1.700-1.700', user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21c1-5 15-5 16 0', menu: 'M4 7h16M4 12h16M4 17h10', plus: 'M12 5v14M5 12h14', dots: '', send: 'M12 19V5M5 12l7-7 7 7', stop: 'M7 7h10v10H7z', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', share: 'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6', again: 'M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6', say: 'M5 9v6h4l5 4V5L9 9zM17 9a4 4 0 0 1 0 6', flag: 'M5 21V4h11l-2 4 2 4H5', edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', pin: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7', x: 'M6 6l12 12M18 6L6 18', search: 'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM20 20l-4-4', down: 'M12 5v14M6 13l6 6 6-6', book: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11', file: 'M7 3h7l4 4v14H7zM14 3v4h4', files: 'M8 3h10v14H8zM5 7v14h10', mic: 'M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4', folder: 'M4 6h6l2 2h8v11H4z' };
+  const I = { mute: 'M5 9v6h4l5 4V5L9 9zM17 9.500l4.500 5M21.500 9.500l-4.500 5', hole: 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17zM12 3.500v17M12 7.500h5.800M12 12h8.500M12 16.500h5.800', gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.500l1.700 1.700M16.800 16.800l1.700 1.700M5.500 18.500l1.700-1.700M16.800 7.200l1.700-1.700', user: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21c1-5 15-5 16 0', menu: 'M4 7h16M4 12h16M4 17h10', plus: 'M12 5v14M5 12h14', dots: '', send: 'M12 19V5M5 12l7-7 7 7', stop: 'M7 7h10v10H7z', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', share: 'M12 15V4M8 8l4-4 4 4M5 13v6h14v-6', again: 'M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6', say: 'M5 9v6h4l5 4V5L9 9zM17 9a4 4 0 0 1 0 6', flag: 'M5 21V4h11l-2 4 2 4H5', edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', pin: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7', x: 'M6 6l12 12M18 6L6 18', search: 'M11 4a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM20 20l-4-4', down: 'M12 5v14M6 13l6 6 6-6', book: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11', file: 'M7 3h7l4 4v14H7zM14 3v4h4', files: 'M8 3h10v14H8zM5 7v14h10', mic: 'M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4', folder: 'M4 6h6l2 2h8v11H4z' };
   /** 4.6: a choice in a menu shows its object (feel.js); small buttons keep their line drawings */
   const THING = { file: 'doc', files: 'compare', book: 'book', trash: 'trash', search: 'search', gear: 'settings', hole: 'efai', user: 'profile', pin: 'bookmark', edit: 'create', share: 'share', folder: 'file', mic: 'mic', say: 'sound', copy: 'blank', plus: 'newchat' };
   const menuArt = (k) => (L.ob && THING[k] ? L.ob(THING[k]) : svg(k));
@@ -21,14 +21,14 @@
     el.innerHTML = `<div class="ef-sky" aria-hidden="true"><canvas id="ef-bh"></canvas></div>
 <header class="ef-bar"><button class="ef-ic" data-x="side" aria-label="${esc(T('Conversations', 'Sohbetler'))}">${svg('menu')}</button><div class="ef-id"><b>EFAI</b><span class="ef-conn" role="status"><i></i><span></span></span></div>
 <button class="ef-mode" data-x="mode" aria-haspopup="menu"><i></i><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg></button><button class="ef-ic" data-x="more" aria-haspopup="menu" aria-label="${esc(T('More', 'Diğer'))}">${svg('dots')}</button></header>
-<button class="ef-ic ef-look" data-x="looks" aria-label="${esc(T('The black hole', 'Kara delik') + ': ' + T('Theme and quality', 'Tema ve kalite'))}">${svg('hole')}</button>
+<button class="ef-ic ef-look" data-x="looks" aria-label="${esc(T('The black hole', 'Kara delik') + ': ' + T('Theme and quality', 'Tema ve kalite'))}">${svg('hole')}</button><button class="ef-ic ef-look ef-snd" data-x="sound"></button>
 <button class="ef-door-sp" data-x="space">${svg('hole')}${esc(T('Explore SPACE', 'SPACE’i keşfet'))}</button><div class="ef-log" id="ef-log" role="log" aria-label="${esc(T('Conversation', 'Sohbet'))}"></div><button class="ef-jump hidden" data-x="down" aria-label="${esc(T('To the end', 'En alta in'))}">${svg('down')}</button>
 <form class="ef-form" id="ef-form"><div class="ef-att hidden" id="ef-att"></div><div class="ef-row"><button type="button" class="ef-ic" data-x="add" aria-haspopup="menu" aria-label="${esc(T('Add a book or a file', 'Kitap ya da dosya ekle'))}">${svg('plus')}</button><textarea id="ef-in" rows="1" maxlength="7500" enterkeyhint="send" placeholder="${esc(T('Write to EFAI…', 'EFAI’ye yaz…'))}" aria-label="${esc(T('Your message', 'Mesajın'))}"></textarea><button type="button" class="ef-ic ef-mic hidden" data-x="mic" aria-label="${esc(T('Speak', 'Konuş'))}">${svg('mic')}</button><button class="ef-send" id="ef-send" aria-label="${esc(T('Send', 'Gönder'))}">${svg('send')}</button></div>
 <p class="ef-foot"></p></form>
 <div class="ef-scrim hidden" data-x="close"></div><aside class="ef-side" id="ef-side" aria-label="${esc(T('Conversations', 'Sohbetler'))}" inert></aside><div class="ef-menu hidden" id="ef-menu" role="menu"></div><input type="file" id="ef-file" class="hidden" accept=".pdf,.epub,.docx,.xlsx,.pptx,.txt,.md,.csv,.json,.html,application/pdf,application/epub+zip,text/*">`;
-    $('library').appendChild(el); if (window.LumenNative && window.LumenNative.voiceAsk) el.querySelector('.ef-mic').classList.remove('hidden');
+    $('library').appendChild(el); if (window.LumenNative && (window.LumenNative.voiceStart || window.LumenNative.voiceAsk)) el.querySelector('.ef-mic').classList.remove('hidden');
     el.addEventListener('click', onClick); $('ef-form').addEventListener('submit', (e) => { e.preventDefault(); if (st.busy) stop(); else send($('ef-in').value); });
-    const ta = $('ef-in'); ta.addEventListener('input', () => { grow(); feel('type'); }); ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!st.busy) send(ta.value); } });
+    const ta = $('ef-in'); ta.addEventListener('input', () => { if (L.efaiVoice.on) L.efaiVoice.stop(); grow(); feel('type'); }); ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!st.busy) send(ta.value); } });
     ta.addEventListener('focus', () => { kb.base = Math.max(kb.base, innerHeight); }); addEventListener('resize', onResize); $('ef-log').addEventListener('scroll', jump, { passive: true });
     $('ef-file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) attachFile(f); });
   }
@@ -54,10 +54,10 @@
   /** the system bars above and below the page: the colour of the scene here, the app's own colour everywhere else */
   function bars() { const N = window.LumenNative; if (!N || !N.setBarColor) return; const cs = getComputedStyle(document.documentElement), m = document.querySelector('meta[name=theme-color]'); try { if (st.on) N.setBarColor(cs.getPropertyValue('--e-solid').trim(), false); else if (m) N.setBarColor(m.content, document.documentElement.classList.contains('light-ui')); } catch (e) { /* older app */ } }
   function enter() { setTimeout(foot, 0);
-    if (!el) build(); st.on = true; kb.base = innerHeight; el.classList.remove('hidden'); document.body.classList.add('ef-on'); bars(); render(); if (sk) sk.show(true); else requestAnimationFrame(sky);
+    if (!el) build(); st.on = true; kb.base = innerHeight; sndLook(); el.classList.remove('hidden'); document.body.classList.add('ef-on'); bars(); render(); if (sk) sk.show(true); else requestAnimationFrame(sky);
     if (Date.now() - st.checkedAt > 60000 || st.conn !== 'connected') check();
   }
-  function leave() { if (!st.on) return; if (L.efaiSpaceUi) L.efaiSpaceUi.close(); L.efaiFilm.close(); st.on = false; closeMenus(); el.classList.add('hidden'); document.body.classList.remove('ef-on', 'ef-kb'); bars(); if (sk) sk.show(false); }
+  function leave() { if (!st.on) return; if (L.efaiSpaceUi) L.efaiSpaceUi.close(); L.efaiFilm.close(); st.on = false; L.efaiVoice.stop(); if (st.speaking !== '') quiet(); closeMenus(); el.classList.add('hidden'); document.body.classList.remove('ef-on', 'ef-kb'); bars(); if (sk) sk.show(false); }
   async function check() { st.conn = 'checking'; bar(); st.conn = await W.status(); st.checkedAt = Date.now(); bar(); }
   function bar() { if (!el) return; const c = el.querySelector('.ef-conn'); c.dataset.s = st.conn; c.querySelector('span').textContent = CONN()[st.conn] + (st.conv && st.conv.title ? ' · ' + st.conv.title : ''); const m = MODES().find((x) => x[0] === st.mode) || MODES()[0]; el.querySelector('.ef-mode span').textContent = m[1]; el.querySelector('.ef-mode').dataset.m = m[0]; el.querySelector('.ef-mode').setAttribute('aria-label', T('Answer mode', 'Yanıt modu') + ': ' + m[1]); }
   const md = (t) => '<div class="md">' + L.efaimd.render(L.efaiSpaceUi ? L.efaiSpaceUi.clean(t) : t) + '</div>';
@@ -109,7 +109,7 @@
       const lang = A.efaiCfg().lang, tier = W.tierFor(mode, q.content);
       const r = await W.chat({ messages: msgs, tier, task: q.task || 'chat', language: lang === 'ui' ? L.i18n.code() : lang, attachment: doc && doc.text ? doc : null, signal: ac.signal, onText: (t) => { const first = !st.live; st.live = t; if (first) { tell('AI_FIRST_TOKEN_RECEIVED', { id }); run(); } if (U && !shown && t.length > 24) { shown = true; if (st.conv === c) U.guide(t, q.content); } feel('part', t.length); if (st.conv === c) live(); } });
       if (U && !shown && st.conv === c) U.guide(r.text, q.content); if (U) r.text = U.clean(r.text);
-      c.messages.push({ role: 'assistant', content: r.text, at: Date.now(), mode: doc || tier === 'fast' ? T('Fast', 'Hızlı') : T('Thinking', 'Düşünerek') }); st.conn = 'connected'; st.checkedAt = Date.now(); tell('AI_RESPONSE_COMPLETED', { id }); if (st.conv === c) whole(c, { look: false });
+      c.messages.push({ role: 'assistant', content: r.text, at: Date.now(), mode: doc || tier === 'fast' ? T('Fast', 'Hızlı') : T('Thinking', 'Düşünerek') }); st.conn = 'connected'; st.checkedAt = Date.now(); tell('AI_RESPONSE_COMPLETED', { id }); if (st.conv === c) whole(c, { look: false }); if (L.efaiSky.wset.autoRead && st.on && !A.current && !document.hidden && st.conv === c) { const i = c.messages.length - 1; setTimeout(() => { if (st.on && st.conv === c && !st.busy && c.messages.length === i + 1) read(i); }, 700); }
       if (!st.on || A.current) A.toast(T('Efai has answered. You will find it in the Efai tab.', 'Efai yanıtladı. Yanıtı Efai sekmesinde bulabilirsin.'), 3600);
     } catch (e) {
       const part = L.efaiSpaceUi ? L.efaiSpaceUi.clean(e.partial || st.live) : e.partial || st.live;
@@ -208,7 +208,20 @@
     const k = await menu(it, T('Add a book or a file', 'Kitap ya da dosya ekle')); if (!k) return;
     if (k === 'file') $('ef-file').click(); else if (k === 'multi') several(); else if (k.startsWith('ws:')) L.hub.askWorkspace(k.slice(3)); else attachBook(k.slice(2));
   }
-  L._voice = (text) => { if (!el || !text) return; const ta = $('ef-in'); ta.value = (ta.value ? ta.value.trimEnd() + ' ' : '') + text; grow(); ta.focus(); };
+  /** reads the message aloud; only one at a time */
+  async function read(i) { const c = st.conv, m = c && c.messages[i], id = String(i); if (!m) return; st.speaking = id; const keep = atEnd; render(); if (!keep) { const n = $('ef-log').querySelectorAll('.ef-msg')[i]; if (n) n.scrollIntoView({ block: 'nearest' }); } const my = st.sayNo = (st.sayNo || 0) + 1; try { await L.efaiVoice.say(L.efaimd.plain(m.content), {}); } catch (er) { /* voice missing */ } if (my === st.sayNo && st.speaking === id) { st.speaking = ''; render(); } }
+  function quiet() { st.speaking = ''; st.sayNo = (st.sayNo || 0) + 1; L.efaiVoice.hush(); render(); }
+  const sndLook = () => { const b = el && el.querySelector('.ef-snd'); if (!b) return; const on = L.efaiSound.set.on; b.innerHTML = svg(on ? 'say' : 'mute'); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', T('Sound of the surroundings', 'Ortam sesi')); };
+  /** the microphone: listens inside the app; a phone without that service opens its own window for it */
+  function mic(b) {
+    const V = L.efaiVoice, ta = $('ef-in'); if (V.on) { V.finish(); return; } if (st.speaking !== '') quiet(); const before = ta.value.trim() ? ta.value.trimEnd() + ' ' : '', put = (t) => { ta.value = (before + t).slice(0, 7500); grow(); };
+    const ok = V.listen({
+      look: (s) => { b.classList.toggle('on', !!s); b.dataset.s = s; b.setAttribute('aria-label', s ? T('Done speaking', 'Konuşmayı bitir') : T('Speak', 'Konuş')); ta.placeholder = s === 'hear' ? T('Listening…', 'Dinliyorum…') : s ? T('One moment…', 'Bir saniye…') : T('Write to EFAI…', 'EFAI’ye yaz…'); if (!s) b.style.removeProperty('--lv'); },
+      level: (v) => b.style.setProperty('--lv', v.toFixed(2)), part: put, text: (t) => { put(t); st.spoken = true; if (L.efaiSky.wset.sendSpoken && !st.busy) send(ta.value); else ta.focus(); }, fail: (why, text) => { ta.value = before.trimEnd(); grow(); A.toast(text, 3600); },
+    });
+    if (!ok) { try { window.LumenNative.voiceAsk(L.i18n.code()); } catch (er) { /* none */ } }
+  }
+  L._voice = (text) => { if (!el || !text) return; st.spoken = true; const ta = $('ef-in'); ta.value = (ta.value ? ta.value.trimEnd() + ' ' : '') + text; grow(); ta.focus(); };
   async function onClick(e) {
     const cp = e.target.closest('.md-copy'); if (cp) { copy(cp.closest('.md-code').querySelector('code').textContent); return; }
     const b = e.target.closest('[data-x]'); if (!b) return; const x = b.dataset.x, c = st.conv, m = c && b.dataset.i !== undefined ? c.messages[+b.dataset.i] : null;
@@ -216,13 +229,13 @@
     else if (x === 'new') fresh(); else if (x === 'open') open(b.dataset.id); else if (x === 'bookchat') fromBook(b.dataset.id); else if (x === 'cmenu') convMenu(b.dataset.id); else if (x === 'more') convMenu(); else if (x === 'looks') looks(); else if (x === 'space') space();
     else if (x === 'mode') { const k = await menu(MODES().map(([id, l, s]) => [id, l, s, '', id === st.mode]), T('Answer mode', 'Yanıt modu')); if (k) { st.mode = k; A.store.set('efTabMode', k); bar(); } }
     else if (x === 'add') addMenu(); else if (x === 'multi') several(); else if (x === 'undoc') { st.doc = null; if (c) { delete c.doc; if (c.messages.length) persist(); } att(); }
-    else if (x === 'mic') { try { window.LumenNative.voiceAsk(L.i18n.code()); } catch (er) { /* none */ } }
+    else if (x === 'mic') mic(b); else if (x === 'sound') { L.efaiSound.change('on', !L.efaiSound.set.on); sndLook(); A.toast(L.efaiSound.set.on ? T('Sound of the surroundings: on', 'Ortam sesi açık') : T('Sound of the surroundings: off', 'Ortam sesi kapalı'), 1500); }
     else if (x === 'start') send(b.textContent); else if (x === 'follow') { const f = FOLLOW().find((y) => y[0] === b.dataset.k); if (f) send(f[2], { task: f[0] }); } else if (x === 'down') toEnd();
     else if (x === 'retry') answer(); else if (x === 'again') { if (c && c.messages.length && c.messages[c.messages.length - 1].role !== 'user') { c.messages.pop(); persist(); answer(); } }
     else if (x === 'copy') { if (L.feel) L.feel.done(b); copy(m.role === 'user' ? m.content : L.efaimd.plain(m.content)); } else if (x === 'share') share('EFAI', L.efaimd.plain(m.content)); else if (x === 'flag') { if (L.report && L.report.open) L.report.open(L.efaimd.plain(m.content)); }
     else if (x === 'edit') { const i = +b.dataset.i, ta = $('ef-in'); ta.value = m.content; st.edit = i; att(); grow(); ta.focus(); }
     else if (x === 'unedit') { st.edit = -1; $('ef-in').value = ''; att(); grow(); }
-    else if (x === 'say') { const i = b.dataset.i; if (st.speaking === i) { st.speaking = ''; L.tts.stop(); render(); } else { st.speaking = i; const keep = atEnd; render(); if (!keep) $('ef-log').querySelectorAll('.ef-msg')[+i].scrollIntoView({ block: 'nearest' }); try { await L.tts.speak(L.efaimd.plain(m.content), {}); } catch (er) { /* voice missing */ } if (st.speaking === i) { st.speaking = ''; render(); } } }
+    else if (x === 'say') { if (st.speaking === b.dataset.i) quiet(); else read(+b.dataset.i); }
   }
   const ob = window.__lumenBack; window.__lumenBack = () => { if (st.on && !A.current && L.efaiSpaceUi && (L.efaiSpaceUi.on || L.efaiFilm.on) && document.querySelector('.sheet:not(.hidden)') === null) { if (closeMenus()) return true; return L.efaiSpaceUi.back(); } if (st.on && !A.current && document.querySelector('.sheet:not(.hidden)') === null) { if (menuDo) { const f = menuDo; menuDo = null; f(-1); return true; } if (closeMenus()) return true; if (st.conv && st.conv.messages.length) { fresh(); return true; } } return ob ? ob() : false; };
   /** says truthfully where the conversations are: only here, or also as encrypted copies when the member asked for that */

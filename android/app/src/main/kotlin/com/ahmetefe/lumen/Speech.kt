@@ -15,6 +15,8 @@ class Speech(ctx: Context, private val onEvent: (event: String, id: String?) -> 
             ready = status == TextToSpeech.SUCCESS
             if (ready) tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String?) = onEvent("start", id)
+                /** the next word begins: only that it does goes to the page, so the scene can move with the rhythm of the speech */
+                override fun onRangeStart(id: String?, start: Int, end: Int, frame: Int) = onEvent("word", id)
                 override fun onDone(id: String?) = onEvent("done", id)
                 @Deprecated("kept for older engines") override fun onError(id: String?) = onEvent("error", id)
             })

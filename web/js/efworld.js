@@ -180,7 +180,7 @@
       if (end && this.at >= end[0] / (this.state === 'arrival' ? tr : 1)) this._go(end[1]); if (this.state === 'thinking') { if (this.wayAt > 9 + 4 * hash(this.count, 9)) this._next(); const every = WAYS[this.way][2]; if (every && (this.waveAt += dt) > every) { this.waveAt = 0; this.wave(-1, 0.75); } }
       const g = this.goals(), s = GLIDE[this.state] * P.t / tr; for (const k in REST) follow(v, this.w, k, g[k], s, dt);
       // what a voice does follows it at once upwards and lets go slowly, so it never trembles
-      const lv = S.voiceFx && (this.mic || this.talk) ? this.level * S.visual * (this.talk ? 0.6 : 1) : 0; v.voice += (lv - v.voice) * (1 - Math.exp(-dt * (lv > v.voice ? 14 : 4.5))); if (v.voice < 0.002) v.voice = 0; if (this.talk) this.level *= Math.exp(-dt * 3.2);
+      const lv = S.voiceFx && (this.mic || this.talk) ? this.level * S.visual * (this.talk ? 0.6 : 1) : 0; v.voice += (lv - v.voice) * (1 - Math.exp(-dt * (lv > v.voice ? 14 : 4.5))); if (v.voice < 0.002) v.voice = 0; if (this.talk) this.level = Math.max(0.14, this.level * Math.exp(-dt * 3.2));   // a voice without word signals still shows that somebody speaks
       v.pulse *= Math.exp(-dt * 1.5); if (v.pulse < 0.004) v.pulse = 0; for (const w of this.waves) w.t += dt / 1.9; this.waves = this.waves.filter((w) => w.t < 1); const w = this.waves[0]; if (w) { const e = w.t * w.t * (3 - 2 * w.t); v.wave = w.dir < 0 ? mix(3.7, 0.7, e) : mix(0.9, 3.8, e); v.waveK = w.k * Math.sin(Math.PI * w.t); } else v.waveK = 0;
       v.breathe = v.breath * Math.sin(this.t * 0.57); return v;
     }

@@ -107,6 +107,10 @@ class MainActivity : Activity() {
     }
     /** the turn of the phone for Efai's SPACE; asked for by the page, see MotionSensor */
     private val motion by lazy { MotionSensor(this) }
+    /** the quiet sound of Efai's surroundings and the spoken question; both only tell the page what happens */
+    private val sceneAudio by lazy { SceneAudio(applicationContext) { js("window.Lumen&&Lumen.efaiSound&&Lumen.efaiSound.hush('$it')") } }
+    private val voice by lazy { VoiceInput(this) { event, text -> js("window.Lumen&&Lumen._hear&&Lumen._hear('$event'," + JSONObject.quote(text) + ")") } }
+    private var voiceLang: String? = null
     private fun tiltApply() {
         val want = tiltWanted && !isFinishing; if (want == tiltOn) return
         val sm = getSystemService(SENSOR_SERVICE) as? android.hardware.SensorManager ?: return
@@ -299,6 +303,21 @@ class MainActivity : Activity() {
             if (!lang.isNullOrEmpty() && lang.length < 12) i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, lang)
             runOnUiThread { try { startActivityForResult(i, REQ_VOICE) } catch (_: Exception) { js("Lumen.app&&Lumen.app.toast(Lumen.i18n.t('This phone has no speech recognition.'))") } }
         }
+        /** a spoken question without leaving the page (VoiceInput.kt). False: this phone has no such service, the page then uses voiceAsk */
+        @JavascriptInterface fun voiceStart(lang: String?): Boolean {
+            if (!voice.has()) return false
+            runOnUiThread {
+                voiceLang = lang
+                if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) voiceGo()
+                else requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), REQ_HEAR)
+            }
+            return true
+        }
+        @JavascriptInterface fun voiceFinish() { runOnUiThread { voice.finish() } }
+        @JavascriptInterface fun voiceStop() { runOnUiThread { voice.stop() } }
+        /** may Efai's surroundings be heard now? (SceneAudio.kt); why they have to stop later comes through Lumen.efaiSound.hush */
+        @JavascriptInterface fun sceneSoundStart(): Boolean = inFront && sceneAudio.start()
+        @JavascriptInterface fun sceneSoundStop() = sceneAudio.release()
         @JavascriptInterface fun openUrl(url: String?) { if (url == null) return; runOnUiThread { try { openExternal(Uri.parse(url)) } catch (_: Exception) { } } }
 
         /** big files arrive in base64 chunks (a single huge string would need 3-4x the file size in memory) */
@@ -683,9 +702,14 @@ class MainActivity : Activity() {
         micPending?.deny(); micPending = req
         requestPermissions(arrayOf(android.Manifest.permission.RECORD_AUDIO), REQ_MIC)
     }
+    private fun voiceGo() { try { voice.start(voiceLang) } catch (_: Exception) { voice.stop(); js("window.Lumen&&Lumen._hear&&Lumen._hear('error','failed')") } }
     @Deprecated("Permission result API of the platform Activity class")
     override fun onRequestPermissionsResult(code: Int, perms: Array<String>, res: IntArray) {
         super.onRequestPermissionsResult(code, perms, res)
+        if (code == REQ_HEAR) {
+            if (res.isNotEmpty() && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) voiceGo() else js("window.Lumen&&Lumen._hear&&Lumen._hear('error','permission')")
+            return
+        }
         if (code != REQ_MIC) return
         val req = micPending ?: return; micPending = null
         if (res.isNotEmpty() && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) req.grant(req.resources) else req.deny()
@@ -916,13 +940,13 @@ class MainActivity : Activity() {
 
     // leaving the app during the opening ends it (its sound fades out) instead of letting the film and sound run on in the background
     override fun onStop() { intro?.let { if (it.showing) it.skip() }; super.onStop() }
-    override fun onPause() { super.onPause(); inFront = false; motion.front(false); banner?.pause(); web.onPause(); val w = tiltWanted; tiltWanted = false; tiltApply(); tiltWanted = w; oriL?.disable(); ui.removeCallbacks(oriCheck) }
+    override fun onPause() { super.onPause(); inFront = false; motion.front(false); voice.stop(); sceneAudio.release(); banner?.pause(); web.onPause(); val w = tiltWanted; tiltWanted = false; tiltApply(); tiltWanted = w; oriL?.disable(); ui.removeCallbacks(oriCheck) }
     override fun onResume() {
         tiltApply()
         if (requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED && autoRotateOn()) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         super.onResume(); inFront = true; motion.front(true); banner?.resume(); if (restartPage) { restartPage = false; recreate(); return }; web.onResume(); oriL?.let { if (it.canDetectOrientation()) it.enable() }
     }
-    override fun onDestroy() { motion.stop(); banner?.destroy(); banner = null; pagesExec.shutdownNow(); ocrJobs.values.forEach { it.set(true) }; ocrExec.shutdownNow(); try { PdfEngine.closeAll() } catch (_: Exception) { }; if (::speech.isInitialized) speech.shutdown(); super.onDestroy() }
+    override fun onDestroy() { motion.stop(); voice.stop(); sceneAudio.release(); banner?.destroy(); banner = null; pagesExec.shutdownNow(); ocrJobs.values.forEach { it.set(true) }; ocrExec.shutdownNow(); try { PdfEngine.closeAll() } catch (_: Exception) { }; if (::speech.isInitialized) speech.shutdown(); super.onDestroy() }
 
     private var banner: Ads.Banner? = null
     private var intro: LightBook.Handle? = null
@@ -949,6 +973,7 @@ class MainActivity : Activity() {
         private const val REQ_OEDIT = 86
         private const val REQ_STUDIO = 87
         private const val REQ_MIC = 88
+        private const val REQ_HEAR = 90
         private const val REQ_VOICE = 89
         private const val MAX_SHARED_PHOTOS = 300
         private var gone = 0; private var goneAt = 0L

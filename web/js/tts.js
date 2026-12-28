@@ -34,13 +34,14 @@
     return '';
   }
 
+  const tell = (ev) => { for (const f of [...tts.heard]) f(ev); };
   function one(text, o) {
     return new Promise((res, rej) => {
       const id = 'u' + (++seq), n = native();
       if (n) { pending.set(id, { res, rej }); try { n.ttsSpeak(id, text, o.lang || '', o.voice || '', o.rate || 1, o.pitch || 1); } catch (e) { pending.delete(id); rej(e); } return; }
       const u = new SpeechSynthesisUtterance(text); if (o.lang) u.lang = o.lang; u.rate = o.rate || 1; u.pitch = o.pitch || 1;
       if (o.voice) { const v = speechSynthesis.getVoices().find((x) => x.name === o.voice); if (v) u.voice = v; }
-      u.onend = () => res('done'); u.onerror = (e) => (e.error === 'interrupted' || e.error === 'canceled' ? res('x') : rej(new Error(e.error || 'speech error')));
+      u.onstart = () => tell('start'); u.onboundary = () => tell('word'); u.onend = () => res('done'); u.onerror = (e) => (e.error === 'interrupted' || e.error === 'canceled' ? res('x') : rej(new Error(e.error || 'speech error')));
       speechSynthesis.speak(u);
     });
   }
@@ -48,6 +49,8 @@
   const tts = {
     available() { return !!native() || web(); },
     chunks, guess,
+    /** fn('start' | 'word') while something is read aloud: when a piece begins, and with each new word where the engine tells it */
+    heard: new Set(),
     /** speak `text`; resolves 'done' when finished or 'stopped' when stop() was called; rejects when the engine fails */
     async speak(text, o = {}) {
       const my = ++tok, parts = chunks(text);
@@ -65,7 +68,7 @@
       if (web()) { let v = speechSynthesis.getVoices(); if (!v.length) await new Promise((r) => { speechSynthesis.onvoiceschanged = r; setTimeout(r, 600); }); v = speechSynthesis.getVoices(); return v.map((x) => ({ n: x.name, l: x.lang, o: x.localService })); }
       return [];
     },
-    _ev(ev, id) { const p = pending.get(id); if (!p) return; pending.delete(id); if (ev === 'done') p.res('done'); else if (ev === 'error') p.rej(new Error('The speech engine could not read this text.')); else pending.set(id, p); }
+    _ev(ev, id) { const p = pending.get(id); if (!p) return; if (ev === 'start' || ev === 'word') { tell(ev); return; } pending.delete(id); if (ev === 'done') p.res('done'); else if (ev === 'error') p.rej(new Error('The speech engine could not read this text.')); else pending.set(id, p); }
   };
   L.tts = tts;
 })();

@@ -7,11 +7,10 @@
   'use strict';
   const L = window.Lumen, A = L.app, T = (en, tr) => L.i18n.t(en, tr), root = document.documentElement, DIR = 'assets/efai/', RAD = Math.PI / 180;
   const ORDER = ['ultra', 'high', 'balanced', 'performance'], IDS = ['mono', 'cinema', 'blue'];
-  const THEMES = () => [['mono', T('Monochrome', 'Monokrom'), T('Black, silver and white', 'Siyah, gümüş ve beyaz')], ['cinema', T('Cinematic', 'Sinematik'), T('Ember, amber and white heat', 'Kor, amber ve beyaz ısı')], ['blue', T('Blue', 'Mavi'), T('Indigo, cobalt and ice', 'Çivit, kobalt ve buz')]];
   const NAMES = () => ({ auto: T('Automatic', 'Otomatik'), ultra: 'Ultra', high: T('High', 'Yüksek'), balanced: T('Balanced', 'Dengeli'), performance: T('Performance', 'Performans') });
   const S = { theme: A.store.get('efaiTheme', 'mono'), quality: A.store.get('efaiQuality', 'auto'), found: A.store.get('efaiFound', '') }, all = new Set();
   if (!IDS.includes(S.theme)) S.theme = 'mono'; if (S.quality !== 'auto' && !ORDER.includes(S.quality)) S.quality = 'auto';
-  const WKEY = 'efaiWorld', wset = Object.assign({}, L.EfaiWorld.DEFAULTS, { dyn: true, scale: 1, bloom: 1, motes: 1, pages: 1, film: 'auto' }, A.store.get(WKEY, {})), kept = A.store.get('efaiSeed', null);
+  const WKEY = 'efaiWorld', FIRST = Object.assign({}, L.EfaiWorld.DEFAULTS, { dyn: true, scale: 1, bloom: 1, motes: 1, pages: 1, film: 'auto', mic: true, sendSpoken: false, autoRead: false }), wset = Object.assign({}, FIRST, A.store.get(WKEY, {})), kept = A.store.get('efaiSeed', null);
   /** the one state of the surroundings, for every place Efai is seen in */
   const world = new L.EfaiWorld({ seed: (kept && kept.seed) || 1 + Math.floor(Math.random() * 9973) }); world.set = wset; if (kept) world.load(kept, (Date.now() - (kept.at || Date.now())) / 1000);
   const calm = () => !!wset.still || !!(L.a11y && L.a11y.reduceMotion) || root.classList.contains('rm') || matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -29,16 +28,20 @@
   const PLACE = { hello: (w) => [0.5, w ? 0.34 : 0.25], typing: (w) => [0.5, w ? 0.30 : 0.215], talk: (w) => [0.5, w ? 0.30 : 0.20], dive: (w) => [0.5, w ? 0.40 : 0.36] };
 
   // ---- looking around by turning the phone ------------------------------------------------------------------------------------------
-  const M = L.EfaiMotion, MKEY = 'efaiMotion', mset = Object.assign({}, M.DEFAULTS, { pull: true, pullK: 0.5, touch: true, sound: false, buzz: false }, A.store.get(MKEY, {})), motion = new M(mset); motion.set = mset;
+  const M = L.EfaiMotion, MKEY = 'efaiMotion', mset = Object.assign({}, M.DEFAULTS, { pull: true, pullK: 0.5, touch: true, buzz: false }, A.store.get(MKEY, {})), motion = new M(mset); motion.set = mset;
   function setMotion(k, v) { mset[k] = v; A.store.set(MKEY, mset); if (k === 'profile' || k === 'on') motion.wake(); all.forEach((s) => s.run()); }
 
   // ---- the one clock of the world -------------------------------------------------------------------------------------------------------
   /** the sky that is drawn moves the world on with every picture; when none is, a slow clock does, as long as something is still changing or can be heard */
-  let stepped = 0, clock = 0; const beat = (dt, blind) => { stepped = performance.now(); world.seen = !blind; return world.step(dt); };
-  function tick() { if (document.hidden) { clearInterval(clock); clock = 0; return; } if (performance.now() - stepped > 160) beat(0.125, true); if ([...all].some((s) => s.running) || !(world.still && !(L.efaiSound && L.efaiSound.on))) return; clearInterval(clock); clock = 0; }
+  let stepped = 0, clock = 0; const beat = (dt, blind) => { stepped = performance.now(); world.seen = !blind; const v = world.step(dt); if (sound) sound.follow(v); return v; };
+  function tick() { if (document.hidden) { clearInterval(clock); clock = 0; return; } if (performance.now() - stepped > 160) beat(0.125, true); if ([...all].some((s) => s.running) || !world.still) return; clearInterval(clock); clock = 0; }
   const wake = () => { if (!clock && !document.hidden) clock = setInterval(tick, 125); }; world.on(wake);
   const remember = () => A.store.set('efaiSeed', Object.assign(world.save(), { at: Date.now() })); if (!kept) remember();
   document.addEventListener('visibilitychange', () => { world.emit(document.hidden ? 'APPLICATION_PAUSED' : 'APPLICATION_RESUMED'); if (document.hidden) remember(); });
+  /** the sound of the surroundings (efsound.js). It lives as long as something moves on the screen of Efai. Who had the old background sound switched off keeps the quiet;
+   *  so does who has switched off the page sound */
+  const S0 = A.store.get(L.EfaiSound.KEY, null), old = A.store.get(MKEY, {}).sound, sset = Object.assign({}, L.EfaiSound.DEFAULTS, S0 || { on: old === undefined ? A.store.get('sound', true) !== false : !!old }); if (!S0) A.store.set(L.EfaiSound.KEY, sset);
+  const sound = new L.EfaiSound({ set: sset, store: (s) => A.store.set(L.EfaiSound.KEY, s), world, seen: () => [...all].some((s) => s.o.visible() && !s.failed && (s.running || performance.now() - (s.ranAt || -1e9) < 6000)) }); L.efaiSound = sound;
   /** a choice of the reader about motion, light and pace. All of it works at once */
   function setWorld(k, v) { wset[k] = v; A.store.set(WKEY, wset); if (k === 'film' || k === 'still') all.forEach((s) => s.revive()); if (k === 'scale' || k === 'dyn') all.forEach((s) => { s.load = 0; s.limit = 0; if (s.bh && !s.bh.lost) { s.bh.setShare(1, 0); s.refit(); } }); world.emit('VISUAL_MODE_CHANGED', { key: k }); all.forEach((s) => { s.settle(1600); s.run(); if (calm()) s.still(); }); }
   /** how a phone that falls behind is helped: [what is seen last is left out, share of the rays]. The size of the picture is never the first thing to go */
@@ -98,7 +101,7 @@
     /** it turns only while there is something to see: the welcome screen, SPACE, a question on its way (the camera travels, the matter
      *  speeds up), the answer as it is written, and the moment in which the camera settles on its new orbit */
     run() {
-      const b = this.bh; if (!b || b.lost) return; const talk = this.o.talk(), sp = this.space, still = calm(), now = performance.now(); if (this.last !== undefined && this.last !== talk && talk && !this.wait && !this.write && now > this.until) this.settle(2600);
+      const b = this.bh; if (!b || b.lost) return; setTimeout(() => sound.check()); const talk = this.o.talk(), sp = this.space, still = calm(), now = performance.now(); if (this.last !== undefined && this.last !== talk && talk && !this.wait && !this.write && now > this.until) this.settle(2600);
       const low = this.level === 'performance', on = this.o.visible() && !document.hidden, go = on && !this.failed && (still ? !!sp && now < this.until : !(this.kb && low) && (!!sp || !talk || this.wait || (this.write && !low) || now < this.until || !!this.cam.trip)); // a journey is always finished, however slow the phone
       this.place(); this.cam.calm = still; this.cam.reading = !!(this.kb || (sp && sp.reading)); this.cam.pull.on = mset.pull; this.cam.pull.k = mset.pullK; this.cam.fixed = !wset.camera; this.cam.tight = !!(sp && sp.mode === 'cinema'); /* there the book has to stay in the picture */ world.weak = this.level === 'performance' || this.load > 1; if (sp) world.emit(sp.reading ? 'READING_STARTED' : 'READING_STOPPED'); else if (world.reading) world.emit('READING_STOPPED'); this.cam.drift = sp && sp.mode === 'free' ? 0 : sp && sp.mode === 'science' ? 0.12 : 0.35; b.pace = still ? 0 : sp && sp.mode === 'science' ? this.sim.pace : 1; this.scene();
       const full = low && !this.lean && (this.cam.trip || this.cam.held || this.wait) ? 60 : L.EfaiSpace.LEVEL[this.level].fps; b.fps = this.write && !sp ? Math.min(24, full) : sp && sp.reading ? Math.min(30, full) : full;
@@ -107,7 +110,7 @@
     }
     /** one frame: the phone's attitude, the camera, the matter, and how the phone keeps up */
     step(dt, gap) {
-      const b = this.bh, c = this.cam, w = beat(dt); this.dress(w);
+      const b = this.bh, c = this.cam, w = beat(dt); this.ranAt = stepped; this.dress(w);
       if (this.sensing) { motion.step(M.phone.read(), dt, (screen.orientation && screen.orientation.angle) || 0, this.kb || c.reading || this.fingers > 1); c.look.yaw = motion.yaw * RAD; c.look.pitch = motion.pitch * RAD; } else if (c.look.yaw || c.look.pitch) { const e = Math.exp(-dt / 0.9); c.look.yaw *= e; c.look.pitch *= e; if (Math.hypot(c.look.yaw, c.look.pitch) < 1e-4) c.look.yaw = c.look.pitch = 0; }
       if (this.tale.mode && !c.drive) this.tale.stop(); const far = !!c.trip, p = c.step(dt); if (!c.drive) this.tale.step(dt); if (b.sim && this.o.pages !== false) { const v = this.tale.v; b.sim.open = v.open; if (b.pages) { b.pages.fill = v.fill; b.pages.set.pace = this.flow; b.pages.set.kept = this.tale.playing ? 0 : world.kept; } } if (far && !c.trip) this.settle(900); // the head moves a little with the look: what is near passes in front of what is far
       p.az += p.yaw * 0.10; p.incl = Math.max(-88, Math.min(88, p.incl + p.pitch / RAD * 0.12)); { const own = c.held || (this.space && this.space.mode === 'science') ? 0 : 1; this.near = (this.near || 0) + (own - (this.near || 0)) * (1 - Math.exp(-dt * 2)); const n = this.near; p.r = Math.max(3.2, Math.min(190, p.r * wset.dist * (1 - 0.085 * w.lean * n + 0.007 * w.breathe * n))); p.incl += 0.35 * w.breathe * n * (Math.abs(p.incl) < 80 ? 1 : 0); } b.pose = p; if (gap) this.keepUp(gap); if (this.onframe) this.onframe(dt); if (this.until && performance.now() > this.until && calm()) { this.until = 0; setTimeout(() => this.run()); }
@@ -173,16 +176,7 @@
     }
   }
 
-  /** the two choices, drawn into any element: Settings, the menu of the Efai tab and SPACE show the same */
-  function picker(box) {
-    const e = A.esc, N = NAMES(), draw = () => {
-      box.innerHTML = `<div class="efp-themes" role="radiogroup" aria-label="${e(T('Theme of the black hole', 'Kara deliğin teması'))}">${THEMES().map(([id, n, d]) => `<button type="button" role="radio" aria-checked="${id === S.theme}" data-th="${id}" class="${id === S.theme ? 'on' : ''}"><i style="background-image:url(${DIR}still-${id}.webp)"></i><b>${e(n)}</b><em>${e(d)}</em></button>`).join('')}</div>
-<p class="efp-h">${e(T('Quality of the black hole', 'Kara deliğin kalitesi'))}</p><div class="efp-q" role="radiogroup" aria-label="${e(T('Quality of the black hole', 'Kara deliğin kalitesi'))}">${['auto', ...ORDER].map((q) => `<button type="button" role="radio" aria-checked="${q === S.quality}" data-ql="${q}" class="${q === S.quality ? 'on' : ''}">${e(N[q])}</button>`).join('')}</div>
-<p class="efp-n">${e(S.quality === 'auto' ? T('Chosen for this phone: {0}. It steps down when the picture slows.', 'Bu telefon için seçilen: {0}. Görüntü yavaşlarsa bir basamak iner.').replace('{0}', N[level()]) : T('Higher levels look finer and use more battery.', 'Yüksek düzeyler daha ince görünür, daha çok pil kullanır.'))}</p>`;
-    };
-    draw(); box.onclick = (ev) => { const b = ev.target.closest('button'); if (!b) return; const th = b.dataset.th, q = b.dataset.ql; if (th) setTheme(th); else if (q) setQuality(q); else return; draw(); const f = box.querySelector(th ? `[data-th="${th}"]` : `[data-ql="${q}"]`); if (f) f.focus({ preventScroll: true }); };
-  }
-  const st = document.getElementById('e-sky'); if (st) { picker(st); const s = st.closest('details'); if (s) s.addEventListener('toggle', () => picker(st)); }
-
-  L.efaiSky = { Sky, ORDER, picker, calm, setTheme, setQuality, level, setMotion, motion, world, wset, setWorld, NAMES, guess, get theme() { return S.theme; }, get quality() { return S.quality; } };
+  /** everything about the surroundings as it was at the start; theme and quality are not touched */
+  function resetWorld() { for (const k in FIRST) wset[k] = FIRST[k]; A.store.set(WKEY, wset); Object.assign(sset, L.EfaiSound.DEFAULTS, { on: sset.on }); A.store.set(L.EfaiSound.KEY, sset); sound.change('profile', sset.profile); setWorld('scale', wset.scale); setWorld('film', wset.film); }
+  L.efaiSky = { Sky, ORDER, calm, resetWorld, setTheme, setQuality, level, setMotion, motion, world, wset, setWorld, sound, sset, NAMES, guess, get theme() { return S.theme; }, get quality() { return S.quality; } };
 })();

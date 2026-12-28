@@ -1,0 +1,62 @@
+/* Pagae 4.7 - the settings of Efai's surroundings: Settings, the menu of the Efai tab and SPACE all show this one list.
+ * What most people want is on top (theme, quality, kind of motion, sound); everything finer waits in four groups that open on a tap.
+ * It only shows and hands on: the values live in efaisky.js (wset) and efsound.js (set), and each choice works at once. */
+(() => {
+  'use strict';
+  const L = window.Lumen, A = L.app, T = (en, tr) => L.i18n.t(en, tr), K = L.efaiSky, DIR = 'assets/efai/', W = K.wset, S = K.sset, pct = (v) => Math.round(v * 100) + '%'; let open = '';
+  const THEMES = () => [['mono', T('Monochrome', 'Monokrom'), T('Black, silver and white', 'Siyah, gümüş ve beyaz')], ['cinema', T('Cinematic', 'Sinematik'), T('Ember, amber and white heat', 'Kor, amber ve beyaz ısı')], ['blue', T('Blue', 'Mavi'), T('Indigo, cobalt and ice', 'Çivit, kobalt ve buz')]];
+  const MOTION = () => [['calm', T('Calm', 'Sakin'), T('Slow and quiet. The camera travels only a little.', 'Yavaş ve sessiz. Kamera çok az yol alır.')], ['cinematic', T('Cinematic', 'Sinematik'), T('The camera goes in when you ask and comes back out with the answer.', 'Kamera sorunla birlikte içeri girer, yanıtla geri çekilir.')], ['dynamic', T('Dynamic', 'Dinamik'), T('Faster, with stronger light and more waves.', 'Daha hızlı; ışık daha güçlü, dalgalar daha sık.')], ['focus', T('Focus', 'Odak'), T('Almost still. Nothing distracts from the text.', 'Neredeyse durağan. Metinden dikkat dağıtan bir şey olmaz.')]];
+  const TONES = () => [['auto', T('Automatic', 'Otomatik')], ['deep', T('Deep', 'Derin')], ['warm', T('Warm', 'Sıcak')], ['glass', T('Glass', 'Cam')], ['precise', T('Precise', 'Net')]];
+  const FILM = () => [['auto', T('Automatic', 'Otomatik')], ['always', T('Always', 'Her zaman')], ['never', T('Never', 'Hiçbir zaman')]];
+  /** what a group holds. r: a slider [key, name, from, to, note] · f: a switch [key, name, note] · c: one of several [key, name, choices, note]; keys with "s:" belong to the sound */
+  const GROUPS = () => [
+    ['pic', T('Picture', 'Görüntü'), T('Sharpness, light and detail', 'Netlik, ışık ve ayrıntı'), [
+      ['f', 'dyn', T('Adjust while it runs', 'Çalışırken kendini ayarla'), T('When the phone falls behind, first the finest dust goes, then a part of the rays. The sharpness stays.', 'Telefon yetişemezse önce en ince tozlar, sonra ışınların bir kısmı azalır. Netlik korunur.')],
+      ['r', 'scale', T('Resolution', 'Çözünürlük'), 0.6, 1.25], ['r', 'visual', T('Strength of the light', 'Işığın gücü'), 0, 1.5], ['r', 'bloom', T('Glow', 'Parıltı'), 0, 1.5], ['r', 'motes', T('Dust and sparks', 'Toz ve kıvılcımlar'), 0, 1.5], ['r', 'pages', T('Pages in orbit', 'Yörüngedeki sayfalar'), 0.2, 1.5],
+      ['c', 'film', T('Film instead of the live scene', 'Canlı sahne yerine film'), FILM(), T('Automatic shows the film only on phones that cannot draw the scene.', 'Otomatik seçeneği filmi yalnızca sahneyi çizemeyen telefonlarda gösterir.')],
+      ['f', 'still', T('Still picture', 'Durağan görüntü'), T('Nothing moves by itself. It saves the most battery.', 'Hiçbir şey kendiliğinden hareket etmez. En çok pili bu korur.')]]],
+    ['env', T('Surroundings', 'Ortam'), T('Speed, camera and small events', 'Hız, kamera ve küçük olaylar'), [
+      ['r', 'speed', T('Speed of everything', 'Genel hız'), 0.3, 1.6], ['r', 'disk', T('Speed of the disk', 'Diskin hızı'), 0.3, 1.6], ['r', 'orbit', T('Speed of the pages', 'Sayfaların hızı'), 0.3, 1.6], ['r', 'ambient', T('Slow breathing', 'Yavaş nefes'), 0, 1.5],
+      ['r', 'think', T('Strength while Efai works', 'Efai çalışırken etki gücü'), 0.2, 1.3], ['r', 'answer', T('Speed back to calm', 'Sakinliğe dönüş hızı'), 0.5, 2], ['r', 'dist', T('Distance of the camera', 'Kameranın uzaklığı'), 0.8, 1.4], ['r', 'presence', T('How close the camera leans', 'Kameranın yaklaşma isteği'), 0, 1],
+      ['r', 'events', T('Small events', 'Küçük olaylar'), 0, 1.5, T('Now and then something happens by itself: a wave, a gust of dust, a page that strays. Never while you read or type.', 'Arada bir kendiliğinden bir şey olur: bir dalga, bir toz esintisi, yolunu değiştiren bir sayfa. Okurken ve yazarken hiç olmaz.')],
+      ['f', 'camera', T('Camera moves', 'Kamera hareket etsin'), T('Off: the camera stays where it is and only the matter moves.', 'Kapalıyken kamera yerinde kalır, yalnızca madde hareket eder.')], ['f', 'touch', T('Pages make room for your finger', 'Sayfalar parmağına yer açsın')],
+      ['f', 'context', T('Fits the kind of question', 'Sorunun türüne uysun'), T('Code, a poem or a book each move a little differently. Found out on the phone; it changes nothing about the answer.', 'Kod, şiir ya da kitap için hareket biraz değişir. Telefonda belirlenir, yanıtı hiç etkilemez.')],
+      ['f', 'memory', T('A page stays for each answer', 'Her yanıt için bir sayfa kalsın'), T('Counts the answers of this conversation, up to twelve. It is a picture, not what Efai remembers.', 'Bu sohbetteki yanıtları sayar, en çok on iki. Yalnızca bir görüntüdür, Efai’nin hatırladıkları değildir.')]]],
+    ['snd', T('Sound', 'Ses'), T('Five layers and their character', 'Beş katman ve tınısı'), [
+      ['c', 's:profile', T('Character', 'Tını'), TONES(), T('Automatic follows the kind of question. All of it is made on your phone; it is not a recording of a black hole.', 'Otomatik, sorunun türüne uyar. Tamamı telefonunda üretilir, bir kara delik kaydı değildir.')],
+      ['r', 's:ambient', T('Surroundings', 'Ortam'), 0, 1], ['r', 's:interact', T('Touch and sending', 'Dokunma ve gönderme'), 0, 1], ['r', 's:process', T('While Efai works', 'Efai çalışırken'), 0, 1], ['r', 's:reply', T('Answer', 'Yanıt'), 0, 1], ['r', 's:voice', T('Step back while speaking', 'Konuşurken geri çekil'), 0, 1],
+      ['r', 's:motion', T('Movement in the sound', 'Sesteki hareket'), 0, 1], ['f', 's:space', T('Sound from left and right', 'Sağdan ve soldan gelen ses'), T('Best with headphones.', 'En iyi kulaklıkla duyulur.')], ['f', 's:live', T('Grows while an answer is worked out', 'Yanıt hazırlanırken yoğunlaşsın')]]],
+    ['talk', T('Conversation', 'Sohbet'), T('Speaking, reading aloud and answers', 'Konuşma, sesli okuma ve yanıtlar'), [
+      ['f', 'mic', T('Speak inside Pagae', 'Pagae içinde konuş'), T('The speech service of your phone listens. Pagae gets the words and how loud it is, never the recording.', 'Telefonunun konuşma hizmeti dinler. Pagae sözleri ve ses düzeyini alır, kaydı hiçbir zaman almaz.')], ['f', 'sendSpoken', T('Send a spoken question at once', 'Söylediğim soruyu hemen gönder')],
+      ['f', 'autoRead', T('Read answers aloud', 'Yanıtları sesli oku'), T('Each new answer is read with the voice of your phone.', 'Her yeni yanıt telefonunun sesiyle okunur.')], ['f', 'voiceFx', T('The disk moves with the voice', 'Disk sesle hareket etsin')], ['f', 'answerFx', T('Light and waves with the answer', 'Yanıtla birlikte ışık ve dalga')],
+      ['f', 'cine', T('Always the full approach', 'Her zaman tam yaklaşma'), T('The camera goes all the way in for each question. The answer never waits for it.', 'Kamera her soruda sonuna kadar içeri girer. Yanıt bunu hiç beklemez.')]]],
+  ];
+  const get = (k) => (k.startsWith('s:') ? S[k.slice(2)] : W[k]), put = (k, v) => (k.startsWith('s:') ? K.sound.change(k.slice(2), v) : K.setWorld(k, v));
+  const e = (s) => A.esc(s), slider = (k, n, a, b, note) => `<label class="efp-r"><span><b>${e(n)}</b><output>${pct(get(k))}</output></span><input type="range" data-k="${k}" min="${a}" max="${b}" step="0.05" value="${get(k)}">${note ? `<em>${e(note)}</em>` : ''}</label>`;
+  const flag = (k, n, note) => `<label class="efp-f"><span><b>${e(n)}</b>${note ? `<em>${e(note)}</em>` : ''}</span><input type="checkbox" role="switch" data-k="${k}"${get(k) !== false && get(k) ? ' checked' : ''}></label>`;
+  const chips = (k, n, list, note, hide) => `${hide ? '' : `<p class="efp-h">${e(n)}</p>`}<div class="efp-q" role="radiogroup" aria-label="${e(n)}">${list.map(([id, name]) => `<button type="button" role="radio" aria-checked="${id === get(k)}" data-k="${k}" data-v="${id}" class="${id === get(k) ? 'on' : ''}">${e(name)}</button>`).join('')}</div>${note ? `<p class="efp-n">${e(note)}</p>` : ''}`;
+  const row = (x) => (x[0] === 'r' ? slider(...x.slice(1)) : x[0] === 'f' ? flag(...x.slice(1)) : chips(...x.slice(1)));
+
+  function picker(box) {
+    const draw = () => {
+      const N = K.NAMES(), q = K.quality, m = MOTION(), mo = m.find((x) => x[0] === W.motion) || m[1];
+      box.innerHTML = `<div class="efp-themes" role="radiogroup" aria-label="${e(T('Theme of the black hole', 'Kara deliğin teması'))}">${THEMES().map(([id, n, d]) => `<button type="button" role="radio" aria-checked="${id === K.theme}" data-th="${id}" class="${id === K.theme ? 'on' : ''}"><i style="background-image:url(${DIR}still-${id}.webp)"></i><b>${e(n)}</b><em>${e(d)}</em></button>`).join('')}</div>
+<p class="efp-h">${e(T('Quality of the black hole', 'Kara deliğin kalitesi'))}</p><div class="efp-q" role="radiogroup" aria-label="${e(T('Quality of the black hole', 'Kara deliğin kalitesi'))}">${['auto', ...K.ORDER].map((x) => `<button type="button" role="radio" aria-checked="${x === q}" data-ql="${x}" class="${x === q ? 'on' : ''}">${e(N[x])}</button>`).join('')}</div>
+<p class="efp-n">${e(q === 'auto' ? T('Chosen for this phone: {0}. It steps down when the picture slows.', 'Bu telefon için seçilen: {0}. Görüntü yavaşlarsa bir basamak iner.').replace('{0}', N[K.level()]) : T('Higher levels look finer and use more battery.', 'Yüksek düzeyler daha ince görünür, daha çok pil kullanır.'))}</p>
+${chips('motion', T('Motion', 'Hareket'), m, mo[2])}
+${flag('s:on', T('Sound of the surroundings', 'Ortam sesi'), T('Quiet, and silent when your phone is or when something else plays.', 'Kısıktır; telefonun sessizdeyken ya da başka bir şey çalarken susar.'))}<div class="efp-vol${S.on ? '' : ' hidden'}">${slider('s:master', T('Volume', 'Ses düzeyi'), 0, 1)}</div>
+${GROUPS().map(([id, n, d, list]) => `<details class="efp-g" data-g="${id}"${open === id ? ' open' : ''}><summary><span><b>${e(n)}</b><em>${e(d)}</em></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></summary><div>${list.map(row).join('')}</div></details>`).join('')}
+<button type="button" class="efp-back">${e(T('Back to the start values', 'Başlangıç değerlerine dön'))}</button>`;
+    };
+    draw(); const again = (sel) => { const y = box.closest('.ef-menu,.sp-sheet,.sheet-card,.sheet'), top = y ? y.scrollTop : 0; draw(); if (y) y.scrollTop = top; const f = box.querySelector(sel); if (f) f.focus({ preventScroll: true }); };
+    box.onclick = (ev) => {
+      const b = ev.target.closest('button'); if (!b) return; const { th, ql, k, v } = b.dataset; if (th) { K.setTheme(th); again(`[data-th="${th}"]`); } else if (ql) { K.setQuality(ql); again(`[data-ql="${ql}"]`); } else if (k) { put(k, v); again(`[data-k="${k}"][data-v="${v}"]`); if (k === 's:profile' && S.on) K.sound.taste(); }
+      else if (b.classList.contains('efp-back')) { K.resetWorld(); again('.efp-back'); A.toast(T('The surroundings are as they were at the start.', 'Ortam başlangıçtaki hâline döndü.'), 1800); }
+    };
+    box.oninput = (ev) => { const i = ev.target, k = i.dataset.k; if (!k || i.type !== 'range') return; ev.stopPropagation(); const v = +i.value; i.closest('.efp-r').querySelector('output').textContent = pct(v); put(k, v); };
+    box.onchange = (ev) => { const i = ev.target, k = i.dataset.k; if (!k) return; ev.stopPropagation(); if (i.type === 'range') { if (/^s:(master|ambient|interact|reply)$/.test(k)) K.sound.taste(k); return; } put(k, i.checked); if (k === 's:on') { box.querySelector('.efp-vol').classList.toggle('hidden', !i.checked); if (i.checked) K.sound.taste(); } };
+    box.addEventListener('toggle', (ev) => { const d = ev.target; if (!d.classList || !d.classList.contains('efp-g')) return; ev.stopPropagation(); if (d.open) { open = d.dataset.g; for (const x of box.querySelectorAll('.efp-g[open]')) if (x !== d) x.open = false; } else if (open === d.dataset.g) open = ''; }, true);
+  }
+  K.picker = picker; const st = document.getElementById('e-sky'); if (st) { picker(st); const s = st.closest('details'); if (s) s.addEventListener('toggle', (ev) => { if (ev.target === s && s.open) picker(st); }); }
+  document.addEventListener('lumen-lang', () => { if (st) picker(st); });
+})();
