@@ -54,9 +54,11 @@ object Skin {
             "custom" -> { a = o.optString("hex").takeIf { HEX.matches(it) } ?: "#7482f5"; b = shade(a, 0.82); on = if (lum(a) > 0.62) "#10121a" else "#ffffff" }
             else -> { val k = ACC.firstOrNull { it.id == o.optString("id") } ?: ACC[0]; a = k.a; b = k.b; on = k.on }
         }
+        // the web may lay the accent of a cosmic scene over the choice (skins.js, tint); the choice itself stays what it was
+        val t = o.optJSONArray("tint")?.let { x -> List(x.length()) { x.optString(it) } }?.takeIf { x -> x.size == 3 && x.all { HEX.matches(it) } }
         bg = c(ui.getValue("bg")); panel = c(ui.getValue("panel")); panel2 = c(ui.getValue("panel2")); line = c(ui.getValue("line")); text = c(ui.getValue("text")); dim = c(ui.getValue("dim"))
-        accent = c(a); accent2 = c(b); onAccent = c(on); light = lt; room = r
-        choice = JSONObject().put("kind", o.optString("kind").takeIf { it in setOf("look", "acc", "custom") } ?: "acc").put("id", o.optString("id").take(20)).apply { if (o.optString("kind") == "custom") put("hex", a) }
+        accent = c(t?.get(0) ?: a); accent2 = c(t?.get(1) ?: b); onAccent = c(t?.get(2) ?: on); light = lt; room = r
+        choice = JSONObject().put("kind", o.optString("kind").takeIf { it in setOf("look", "acc", "custom") } ?: "acc").put("id", o.optString("id").take(20)).apply { if (o.optString("kind") == "custom") put("hex", a); if (t != null) put("tint", org.json.JSONArray(t)) }
     }
     /** reads the stored choice once per process */
     fun load(ctx: Context) { if (loaded) return; loaded = true; ctx.getSharedPreferences("skin", Context.MODE_PRIVATE).getString("choice", null)?.let { try { set(JSONObject(it)) } catch (_: Exception) { } } }

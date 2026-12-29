@@ -108,6 +108,7 @@ class MainActivity : Activity() {
     /** the turn of the phone for Efai's SPACE; asked for by the page, see MotionSensor */
     private val motion by lazy { MotionSensor(this) }
     /** the quiet sound of Efai's surroundings and the spoken question; both only tell the page what happens */
+    private val guideAudio by lazy { SceneAudio(applicationContext, talk = true) { js("window.Lumen&&Lumen.efaiGuide&&Lumen.efaiGuide.hush('$it')") } }
     private val sceneAudio by lazy { SceneAudio(applicationContext) { js("window.Lumen&&Lumen.efaiSound&&Lumen.efaiSound.hush('$it')") } }
     private val voice by lazy { VoiceInput(this) { event, text -> js("window.Lumen&&Lumen._hear&&Lumen._hear('$event'," + JSONObject.quote(text) + ")") } }
     private var voiceLang: String? = null; private var voiceWanted = false /* the page still waits for it */
@@ -690,6 +691,12 @@ class MainActivity : Activity() {
         @JavascriptInterface fun ttsReady(): Boolean = speech.ready
         @JavascriptInterface fun ttsVoices(): String = speech.voicesJson()
         @JavascriptInterface fun ttsSpeak(id: String?, text: String?, lang: String?, voice: String?, rate: Float, pitch: Float) { runOnUiThread { if (text == null) ttsEvent("error", id) else speech.speak(id ?: "", text, lang, voice, rate, pitch) } }
+        @JavascriptInterface fun ttsVolume(v: Float) { speech.volume = if (v.isNaN()) 1f else v }
+        /** the guide of the Cosmic Collection wants to speak. asked: the reader pressed play; false: it would begin by itself */
+        @JavascriptInterface fun guideStart(asked: Boolean): Boolean = inFront && guideAudio.start(asked, sceneAudio.on)
+        @JavascriptInterface fun guideStop() { guideAudio.release() }
+        /** a screen reader speaks on this phone, so nothing else may begin to talk by itself */
+        @JavascriptInterface fun screenReader(): Boolean = try { (getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as android.view.accessibility.AccessibilityManager).let { it.isEnabled && it.isTouchExplorationEnabled } } catch (_: Exception) { false }
         @JavascriptInterface fun ttsStop() { runOnUiThread { speech.stop() } }
     }
 
@@ -940,13 +947,13 @@ class MainActivity : Activity() {
 
     // leaving the app during the opening ends it (its sound fades out) instead of letting the film and sound run on in the background
     override fun onStop() { intro?.let { if (it.showing) it.skip() }; super.onStop() }
-    override fun onPause() { super.onPause(); inFront = false; motion.front(false); voice.stop(); sceneAudio.release(); banner?.pause(); web.onPause(); val w = tiltWanted; tiltWanted = false; tiltApply(); tiltWanted = w; oriL?.disable(); ui.removeCallbacks(oriCheck) }
+    override fun onPause() { super.onPause(); inFront = false; motion.front(false); voice.stop(); sceneAudio.release(); guideAudio.release(); banner?.pause(); web.onPause(); val w = tiltWanted; tiltWanted = false; tiltApply(); tiltWanted = w; oriL?.disable(); ui.removeCallbacks(oriCheck) }
     override fun onResume() {
         tiltApply()
         if (requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED && autoRotateOn()) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         super.onResume(); inFront = true; motion.front(true); banner?.resume(); if (restartPage) { restartPage = false; recreate(); return }; web.onResume(); oriL?.let { if (it.canDetectOrientation()) it.enable() }
     }
-    override fun onDestroy() { motion.stop(); voice.stop(); sceneAudio.release(); banner?.destroy(); banner = null; pagesExec.shutdownNow(); ocrJobs.values.forEach { it.set(true) }; ocrExec.shutdownNow(); try { PdfEngine.closeAll() } catch (_: Exception) { }; if (::speech.isInitialized) speech.shutdown(); super.onDestroy() }
+    override fun onDestroy() { motion.stop(); voice.stop(); sceneAudio.release(); guideAudio.release(); banner?.destroy(); banner = null; pagesExec.shutdownNow(); ocrJobs.values.forEach { it.set(true) }; ocrExec.shutdownNow(); try { PdfEngine.closeAll() } catch (_: Exception) { }; if (::speech.isInitialized) speech.shutdown(); super.onDestroy() }
 
     private var banner: Ads.Banner? = null
     private var intro: LightBook.Handle? = null

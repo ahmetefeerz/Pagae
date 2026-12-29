@@ -24,7 +24,7 @@ float beam(vec3 p0, vec3 d, float W){ float A = max(dot(d.xy, d.xy), 1e-6), s0 =
     { vec3 d = p1 - p0; float A = max(dot(d.xy, d.xy), 1e-6), s0 = clamp(-dot(p0.xy, d.xy) / A, 0.0, 1.0), z0 = p0.z + s0 * d.z, az0 = abs(z0);
       if (az0 > 1.5 && az0 < JET_L * 1.2 && tr > 0.01) { float W = JET_W + JET_K * pow(az0, 0.62), b1 = beam(p0, d, W);
         if (b1 > 1e-4) { float side = z0 > 0.0 ? JET_UP : JET_DOWN, core = beam(p0, d, W * 0.30), hull = b1 - 1.10 * beam(p0, d, W * 0.72), off = length(p0.xy - dot(p0.xy, d.xy) / A * d.xy) / W, run = az0 - JET_V * u_time, tw = atan(p0.y + s0 * d.y, p0.x + s0 * d.x);
-          float kn = row1(run * 0.16 + (z0 > 0.0 ? 0.0 : 31.0)) * 0.65 + row1(run * 0.47 + 9.0) * 0.35, knot = mix(1.0, 0.25 + 3.4 * kn * kn * kn, JET_KNOT), wisp = 0.55 + 0.9 * textureLod(u_puff, vec3(tw * 0.32 + az0 * 0.05, run * 0.055, az0 * 0.021), 0.0).r;
+          float kn = row1(run * 0.16 + (z0 > 0.0 ? 0.0 : 31.0)) * 0.65 + row1(run * 0.47 + 9.0) * 0.35, knot = mix(1.0, 0.25 + 3.4 * kn * kn * kn, JET_KNOT * (1.0 - 0.92 * smoothstep(0.38, 0.72, abs(d.z) / length(d)))) /* along the beam many knots lie behind one another and blend */, wisp = 0.55 + 0.9 * textureLod(u_puff, vec3(tw * 0.32 + az0 * 0.05, run * 0.055, az0 * 0.021), 0.0).r;
           float fall = smoothstep(1.5, 6.0, az0) * exp(-az0 / (JET_L * 0.42)) * (1.0 - smoothstep(JET_L * 0.7, JET_L * 1.2, az0)), lit = mix(b1 * 0.35 + core * 1.6, hull * 3.4 + core * 0.45, JET_EDGE) / W;
           col += tr * u_jet * side * fall * knot * wisp * lit * mix(heat(0.62), heat(1.02), mix(exp(-off * off * 7.0), smoothstep(0.3, 1.1, off) * 0.35, JET_EDGE)) * JET_LIGHT; } } }
 ` },
@@ -89,7 +89,7 @@ float beam(vec3 p0, vec3 d, float W){ float A = max(dot(d.xy, d.xy), 1e-6), s0 =
 ` },
     /** large faint clouds far behind everything (the glowing gas around TON 618; the starry middle of the Milky Way) */
     veil: { film: `
-  if (open > 0.003) { vec3 p = az * end; float n1 = textureLod(u_puff, p * 0.55 + 0.2, 0.0).r, n2 = textureLod(u_puff, p * 1.45 + n1 * 0.35, 0.0).r, n3 = textureLod(u_puff, p * 4.2 + 0.6, 0.0).r, f = smoothstep(0.42, 0.92, n1 * 0.50 + n2 * 0.34 + n3 * 0.24); light += (mix(VEIL_A, VEIL_B, n2) * f * f * (0.35 + 0.9 * n3)) * VEIL; }
+  if (open > 0.003) { vec3 p = az * end; float n1 = textureLod(u_puff, p * 0.55 + 0.2, 0.0).r, n2 = textureLod(u_puff, p * 1.45 + n1 * 0.35, 0.0).r, n3 = textureLod(u_puff, p * 4.2 + 0.6, 0.0).r, f = smoothstep(0.42, 0.92, n1 * 0.50 + n2 * 0.34 + n3 * 0.24); light += (mix(VEIL_A, VEIL_B, n2) * f * f * (0.35 + 0.9 * n3)) * VEIL * (1.0 - 0.8 * u_true); }
 ` },
   };
   /** the pieces for the shaders of one scene: { rays: {head, step, grain, kick, defs}, film: {head, body, defs} } */

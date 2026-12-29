@@ -31,18 +31,21 @@
   try { const sv = JSON.parse(localStorage.getItem(KEY)); if (sv) { cur = sv; fresh = false; } } catch (e) { /* default */ }
   try { if (fresh && localStorage.getItem('lumen.theme') === null) localStorage.setItem('lumen.theme', JSON.stringify('ocean')); } catch (e) { /* private mode */ }
   const rootStyle = document.documentElement.style;
+  /** the accent of a cosmic scene of Efai over the reader's own colours: { dark: [a, b, on], light: [a, b, on] } or null. It is never saved as the reader's choice */
+  let over = null; const tint = (t) => { if (JSON.stringify(t) === JSON.stringify(over)) return; over = t; apply(cur, false, false); };
   const ALLV = ['--bg', '--panel', '--panel2', '--line', '--text', '--dim', '--accent', '--accent2', '--accent-rgb', '--on-accent'];
   function apply(c, save = true, room = true) {
     let ui = DARK, a, b, on, roomId = null, light = false;
     if (c.kind === 'look') { const k = LOOK.find((x) => x.id === c.id) || LOOK[0]; ui = Object.assign({}, DARK, k.ui); a = k.a; b = k.b; on = k.on || '#fff'; roomId = k.room; light = !!k.light; }
     else if (c.kind === 'custom') { a = c.hex || '#7482f5'; b = shade(a, 0.82); on = lum(hexRgb(a)) > 0.62 ? '#10121a' : '#fff'; }
     else { const k = ACC.find((x) => x.id === c.id) || ACC[0]; a = k.a; b = k.b; on = k.on || '#fff'; }
+    const o = over && (light ? over.light : over.dark); if (o) [a, b, on] = o;
     const v = { '--bg': ui.bg, '--panel': ui.panel, '--panel2': ui.panel2, '--line': ui.line, '--text': ui.text, '--dim': ui.dim, '--accent': a, '--accent2': b, '--accent-rgb': hexRgb(a).join(','), '--on-accent': on };
     const de = document.documentElement; if (save && !matchMedia('(prefers-reduced-motion: reduce)').matches) { de.classList.add('skin-shift'); clearTimeout(apply.t); apply.t = setTimeout(() => de.classList.remove('skin-shift'), 460); }   // a soft cross-fade, only while switching
     for (const k of ALLV) rootStyle.setProperty(k, v[k]);
     document.documentElement.classList.toggle('light-ui', light); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = ui.bg;
     try { window.LumenNative && window.LumenNative.setBarColor && window.LumenNative.setBarColor(ui.bg, light); } catch (e) { /* not in the app */ }
-    try { window.LumenNative && window.LumenNative.setSkin && window.LumenNative.setSkin(JSON.stringify(c)); } catch (e) { /* older app */ }
+    try { window.LumenNative && window.LumenNative.setSkin && window.LumenNative.setSkin(JSON.stringify(o ? Object.assign({}, c, { tint: o }) : c)); } catch (e) { /* older app */ }
     cur = c; if (save) try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { /* private mode */ }
     if (room && roomId && L.app && L.app.applyTheme) L.app.applyTheme(roomId);
     paint();
@@ -57,7 +60,7 @@
   document.addEventListener('click', (e) => { const b = e.target.closest('.sk-dot[data-id],.sk-look'); if (b) apply({ kind: b.dataset.k, id: b.dataset.id }); });
   document.addEventListener('input', (e) => { if (e.target.id === 'skin-custom') apply({ kind: 'custom', id: 'custom', hex: e.target.value }, true, false); });
   apply(cur, false, false); // before the app code runs: no flash of the default colours
-  window.addEventListener('DOMContentLoaded', paint); L.skins = { apply, list: { ACC, LOOK }, get current() { return cur; } };
+  window.addEventListener('DOMContentLoaded', paint); L.skins = { apply, tint, list: { ACC, LOOK }, get current() { return cur; } };
 })();
 
 // globe button in the library header: opens Settings straight at the language picker

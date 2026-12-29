@@ -41,7 +41,7 @@
   // ---- the black hole ------------------------------------------------------------------------------------------------
   /** the scene, its camera and its quality: efaisky.js */
   let asked = 0; const talking = () => !!(st.conv && st.conv.messages.length), kbOn = () => document.body.classList.contains('ef-kb');
-  function sky() { if (!st.on) return; if (!sk) { sk = new L.efaiSky.Sky($('ef-bh'), el, { visible: () => st.on && !A.current, talk: talking, space: () => L.efaiSpaceUi && L.efaiSpaceUi.space() }); sk.touch($('ef-log')); if (papers() && !L.efaiSky.calm() && !talking() && !st.doc && (!A.store.get(TOLD, 0) || L.efaiSky.wset.tale)) tale(); } if (kbOn() && sk.tale.opening) sk.skip(); sk.fit(kbOn()); }
+  function sky() { if (!st.on) return; if (!sk) { sk = new L.efaiSky.Sky($('ef-bh'), el, { visible: () => st.on && !A.current && !(L.efaiObserve && L.efaiObserve.on), talk: talking, space: () => L.efaiSpaceUi && L.efaiSpaceUi.space() }); sk.touch($('ef-log')); if (papers() && !L.efaiSky.calm() && !talking() && !st.doc && (!A.store.get(TOLD, 0) || L.efaiSky.wset.tale)) tale(); } if (kbOn() && sk.tale.opening) sk.skip(); sk.fit(kbOn()); }
   function run() { if (sk) sk.state(st.busy && !st.live, st.busy && st.live); }
   /** typing, a new part of the answer, the end of it: what the hole answers to */
   function feel(what, n) { if (sk && st.on) sk.feel(what, n); }
@@ -260,5 +260,5 @@
   function foot() { const f = el && el.querySelector('.ef-foot'); if (f) f.textContent = L.chatSync && L.chatSync.on() ? T('EFAI can make mistakes; check important facts. Encrypted copies of your conversations are kept in your account.', 'EFAI hata yapabilir; önemli bilgileri doğrula. Sohbetlerinin şifreli kopyaları hesabında saklanır.') : T('EFAI can make mistakes; check important facts. The server does not keep your conversations.', 'EFAI hata yapabilir; önemli bilgileri doğrula. Sunucu sohbet içeriğini saklamaz.'); }
   /** the conversations changed underneath (another device): the open one is shown again, unless something is being written */
   function refresh() { if (!el || !st.conv || st.busy || !st.conv.messages.length) return; const c = W.convs.get(st.conv.id); if (!c) { fresh(); return; } if (c.messages.length !== st.conv.messages.length || c.title !== st.conv.title) { st.conv = c; render(); } }
-  L.efaiTab = { pages, bars, space, refresh, enter, leave, send, open, fresh, fromBook, attachBook, attachFile, passages, state: st, get hole() { return sk && sk.bh; }, get sky() { return sk; } };
+  L.efaiTab = { pages, bars, space, menus: closeMenus, refresh, enter, leave, send, open, fresh, fromBook, attachBook, attachFile, passages, state: st, get hole() { return sk && sk.bh; }, get sky() { return sk; } };
 })();

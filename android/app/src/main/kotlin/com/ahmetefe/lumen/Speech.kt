@@ -1,6 +1,7 @@
 package com.ahmetefe.lumen
 
 import android.content.Context
+import android.os.Bundle
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
@@ -9,6 +10,8 @@ import java.util.Locale
 class Speech(ctx: Context, private val onEvent: (event: String, id: String?) -> Unit) {
     @Volatile var ready = false; private set
     private var tts: TextToSpeech? = null
+    /** 0 .. 1, on top of the volume of the phone */
+    @Volatile var volume = 1f
 
     init {
         tts = TextToSpeech(ctx) { status ->
@@ -46,7 +49,7 @@ class Speech(ctx: Context, private val onEvent: (event: String, id: String?) -> 
             if (!set && !lang.isNullOrEmpty()) t.language = Locale.forLanguageTag(lang)
             t.setSpeechRate(rate.coerceIn(0.3f, 3f)); t.setPitch(pitch.coerceIn(0.5f, 2f))
             val max = TextToSpeech.getMaxSpeechInputLength(); val s = if (text.length > max) text.substring(0, max) else text
-            if (t.speak(s, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) onEvent("error", id)
+            if (t.speak(s, TextToSpeech.QUEUE_FLUSH, Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume.coerceIn(0f, 1f)) }, id) != TextToSpeech.SUCCESS) onEvent("error", id)
         } catch (_: Exception) { onEvent("error", id) }
     }
 

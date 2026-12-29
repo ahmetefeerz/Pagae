@@ -2,7 +2,7 @@
  *
  * The camera circles the hole: distance (kept as a logarithm, so that zooming feels the same at 150 M and at 5 M), height above the disk,
  * angle around it, and where it looks. Every value has a wish and a state; the state follows with a critically damped spring, which is
- * exact for any frame rate and never swings over. The horizon stays level (only the first opening leans it, eftale.js): there is no roll, no shake and no sudden change of the lens. */
+ * exact for any frame rate and never swings over. The horizon stays level, except in the first opening (eftale.js) and where a scene of the Cosmic Collection is leaned on purpose (tilt): there is no other roll, no shake and no sudden change of the lens. */
 (() => {
   'use strict';
   const L = (window.Lumen = window.Lumen || {}), RAD = Math.PI / 180, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ease = (t) => t * t * t * (t * (6 * t - 15) + 10), mix = (a, b, t) => a + (b - a) * t, turn = (d) => d - Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
@@ -11,6 +11,8 @@
     observer: { r: 50, incl: 10, fov: 42 }, explorer: { r: 30, incl: 24, fov: 50 }, approach: { r: 13, incl: 20, fov: 56 },
     deep: { r: 150, incl: 26, fov: 40 }, science: { r: 62, incl: 62, fov: 44 }, cinema: { r: 58, incl: 13, fov: 42 }, sim: { r: 46, incl: 27, fov: 48 },
   };
+  /** a scene of the Cosmic Collection brings its own place to look from; null: the usual ones again */
+  const BASE = Object.assign({}, VIEWS); function aim(v) { VIEWS.observer = v ? { r: v.r, incl: v.incl, fov: v.fov } : BASE.observer; VIEWS.cinema = v ? { r: v.r * 1.12, incl: v.incl, fov: v.fov } : BASE.cinema; }
   const R0 = 4.2, R1 = 170, TOP = 84;
   /** x follows w; v = its speed; s = seconds until it has nearly arrived. Exact solution of the critically damped spring */
   function follow(o, k, w, s, dt) { const om = 4.6 / Math.max(0.02, s), x = o[k] - w, v = o['_' + k] || 0, e = Math.exp(-om * dt), t = (v + om * x) * dt; o['_' + k] = (v - om * t) * e; o[k] = w + (x + t) * e; }
@@ -19,7 +21,7 @@
     constructor(o) {
       o = o || {}; const v = VIEWS[o.view] || VIEWS.observer; this.view = o.view || 'observer'; this.calm = !!o.calm; this.home = Object.assign({}, v); this.lay = { cx: 0.5, cy: 0.5, k: 1 };
       this.w = { q: Math.log(v.r), incl: v.incl, az: 0.6, fov: v.fov, yaw: 0, pitch: 0, cx: 0.5, cy: 0.5 }; this.s = Object.assign({}, this.w); this.spin = 0; this.lift = 0; this.look = { yaw: 0, pitch: 0 }; this.idle = 99; this.held = false; this.reading = false;
-      this.drift = o.drift === undefined ? 0.35 : o.drift; this.pull = { on: true, k: 0.5 }; this._pull = 0; this.trip = null; this.path = null; /** drive(dt): somebody else moves the camera (eftale.js); a finger takes it back */ this.drive = null; this.t = 0; this.energy = 1; this.seed = o.seed || 1; this.vel = { q: 0, incl: 0, az: 0, fov: 0 };
+      this.drift = o.drift === undefined ? 0.35 : o.drift; this.pull = { on: true, k: 0.5 }; this._pull = 0; this.trip = null; this.path = null; /** drive(dt): somebody else moves the camera (eftale.js); a finger takes it back */ this.drive = null; this.t = 0; /* radians the horizon leans */ this.tilt = 0; this.energy = 1; this.seed = o.seed || 1; this.vel = { q: 0, incl: 0, az: 0, fov: 0 };
     }
     get r() { return Math.exp(this.s.q); }
     /** where the hole stands on the screen (shares from the left and the top), and how much further away the camera is to give room to words */
@@ -79,10 +81,10 @@
         follow(s, 'q', w.q, 0.42, dt); follow(s, 'az', w.az, 0.26, dt); follow(s, 'incl', w.incl, 0.26, dt); follow(s, 'fov', w.fov, 0.6, dt);
       }
       if (dt > 0) { const l = this.last || s; for (const n of ['q', 'incl', 'az', 'fov']) this.vel[n] = clamp((s[n] - l[n]) / dt, -60, 60); this.last = { q: s.q, incl: s.incl, az: s.az, fov: s.fov }; }
-      follow(s, 'cx', w.cx, 0.9, dt); follow(s, 'cy', w.cy, 0.9, dt); follow(s, 'yaw', this.look.yaw, 0.10, dt); follow(s, 'pitch', this.look.pitch, 0.10, dt); follow(this, 'far', this.lay.k, 0.9, dt); if (!this.drive || !own) follow(s, 'roll', 0, 0.7, dt); void now; return this.pose();
+      follow(s, 'cx', w.cx, 0.9, dt); follow(s, 'cy', w.cy, 0.9, dt); follow(s, 'yaw', this.look.yaw, 0.10, dt); follow(s, 'pitch', this.look.pitch, 0.10, dt); follow(this, 'far', this.lay.k, 0.9, dt); if (!this.drive || !own) follow(s, 'roll', this.tilt, 0.9, dt); void now; return this.pose();
     }
     pose() { const s = this.s, near = this.trip ? 1 : this.far || this.lay.k; return { r: clamp(Math.exp(s.q) * near, 3.2, 190), incl: clamp(s.incl, -88, 88), az: s.az, yaw: s.yaw, pitch: s.pitch, roll: s.roll || 0, fov: s.fov, cx: s.cx, cy: s.cy }; }
-    settle() { Object.assign(this.s, this.w); for (const k of Object.keys(this.s)) if (k[0] === '_') this.s[k] = 0; this.far = this.lay.k; this.path = this.drive = null; this.trip = null; }
+    settle() { Object.assign(this.s, this.w); this.s.roll = this.tilt; for (const k of Object.keys(this.s)) if (k[0] === '_') this.s[k] = 0; this.far = this.lay.k; this.path = this.drive = null; this.trip = null; }
   }
-  Cam.VIEWS = VIEWS; Cam.LIMITS = { R0, R1, TOP }; L.EfaiCam = Cam;
+  Cam.VIEWS = VIEWS; Cam.aim = aim; Cam.LIMITS = { R0, R1, TOP }; L.EfaiCam = Cam;
 })();

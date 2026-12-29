@@ -39,7 +39,7 @@
     return new Promise((res, rej) => {
       const id = 'u' + (++seq), n = native();
       if (n) { pending.set(id, { res, rej }); try { n.ttsSpeak(id, text, o.lang || '', o.voice || '', o.rate || 1, o.pitch || 1); } catch (e) { pending.delete(id); rej(e); } return; }
-      const u = new SpeechSynthesisUtterance(text); if (o.lang) u.lang = o.lang; u.rate = o.rate || 1; u.pitch = o.pitch || 1;
+      const u = new SpeechSynthesisUtterance(text); if (o.lang) u.lang = o.lang; u.rate = o.rate || 1; u.pitch = o.pitch || 1; if (o.volume !== undefined) u.volume = o.volume;
       if (o.voice) { const v = speechSynthesis.getVoices().find((x) => x.name === o.voice); if (v) u.voice = v; }
       u.onstart = () => tell('start'); u.onboundary = () => tell('word'); u.onend = () => res('done'); u.onerror = (e) => (e.error === 'interrupted' || e.error === 'canceled' ? res('x') : rej(new Error(e.error || 'speech error')));
       speechSynthesis.speak(u);
@@ -53,7 +53,8 @@
     heard: new Set(),
     /** speak `text`; resolves 'done' when finished or 'stopped' when stop() was called; rejects when the engine fails */
     async speak(text, o = {}) {
-      const my = ++tok, parts = chunks(text);
+      if (o.who !== 'guide' && L.efaiGuide) L.efaiGuide.yield('voice');   // the guide of the Cosmic Collection steps back for everybody else
+      const my = ++tok, parts = chunks(text); for (const [, p] of pending) p.res('x'); pending.clear();   // whoever spoke before is cut off by the engine and is told so
       for (const p of parts) { if (my !== tok) return 'stopped'; const r = await one(p, o); if (r === 'x' || my !== tok) return 'stopped'; }
       return my === tok ? 'done' : 'stopped';
     },
