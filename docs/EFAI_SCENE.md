@@ -170,3 +170,36 @@ ready (`KHR_parallel_shader_compile`), without the extension one at a time with 
 **The first opening** is `EfaiTale.first(t, wide, home)`: one function of the time that gives camera, place of the leaves, way of the book and of the small pages. Parts: read (two single pages), wake, free, drift, fall, gone, end. The place of the leaves is the integral of their speed, so it can be read at any moment. Its clock waits for the first real picture and never makes a step longer than 0.05 s.
 
 **The look of the example film.** `Space.glass` (0 .. 1) makes the disk thin and clear and puts a crown of light around the shadow. Measured in `Pagae kara delik story.mp4` (768 x 1344, 243 pictures at 24 a second): shadow 0.23 of the width, middle at (0.52, 0.24), book around (0.48, 0.62). The crown is art, not computed light, and it is used in the story only. At `glass` 0 the shaders give the same picture as before.
+
+# 5.0: the Cosmic Collection
+
+Ten scenes after real objects, in the one engine that was already there. No second renderer was added.
+
+| File | What it does |
+|---|---|
+| `web/js/efmodules.js` | building blocks of the shaders: jets, a companion star with its stream, hot spots, dust lanes, light echoes, a second hole. A block that a scene does not name is not compiled into it |
+| `web/js/efcosmos.js` | the ten scenes: blocks, disk, colours, spin, camera, mood. Numbers only |
+| `web/js/efatlas.js` | what is known: kind, mass, distance, what is uncertain, sources, date; accent colours |
+| `web/js/eftravel.js` | the journey as a curve of numbers (camera, light, dust), without any drawing |
+| `web/js/efguide.js`, `web/assets/efai/guide-<lang>.json` | the guide and its texts |
+| `web/js/efobserve.js` | the observatory |
+| `tools/efai_universe/film.js`, `film.py` | make the short films and stills of the observatory from the engine itself |
+| `docs/COSMIC_SOURCES.md` | sources and what is made up |
+
+**Loading.** `EfaiSpace.setScene(profile, held)` compiles the two programs of the next scene while the old one keeps drawing, puts them on when
+`held` resolves, and deletes the old ones. So there is one scene in memory, and two only while one is being built. The observatory loads the
+film of the scene that is looked at and gives the previous one back.
+
+**Journey.** lean (while the next scene is built) → dive (0.85 s) → dark → rise (1.9 s). The light goes down once and comes back once; it never
+gets brighter than normal. `skip()` works in every phase. With reduced motion, or where nobody looks, the scenes simply change.
+
+**Scientific look.** `u_truth` 0..1: calmer light, less bloom, no crown, few motes, the camera at `earth` of the profile. SPACE uses it in its
+scientific mode without touching the choice of the reader.
+
+**Guide.** Priority, highest first: a call or another player (audio focus), the microphone, Efai's voice, an open book, a screen reader (it then
+never begins by itself), the guide. What began by itself ends when something else speaks; what the reader asked for is paused and can go on.
+
+**Heat and battery.** `efaiSky.care()`: with battery saver or thermal state 3 at most 30 pictures a second, from state 4 on 20. The resolution stays.
+
+**A new scene** needs a profile in `efcosmos.js`, an entry in `efatlas.js`, a sound in `efsound.js` (PLACES), texts in every `guide-*.json`, colours in
+`efai.css` (`:root[data-ef=<id>]`) and a film. `tests/suites/54_cosmic.js` fails when one of them is missing.

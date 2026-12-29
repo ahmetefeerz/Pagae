@@ -32,7 +32,7 @@
       about: () => T('A quasar whose black hole is among the heaviest known. Its light left long before the Earth existed.', 'Bilinen en ağır kara deliklerden birini barındıran bir kuasar. Işığı, Dünya daha yokken yola çıktı.'),
       look: () => T('A huge disk in slow layers that fills the whole view', 'Bütün görüşü kaplayan, ağır ağır dönen katmanlı dev bir disk'),
       open: () => T('The mass is an estimate from the light of moving gas, not a measurement: 66 billion Suns in 2004, about 40 billion in 2019.', 'Kütle bir ölçüm değil, hareketli gazın ışığından çıkarılan bir tahmindir: 2004’te 66 milyar, 2019’da yaklaşık 40 milyar Güneş.'),
-      src: [['Shemmer et al., 2004; Ge et al., 2019 (overview)', 'https://en.wikipedia.org/wiki/TON_618']] },
+      src: [['Shemmer et al., 2004', 'https://arxiv.org/abs/astro-ph/0406559'], ['Ge et al., 2019', 'https://arxiv.org/abs/1903.08830']] },
     grs: { name: 'GRS 1915+105', kind: 'micro', mass: { v: 12.4, e: [2.0, 1.8], u: 1 }, ly: 28000, swatch: ['#3a0610', '#6b0a1c', '#e01b2c', '#ff6a45', '#ffd9c6'], accent: { dark: ['#ff8d78', '#e8404a', '#2a0406'], light: ['#b01622', '#870f19', '#ffffff'] },
       sub: () => T('The Relativistic Engine', 'Rölativistik Motor'),
       about: () => T('Its inner disk empties and fills again, and each time it throws out jets at more than half the speed of light.', 'İç diski boşalıp yeniden dolar, her seferinde ışığın yarısından hızlı fışkırmalar saçar.'),

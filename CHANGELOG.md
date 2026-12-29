@@ -1,5 +1,30 @@
 # Pagae — Değişiklik günlüğü
 
+## 5.0.0 (versionCode 100) — Kozmik Koleksiyon
+
+### On kara delik
+- Gerçek gök cisimlerinden yola çıkan on yeni yer: M87*, Cygnus X-1, Sagittarius A*, TON 618, GRS 1915+105, V404 Cygni, 3C 273, Centaurus A, Gaia BH1 ve OJ 287.
+- Her birinin kendi diski, ışığı, kamerası, hareketi ve sesi var: Cygnus X-1'in yanında mavi bir yıldız, V404 Cygni'nin önünde toz üzerinde büyüyen ışık halkaları, OJ 287'de iki kara delik. Gaia BH1'in diski yok.
+- Monokrom, Sinematik ve Mavi olduğu gibi duruyor.
+
+### Gözlemevi
+- Kara delikleri tam ekranda gezip seçtiğin yeni ekran. Başta yalnızca adı, türü ve biliniyorsa kütlesi görünür; ayrıntılar, belirsizlikler ve kaynaklar bir dokunuş uzakta.
+- **Sinematik** ve **Bilimsel** görünüm. Bilimsel görünümde ışık sakindir, kamera bilindiği ölçüde Dünya'nın yönünde durur.
+- Bulunduğun yeri "Keşfet" ile SPACE'te döndürüp yakınlaştırabilirsin.
+
+### Yolculuk
+- Bir kara delikten ötekine kamera dalarak geçer, uzaktan çıkar. Işık bir kez kısılır, bir kez geri gelir. İstediğin an atlanır.
+- Seçtiğin yerin renkleri düğmelere ve işaretlere de yansır; istemezsen kapatılır. Kitap sayfalarının rengi değişmez.
+- Açık bir kitap varken sayfan kapanmaz, seçim Efai'de seni bekler.
+
+### Kozmik rehber
+- Kara delikleri telefonunun sesiyle anlatır: kısa, normal, uzun ya da yalnızca metin. Türkçe ve İngilizce.
+- Başlangıçta kapalıdır. Açarsan her yeri yalnızca ilk gidişinde tanıtır.
+- Efai konuşurken, mikrofon açıkken, çağrıda, başka bir uygulama ses çalarken ve kitap açıkken susar.
+
+### Pil ve ısı
+- Telefon ısındığında ya da pil tasarrufundayken saniyedeki kare sayısı düşer, netlik düşmez.
+
 ## 4.8.0 (versionCode 99) — Açılış hikâyesi ve sayfasız Efai
 
 ### Efai'nin ilk açılışı

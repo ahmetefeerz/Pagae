@@ -1,0 +1,117 @@
+<en-US>
+Ten black holes to travel to.
+• Cosmic Collection: M87*, Sagittarius A*, Cygnus X-1 and seven more, each with its own light, motion and sound
+• Observatory: look at them full screen, cinematic or scientific, with sources
+• A guide that tells about them, if you want
+• Efai opens with a story: a black hole takes the pages of a book
+• Pages on or off with one tap; they no longer grow huge when you zoom
+• Questions by voice, new 3D icons
+</en-US>
+<tr-TR>
+Gidilecek on kara delik.
+• Kozmik Koleksiyon: M87*, Sagittarius A*, Cygnus X-1 ve yedisi daha; her birinin ışığı, hareketi ve sesi ayrı
+• Gözlemevi: tam ekranda gez, sinematik ya da bilimsel gör, kaynaklarına bak
+• İstersen onları anlatan bir rehber
+• Efai bir hikâyeyle açılır: bir kitabın sayfalarını kara delik çeker
+• Sayfalar tek dokunuşla açılıp kapanır, yakınlaşınca devleşmez
+• Sesle soru, yeni 3D simgeler
+</tr-TR>
+<de-DE>
+Zehn Schwarze Löcher als Reiseziel.
+• Kosmische Sammlung: M87*, Sagittarius A*, Cygnus X-1 und sieben weitere, jedes mit eigenem Licht, eigener Bewegung und eigenem Klang
+• Observatorium: im Vollbild ansehen, filmisch oder wissenschaftlich, mit Quellen
+• Auf Wunsch erzählt ein Guide
+• Efai beginnt mit einer Geschichte
+• Seiten mit einem Tippen an oder aus, beim Zoomen nicht mehr riesig
+• Fragen per Stimme, neue 3D-Symbole
+</de-DE>
+<fr-FR>
+Dix trous noirs où voyager.
+• Collection cosmique : M87*, Sagittarius A*, Cygnus X-1 et sept autres, chacun avec sa lumière, son mouvement et son son
+• Observatoire : en plein écran, cinématographique ou scientifique, avec les sources
+• Un guide qui les raconte, si vous voulez
+• Efai s’ouvre sur une histoire
+• Pages affichées ou non d’un toucher, plus jamais énormes au zoom
+• Questions à la voix, nouvelles icônes 3D
+</fr-FR>
+<es-ES>
+Diez agujeros negros a los que viajar.
+• Colección cósmica: M87*, Sagittarius A*, Cygnus X-1 y siete más, cada uno con su luz, su movimiento y su sonido
+• Observatorio: a pantalla completa, cinematográfico o científico, con fuentes
+• Una guía que los cuenta, si quieres
+• Efai empieza con una historia
+• Páginas sí o no con un toque; ya no se ven enormes al acercarte
+• Preguntas por voz e iconos 3D nuevos
+</es-ES>
+<it-IT>
+Dieci buchi neri da raggiungere.
+• Collezione cosmica: M87*, Sagittarius A*, Cygnus X-1 e altri sette, ognuno con luce, movimento e suono propri
+• Osservatorio: a schermo intero, cinematografico o scientifico, con le fonti
+• Una guida che li racconta, se vuoi
+• Efai si apre con una storia
+• Pagine sì o no con un tocco, mai più enormi con lo zoom
+• Domande a voce e nuove icone 3D
+</it-IT>
+<pt-BR>
+Dez buracos negros para visitar.
+• Coleção cósmica: M87*, Sagittarius A*, Cygnus X-1 e mais sete, cada um com sua luz, seu movimento e seu som
+• Observatório: em tela cheia, cinematográfico ou científico, com fontes
+• Um guia que fala deles, se você quiser
+• O Efai começa com uma história
+• Páginas ligadas ou não com um toque; não ficam mais enormes no zoom
+• Perguntas por voz e novos ícones 3D
+</pt-BR>
+<ru-RU>
+Десять чёрных дыр, к которым можно отправиться.
+• Космическая коллекция: M87*, Стрелец A*, Лебедь X-1 и ещё семь, у каждой свой свет, движение и звук
+• Обсерватория: на весь экран, как в кино или научно, с источниками
+• Гид расскажет о них, если захотите
+• Efai открывается историей
+• Страницы включаются одним касанием и не становятся огромными
+• Вопросы голосом и новые 3D-значки
+</ru-RU>
+<ar>
+عشرة ثقوب سوداء تسافر إليها.
+• المجموعة الكونية: M87* وSagittarius A* وCygnus X-1 وسبعة أخرى، لكل منها ضوؤه وحركته وصوته
+• المرصد: شاهدها بملء الشاشة، بمظهر سينمائي أو علمي، مع المصادر
+• مرشد يحكي عنها إن أردت
+• يفتتح Efai بقصة
+• أظهر الصفحات أو أخفها بلمسة، ولم تعد ضخمة عند التقريب
+• أسئلة بالصوت وأيقونات ثلاثية الأبعاد جديدة
+</ar>
+<zh-CN>
+十个可以前往的黑洞。
+• 宇宙收藏：M87*、人马座 A*、天鹅座 X-1 等十个黑洞，各有自己的光、运动和声音
+• 天文台：全屏观看，可选电影风格或科学外观，并附来源
+• 需要时，有向导为你讲解
+• Efai 以一段故事开场
+• 轻点即可显示或隐藏书页，放大时不再变得巨大
+• 语音提问和全新 3D 图标
+</zh-CN>
+<ja-JP>
+旅する先は 10 のブラックホール。
+• 宇宙コレクション: M87*、いて座 A*、はくちょう座 X-1 など。光も動きも音もそれぞれ違います
+• 天文台: 全画面で、映画風にも科学的にも。出典つき
+• 聞きたいときだけ語るガイド
+• Efai は物語で始まります
+• ワンタップでページを表示・非表示。拡大しても巨大になりません
+• 音声での質問と新しい 3D アイコン
+</ja-JP>
+<ko-KR>
+떠날 수 있는 블랙홀 열 곳.
+• 우주 컬렉션: M87*, 궁수자리 A*, 백조자리 X-1 등 저마다 빛과 움직임, 소리가 달라요
+• 천문대: 전체 화면으로, 영화풍이나 과학적인 모습으로, 출처와 함께
+• 원할 때 이야기해 주는 가이드
+• Efai가 이야기로 시작합니다
+• 한 번 탭해 책장을 켜고 끄며, 확대해도 거대해지지 않아요
+• 음성 질문과 새 3D 아이콘
+</ko-KR>
+<hi-IN>
+यात्रा के लिए दस ब्लैक होल।
+• ब्रह्मांडीय संग्रह: M87*, Sagittarius A*, Cygnus X-1 और सात और, हर एक का अपना प्रकाश, गति और ध्वनि
+• वेधशाला: पूरी स्क्रीन पर, सिनेमाई या वैज्ञानिक रूप में, स्रोतों के साथ
+• चाहें तो एक मार्गदर्शक उनके बारे में बताता है
+• Efai एक कहानी से खुलता है
+• एक टैप में पन्ने चालू या बंद, ज़ूम करने पर बहुत बड़े नहीं
+• बोलकर सवाल और नए 3D आइकन
+</hi-IN>
