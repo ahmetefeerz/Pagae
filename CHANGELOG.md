@@ -1,5 +1,27 @@
 # Pagae — Değişiklik günlüğü
 
+## 5.1.0 (versionCode 101) — Güven ve Hatırlama
+
+### Kitaplığın ikinci kopyası
+- Kitapların, okuma yerlerin, vurguların, notların, kartların ve ayarların telefonda ayrı bir yerde ikinci kopyası tutulur. İnternete hiçbir şey gitmez.
+- Ana depo zarar görürse Pagae açılışta fark eder, eksik olanı geri getirir ve bunu söyler.
+- Sildiğin kitap ikinci kopyadan da silinir. Oturum bilgisi ve Efai hakları kopyalanmaz.
+- Ayarlar → Kitaplık ve yedek bölümünde kopyanın tamam olup olmadığı yazar.
+
+### Cevabın cümlesi
+- Efai'nin cevabındaki sayfa düğmesine dokununca kitap o sayfaya gider ve cevabın dayandığı cümle aydınlanır. Düz görünümde de 3B kitapta da çalışır.
+- Cümle telefonda aranır. Bulunamazsa Pagae bunu açıkça söyler.
+- Çalışma modundaki "sayfada gör" düğmesi de aynı şeyi yapar.
+
+### Bunu hatırlat
+- Bir cümleyi ya da sözcüğü işaretle, tekrar düğmesine dokun: boşluk doldurma kartı kitabın destesine girer. İnternet gerekmez.
+
+### Dosyadan açılış
+- Başka uygulamadan dosya açınca açılış filmi ve tanıtım araya girmez. Normal açılışta film aynen durur.
+
+### Düzeltme
+- İşaretleme çubuğu dar ekranda iki sıraya ayrıldı; renk noktaları ezilmiyor, düğmeler parmağa göre.
+
 ## 5.0.0 (versionCode 100) — Kozmik Koleksiyon
 
 ### On kara delik

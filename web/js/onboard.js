@@ -135,6 +135,6 @@
   { const b = $('pf-tour'); if (b) b.onclick = () => { $('prof-sheet').classList.add('hidden'); start(true); }; }
   // fresh install: run the four welcome pages; people updating from an older version only get the tips
   const fresh = () => rd(KEY) === null && localStorage.getItem('lumen.guide') === null;
-  setTimeout(async () => { if (!fresh()) return; try { const all = await A.db.all(); if (all && all.length) return; } catch (e) { return; } start(false); }, 450);
+  setTimeout(async () => { if (!fresh()) return; try { if (window.LumenNative && window.LumenNative.openedWithFile && window.LumenNative.openedWithFile()) return; } catch (e) { /* an older app */ }   /* 5.1: a file was opened from another app; the tour waits for the next start */ try { const all = await A.db.all(); if (all && all.length) return; } catch (e) { return; } start(false); }, 450);
   L.onboard = { start: () => start(true), welcome: () => start(false), tip, reset: () => { wr(TIPS, {}); wr(KEY, null); }, willRun: () => fresh() || !!root };
 })();

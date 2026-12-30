@@ -253,7 +253,7 @@
   $('al-close').onclick = close; $('al-sheet').addEventListener('click', (e) => { if (e.target === $('al-sheet')) close(); });
   const ob = window.__lumenBack; window.__lumenBack = () => { if (!$('al-sheet').classList.contains('hidden')) { close(); return true; } return ob ? ob() : false; };
   /** photos shared to Pagae from the gallery (copied by the Android shell into /incoming/): a new album starts with them */
-  window.__lumenPhotos = async (list) => {
+  window.__lumenPhotos = async (list) => { $('loading').classList.add('hidden');
     try { if (L.kv) await L.kv.ready; const files = []; for (const x of list || []) { try { const r = await fetch(x.u), b = await r.blob(); if (b.size) files.push(new File([b], x.n || 'photo.jpg', { type: b.type || MIME[extOf(x.n)] || 'image/jpeg', lastModified: x.t || Date.now() })); } catch (e) { /* skip this one */ } }
       if (!files.length) return A.toast(T('Could not open the shared file.', 'Paylaşılan dosya açılamadı.')); if (A.current) A.closeReader(); await create(files);
     } catch (e) { A.toast(e.message || String(e), 4000); }

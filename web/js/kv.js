@@ -51,10 +51,12 @@
   L.kv = {
     ready,
     getItem(k) { if (mem.has(k)) return mem.get(k); if (!db) { try { return localStorage.getItem(k); } catch (e) { return null; } } return null; },
-    setItem(k, v) { v = String(v); mem.set(k, v); return write(k, v); },
-    removeItem(k) { mem.delete(k); return write(k, null); },
+    setItem(k, v) { v = String(v); mem.set(k, v); if (L.vault) L.vault.value(k, v); return write(k, v); },
+    removeItem(k) { mem.delete(k); if (L.vault) L.vault.gone('kv:' + k); return write(k, null); },
     keys(prefix) { return [...mem.keys()].filter((k) => !prefix || k.startsWith(prefix)); },
     get failed() { return failed; },
+    /** the database answered; without it nothing can be said about what is missing */
+    get ok() { return !!db; },
     big: {
       get: async (k) => { await ready; if (!db) return null; try { return (await tx('big', 'readonly', (s) => s.get(k))) || null; } catch (e) { return null; } },
       put: async (k, v) => { await ready; if (!db) return false; try { await tx('big', 'readwrite', (s) => s.put(v, k)); return true; } catch (e) { warn(e); return false; } },

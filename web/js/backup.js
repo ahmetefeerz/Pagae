@@ -44,6 +44,8 @@
     } catch (e) { msg(T('Import failed: {0}', 'İçe aktarma başarısız: {0}').replace('{0}', () => e.message || e)); }
     busy = false;
   }
+  // 5.1: whether the phone's own second copy (vault.js) is complete
+  { const d = $('sg-lib'), p = $('vt-line'); if (d && p) d.addEventListener('toggle', async () => { if (!d.open || !L.vault) return; const t = L.vault.line(await L.vault.status()); p.textContent = t; p.classList.toggle('hidden', !t); }); }
   $('bk-export').onclick = exportLib;
   $('bk-import').onclick = () => $('bk-file').click();
   $('bk-file').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; importLib(f); };

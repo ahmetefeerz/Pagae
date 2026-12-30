@@ -143,7 +143,8 @@ class MainActivity : Activity() {
         rootView = root; setContentView(root)
         // every new session opens with the film of the book and the black hole. It is asked for before the web view, which takes long
         // to make: the film's own thread opens it meanwhile. The page underneath loads and says when it can be shown
-        if (state == null && LightBook.introOn(this)) intro = LightBook.intro(this, window.decorView as FrameLayout) { introShows = false; js("window.Lumen&&Lumen.onOpened&&Lumen.onOpened()") }
+        withFile = state == null && bringsFile(intent)
+        if (state == null && !withFile && LightBook.introOn(this)) intro = LightBook.intro(this, window.decorView as FrameLayout) { introShows = false; js("window.Lumen&&Lumen.onOpened&&Lumen.onOpened()") }
         introShows = intro != null && !LightBook.reducedMotion(this)
         web = WebView(this); web.setBackgroundColor(BG)
         root.addView(web, 0, FrameLayout.LayoutParams(-1, -1))
@@ -168,6 +169,7 @@ class MainActivity : Activity() {
             .setDomain(DOMAIN)
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .addPathHandler("/incoming/", WebViewAssetLoader.InternalStoragePathHandler(this, files.incomingDir))
+            .addPathHandler("/vault/", WebViewAssetLoader.InternalStoragePathHandler(this, com.ahmetefe.lumen.data.Store.booksDir(this)))   // 5.1: a checked second copy on its way back
             .addPathHandler("/opages/", WebViewAssetLoader.InternalStoragePathHandler(this, com.ahmetefe.lumen.office.OfficeRenditions.dir(this).apply { mkdirs() }))
             .build()
 
@@ -279,6 +281,8 @@ class MainActivity : Activity() {
         @JavascriptInterface fun appReady() { runOnUiThread { intro?.ready() } }
         /** is the opening film still in front of the page? Then the first screen waits with its own entrance (Lumen.onOpened) */
         @JavascriptInterface fun openingShows(): Boolean = introShows
+        /** the app was started by opening or sharing a file: that file is what the reader wants to see, so nothing else comes first */
+        @JavascriptInterface fun openedWithFile(): Boolean = withFile
         /** the opening light: [anim] 1/0 sets it, -1 asks ([sound] is kept for older pages; the opening has no sound) */
         @JavascriptInterface fun introPrefs(anim: Int, @Suppress("UNUSED_PARAMETER") sound: Int): String {
             val c = this@MainActivity
@@ -555,6 +559,19 @@ class MainActivity : Activity() {
         @JavascriptInterface fun hbKv(key: String?): String? = com.ahmetefe.lumen.data.HandBack.kv(this@MainActivity, key ?: "")
         @JavascriptInterface fun hbFile(id: String?, offset: Double, len: Int): String? = com.ahmetefe.lumen.data.HandBack.file(this@MainActivity, id ?: "", offset.toLong(), len)
         @JavascriptInterface fun hbDone(ok: Boolean) { if (ok) com.ahmetefe.lumen.data.Store.markHandedBack(this@MainActivity) }
+        // ---- 5.1: the second copy of the library (data/Vault.kt, web/js/vault.js)
+        private val vtBuf = StringBuilder(); private var vtKey = ""
+        @JavascriptInterface fun vtState(): String = com.ahmetefe.lumen.data.Vault.state(applicationContext)
+        @JavascriptInterface fun vtText(key: String?, part: String?, first: Boolean, hash: String?): Boolean {
+            if (key == null || part == null) return false; if (first) { vtBuf.setLength(0); vtKey = key } else if (key != vtKey) return false
+            if (vtBuf.length + part.length > 40_000_000) { vtBuf.setLength(0); vtKey = ""; return false }; vtBuf.append(part); if (hash == null) return true
+            val v = vtBuf.toString(); vtBuf.setLength(0); vtBuf.trimToSize(); vtKey = ""; return com.ahmetefe.lumen.data.Vault.put(applicationContext, key, v, hash)
+        }
+        @JavascriptInterface fun vtDel(key: String?) = com.ahmetefe.lumen.data.Vault.del(applicationContext, key ?: "")
+        @JavascriptInterface fun vtGet(key: String?): String? = com.ahmetefe.lumen.data.Vault.value(applicationContext, key ?: "")
+        @JavascriptInterface fun vtUrl(id: String?): String { val n = com.ahmetefe.lumen.data.Vault.checked(applicationContext, id ?: ""); return if (n.isEmpty()) "" else "/vault/$n" }
+        @JavascriptInterface fun vtSha(id: String?): String = com.ahmetefe.lumen.data.Vault.sha(applicationContext, id ?: "")
+        @JavascriptInterface fun vtPiece(id: String?, b64: String?, offset: Double, total: Double): Int = try { com.ahmetefe.lumen.data.Vault.piece(applicationContext, id ?: "", android.util.Base64.decode(b64 ?: "", android.util.Base64.DEFAULT), offset.toLong(), total.toLong()) } catch (_: IllegalArgumentException) { 0 }
 
         /** opens the native welcome (four pages), or the full tour when the language ends in "-x-full" */
         @JavascriptInterface fun nativeTour(lang: String?): Boolean {
@@ -856,6 +873,9 @@ class MainActivity : Activity() {
             }
         }.start()
     }
+
+    private var withFile = false
+    private fun bringsFile(i: Intent?): Boolean = when (i?.action) { Intent.ACTION_VIEW -> i.data != null; Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE -> i.hasExtra(Intent.EXTRA_STREAM); else -> false }
 
     /** pictures shared to Pagae (one or many): they become a photo album; null when the intent is not about pictures */
     private fun sharedPhotos(intent: Intent?): List<Uri>? {

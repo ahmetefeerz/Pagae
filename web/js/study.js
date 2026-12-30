@@ -241,7 +241,7 @@
   function addCards(list, src = 'efai') {
     const rec = A.current; if (!rec) return 0; if (S.rec !== rec) { S.rec = rec; S.src = A.active() && A.active().src; S.deck = load(); S.view = 'home'; S.ses = null; }
     if (!S.deck) S.deck = newDeck(); let n = 0; const have = new Set(S.deck.items.map((x) => x.q.trim().toLowerCase()));
-    for (const c of list) { const f = String(c.f || '').trim(), b = String(c.b || '').trim(); if (!f || !b || have.has(f.toLowerCase())) continue; S.deck.items.push(mkItem({ t: 'c', q: f.slice(0, 300), o: [], a: -1, e: b.slice(0, 400), p: c.p != null ? c.p : curPage(), tp: c.tp || '-', src })); have.add(f.toLowerCase()); n++; }
+    for (const c of list) { const f = String(c.f || '').trim(), b = String(c.b || '').trim(); if (!f || !b || have.has(f.toLowerCase())) continue; S.deck.items.push(mkItem(Object.assign({ t: 'c', q: f.slice(0, 300), o: [], a: -1, e: b.slice(0, 400), p: c.p != null ? c.p : curPage(), tp: c.tp || '-', src }, c.qt ? { qt: String(c.qt).slice(0, 300) } : {}))); have.add(f.toLowerCase()); n++; }
     save(); return n;
   }
 
@@ -280,7 +280,7 @@
     else if (a === 'pick') pick(+v); else if (a === 'show') { S.ses.shown = true; render(); } else if (a === 'rate') rate(+v); else if (a === 'next') next();
     else if (a === 'end') { if (S.view === 'play' && S.ses.mode === 'exam' && S.ses.res.length) finish(); else endSession(); }
     else if (a === 'redo') { const ids = new Set(S.lastResult.wrong), items = S.deck.items.filter((x) => ids.has(x.id)); S.ses = { mode: 'study', items, i: 0, res: [], t0: Date.now(), limit: 0, picked: null, shown: false, retried: new Set() }; S.view = 'play'; render(); }
-    else if (a === 'share') shareCard(); else if (a === 'page') goPage(+v);
+    else if (a === 'share') shareCard(); else if (a === 'page') { const it = cur(), say = it && it.p === +v ? it.qt || (it.t === 'c' ? it.q + ' ' + it.e : [it.q, (it.o || [])[it.a] || '', it.e || ''].join(' ')) : ''; if (say && L.evidence && (A.mode === 'viewer' || A.mode === 'book')) { $('study-sheet').classList.add('hidden'); L.evidence.show(+v, say); } else goPage(+v); }
     else if (a === 'topic') { S.topic = v || ''; render(); } else if (a === 'n') { cfgSet({ n: +v }); render(); } else if (a === 'timed') cfgSet({ timed: b.checked }); else if (a === 'model') { cfgSet({ model: v }); render(); }
     else if (a === 'gen') { const m = /^\s*(\d+)\s*[-–]\s*(\d+)\s*$/.exec(($('sd-range') || {}).value || ''); S.genRange = m ? [Math.min(+m[1], +m[2]), Math.max(+m[1], +m[2])] : null; } if (a === 'gen') generate(Object.keys(S.deck.secDone).length > 0); else if (a === 'solve') solveMissing(); else if (a === 'stop') { if (S.gen) S.gen.ctl.abort(); }
     else if (a === 'ocr') { if (L.ocr) L.ocr.open(); } else if (a === 'reset') { try { L.kv.removeItem(key()); } catch (er) { /* ignore */ } S.deck = null; prepare(); }

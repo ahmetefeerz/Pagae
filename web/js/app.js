@@ -31,13 +31,14 @@
       const k = await run('readonly', (b, f, out) => { req(b.getAllKeys(), (v) => { out.ids = v; }); if (f) req(f.getAllKeys(), (v) => { out.keys = v; }); }), have = new Set(k.keys || []), known = facts(), books = [], hurt = [];
       for (const id of k.ids || []) {
         try { books.push((await run('readonly', (b, f, out) => { req(b.get(id), (v) => { out.rec = v; }); })).rec); }
-        catch (e) { console.warn('book record', id); if (have.has(id)) { books.push(Object.assign({ title: T('Untitled', 'Adsız'), type: 'pdf', count: 1, last: 0, thumb: '', thumbHi: '' }, known[id], { id })); if (!tried.has(id)) { tried.add(id); hurt.push(id); } } }
+        catch (e) { console.warn('book record', id); if (have.has(id)) { books.push(Object.assign({ title: T('Untitled', 'Adsız'), type: 'pdf', count: 1, last: 0, thumb: '', thumbHi: '' }, known[id], { id, hurt: true })); if (!tried.has(id)) { tried.add(id); hurt.push(id); } } }
       }
       if (hurt.length) setTimeout(async () => { let n = 0; for (const id of hurt) if (await mend(id, known[id]).catch((e) => { console.warn('book record', e); return false; })) n++; if (n && !current) { await renderShelf(); if (L.hub && L.hub.tab === 'home') L.hub.home(); } }, 300);
       return { books, keys: k.keys, hurt: true };
     }
     const mending = new Map(), mend = (id, was) => { if (!mending.has(id)) mending.set(id, make(id, was)); return mending.get(id); };
     async function make(id, was) {
+      const kept = L.vault && L.vault.record(id); if (kept) { await run('readwrite', (b) => { b.put(kept); }); return true; }   // 5.1: the phone's own copy of the record is whole
       const blob = (await run('readonly', (b, f, out) => { req(f.get(id), (v) => { out.blob = v; }); })).blob; if (!blob) return false;
       const h = new Uint8Array(await blob.slice(0, 5).arrayBuffer()), type = (was && was.type) || (String.fromCharCode(...h) === '%PDF-' ? 'pdf' : 'epub'), src = await L.openBook(blob, ((was && was.title) || 'x') + '.' + type);
       const rec = Object.assign({ title: String(src.title || '').trim().slice(0, 200) || T('Untitled', 'Adsız'), last: 0, opened: Date.now(), added: Date.now(), modified: 0 }, was, { id, type: src.type, count: src.count, size: blob.size, locked: !!src.locked, thumb: src.locked ? '' : await thumbnail(src), thumbHi: src.locked ? '' : await thumbnail(src, 600) });
@@ -52,11 +53,11 @@
       /** saves the record; the bytes are written only when they are new or have changed */
       put: async (rec) => {
         if (!split) { await run('readwrite', (b) => { b.put(rec); }); return; }
-        const meta = Object.assign({}, rec), blob = meta.blob; delete meta.blob; delete meta.hasFile; const write = !!blob && seen.get(rec.id) !== blob;
+        const meta = Object.assign({}, rec), blob = meta.blob; delete meta.blob; delete meta.hasFile; delete meta.hurt; const write = !!blob && seen.get(rec.id) !== blob;
         await run('readwrite', (b, f) => { if (write) f.put(blob, rec.id); b.put(meta); });
-        if (write) seen.set(rec.id, blob);
+        if (write) seen.set(rec.id, blob); if (L.vault) L.vault.book(meta, write ? blob : null);
       },
-      del: async (id) => { seen.delete(id); await run('readwrite', (b, f) => { b.delete(id); if (f) f.delete(id); }); },
+      del: async (id) => { seen.delete(id); await run('readwrite', (b, f) => { b.delete(id); if (f) f.delete(id); }); if (L.vault) L.vault.gone('rec:' + id); },
     };
   })();
 
@@ -781,5 +782,7 @@
   })();
   /** called by the Android shell once an "Open with" / "Share" file has been copied (on a worker thread) */
   window.__lumenOpen = async (path, name) => { showLoading(true); try { if (L.kv) await L.kv.ready; const res = await fetch(path), blob = await res.blob(); await importBlob(blob, name || 'book'); } catch (e) { toast(L.i18n.t('Could not open the shared file.', 'Paylaşılan dosya açılamadı.')); showLoading(false); } };
-  L.app = { importFail: (kind) => toast(IMPORT_MSG()[kind] || IMPORT_MSG().unreadable, 7000), closeReader: () => closeReader(), openOpts: () => openOpts(), applyTheme: (id) => applyTheme(id), hlSelectionPage: () => { const p = barMode === 'edit' && barAnnot ? barAnnot.page : (selInfo && selInfo.pages && selInfo.pages[0] ? selInfo.pages[0].page : null); return p == null ? null : p; }, hlSelectionText: () => (barMode === 'edit' && barAnnot ? barAnnot.text : (selInfo && selInfo.text) || ''), hooks, toast, renderShelf, esc, efaiCfg, active, setChrome, get current() { return current; }, get reader() { return mode === 'comic' ? comic : reader; }, get viewer() { return viewer; }, get annots() { return annots; }, get mode() { return mode; }, openBook, openSheet: () => openSheet(), switchMode, officeView, patchRec, pdfBlob, officePages, isOffice, setReadonly, setVTheme, importBlob, replaceBlob, openFromLibrary, db, thumbnail, applyTheme, runEfai, pageSound, store };
+  // 5.1: started by a file from another app: the empty shelf is not shown while that file is on its way
+  try { if (window.LumenNative && window.LumenNative.openedWithFile && window.LumenNative.openedWithFile()) { showLoading(true); setTimeout(() => { if (!current) showLoading(false); }, 20000); } } catch (e) { /* an older app */ }
+  L.app = { importFail: (kind) => { showLoading(false); toast(IMPORT_MSG()[kind] || IMPORT_MSG().unreadable, 7000); }, closeReader: () => closeReader(), openOpts: () => openOpts(), applyTheme: (id) => applyTheme(id), hlSelectionPage: () => { const p = barMode === 'edit' && barAnnot ? barAnnot.page : (selInfo && selInfo.pages && selInfo.pages[0] ? selInfo.pages[0].page : null); return p == null ? null : p; }, selection: () => (barMode === 'new' ? selInfo : null), hlSelectionText: () => (barMode === 'edit' && barAnnot ? barAnnot.text : (selInfo && selInfo.text) || ''), hooks, toast, renderShelf, esc, efaiCfg, active, setChrome, get current() { return current; }, get reader() { return mode === 'comic' ? comic : reader; }, get viewer() { return viewer; }, get annots() { return annots; }, get mode() { return mode; }, openBook, openSheet: () => openSheet(), switchMode, officeView, patchRec, pdfBlob, officePages, isOffice, setReadonly, setVTheme, importBlob, replaceBlob, openFromLibrary, db, thumbnail, applyTheme, runEfai, pageSound, store };
 })();

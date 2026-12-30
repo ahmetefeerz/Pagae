@@ -39,6 +39,7 @@ abstract class StoreDao {
     @Query("SELECT v FROM kv WHERE k = :k") abstract fun kv(k: String): String?
     @Query("SELECT k FROM kv WHERE k >= :prefix AND k < :prefix || '\uFFFF' AND k NOT LIKE '%' || char(31) || '#%'") abstract fun kvKeys(prefix: String): List<String>
     @Query("SELECT v FROM kv WHERE k >= :from AND k < :to ORDER BY k") abstract fun kvRange(from: String, to: String): List<String>
+    @Query("SELECT * FROM kv WHERE k >= :from AND k < :to") abstract fun kvRows(from: String, to: String): List<KvRow>
     @Query("DELETE FROM kv WHERE k >= :from AND k < :to") abstract fun delKvRange(from: String, to: String)
     @Query("SELECT k FROM kv WHERE at > :t AND k NOT LIKE '%' || char(31) || '#%'") abstract fun kvChangedSince(t: Long): List<String>
     @Query("SELECT COUNT(*) FROM kv WHERE k NOT LIKE '%' || char(31) || '#%'") abstract fun kvCount(): Int

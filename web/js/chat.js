@@ -196,6 +196,7 @@
     $('ch-msgs').innerHTML = ''; { const cb = $('ch-cont'); if (cb) cb.classList.toggle('hidden', !st.hist.length || !L.efaiTab); } talk();
     if (!st.hist.length) addMsg('bot', '<p>' + (isComic() ? T('Ask me about this page. I look at the picture: the scene, the characters, the speech bubbles.', 'Bu sayfa hakkında sor. Resme bakarım: sahneye, karakterlere, konuşma balonlarına.') : T('Ask me anything about this book. I look up the relevant passages, then answer from them and show the pages I used.', 'Bu kitap hakkında istediğini sor. İlgili bölümleri bulur, onlara dayanarak yanıtlar ve kullandığım sayfaları gösteririm.')) + '</p>', 'hello');
     for (const m of st.hist) { if (m.role === 'user') addMsg('user', '<p>' + esc(m.text) + '</p>'); else addMsg('bot', linkify(m.text, new Set(m.pages || [])) + sourcesHtml(m.pages || [], m.cited, m.offline)); }
+    if (L.evidence && st.idx) L.evidence.mark($('ch-msgs'), st.idx);
   }
   const sourcesHtml = (pages, cited, offline) => (pages && pages.length ? `<div class="srcs"><span>${offline ? T('Closest pages', 'En yakın sayfalar') : T('Pages used', 'Kullanılan sayfalar')}:</span> ${pages.slice(0, 8).map((n) => `<button class="cite alt" data-p="${n - 1}">p.${n}</button>`).join('')}</div>` : '');
 
@@ -349,7 +350,7 @@
   $('ch-in').addEventListener('input', (e) => { e.target.style.height = 'auto'; e.target.style.height = Math.min(110, e.target.scrollHeight) + 'px'; });
   $('ch-in').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('ch-form').requestSubmit(); } });
   $('ch-quick').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) runAction(b); });
-  $('ch-msgs').addEventListener('click', (e) => { const cp = e.target.closest('.md-copy'); if (cp) { const code = cp.closest('.md-code').querySelector('code').textContent; (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => { cp.textContent = L.i18n.t('Copied'); }, () => {}); return; } const c = e.target.closest('.cite'); if (c) return goPage(parseInt(c.dataset.p, 10)); const r = e.target.closest('.retry'); if (r) { r.closest('.msg').remove(); ask(r.dataset.q, r.dataset.l ? { label: r.dataset.l } : {}); } });
+  $('ch-msgs').addEventListener('click', (e) => { const cp = e.target.closest('.md-copy'); if (cp) { const code = cp.closest('.md-code').querySelector('code').textContent; (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => { cp.textContent = L.i18n.t('Copied'); }, () => {}); return; } const c = e.target.closest('.cite'); if (c) { const p = parseInt(c.dataset.p, 10), claim = L.evidence ? L.evidence.claimOf(c) : ''; return void (claim ? L.evidence.show(p, claim) : goPage(p)); } const r = e.target.closest('.retry'); if (r) { r.closest('.msg').remove(); ask(r.dataset.q, r.dataset.l ? { label: r.dataset.l } : {}); } });
   A.hooks.opened && 0;
   const prevClosed = A.hooks.closed; A.hooks.closed = () => { if (prevClosed) prevClosed(); st.epoch++; if (st.abort) st.abort.abort(); st.rec = st.src = st.idx = st.building = null; st.hist = []; hide('chat-sheet'); };
   A.chat = { ask, open, state: st, gather, visionAsk, ctxParts, addMsg, setBusy, lang, uiLang, BUDGET, claudeChat, renderCtx, goPage };

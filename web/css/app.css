@@ -1169,3 +1169,18 @@ html:not(.rm):not([data-gfx=lite]) .shelf:not(.arrive) .card .cover{animation:hs
 .shelf.arrive .card .cover{animation:hsArrive .72s cubic-bezier(.16,.8,.24,1) both}.shelf.arrive .card:nth-child(2) .cover{animation-delay:.06s}.shelf.arrive .card:nth-child(3) .cover{animation-delay:.12s}.shelf.arrive .card:nth-child(4) .cover{animation-delay:.18s}.shelf.arrive .card:nth-child(n+5) .cover{animation-delay:.24s}
 @keyframes hsArrive{from{opacity:0;transform:perspective(700px) translateZ(-520px) rotateY(58deg)}to{opacity:1;transform:none}}
 html.rm .shelf.arrive .card .cover{animation:none}
+
+/* 5.1: the sentence an answer stands on */
+.cite.sure{box-shadow:inset 0 -2px 0 rgb(var(--accent-rgb))}
+.sh.ev .sr.cur{background:rgba(255,196,60,.5);outline:0;border-radius:4px;animation:ev-in .42s ease-out both;transform-origin:left center}
+@keyframes ev-in{from{opacity:0;transform:scaleX(.2)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.sh.ev .sr.cur{animation:none}}
+.vt-line{color:var(--text);font-weight:600}
+/* the marking bar on a phone held upright: two rows, so nothing is squeezed and every button is wide enough for a finger */
+.hl-bar>*{flex:none}
+@media (max-width:640px){
+.hl-bar{flex-wrap:wrap;justify-content:center;width:min(336px,96vw);row-gap:2px}
+.hl-bar .sep{order:1;width:86%;height:1px;margin:2px 7%}
+.hl-bar .tool,.hl-bar .hl-efai{width:44px;height:44px;order:2;margin:0}
+.hl-bar #hl-ul,.hl-bar #hl-st,.hl-bar #hl-del,.hl-bar #hl-x{order:0}
+}
