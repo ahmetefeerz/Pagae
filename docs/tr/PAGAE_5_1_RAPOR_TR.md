@@ -28,3 +28,9 @@ Tarih: 30 Aralık 2026 · Dal: `feature/pagae-5.1-memory` · Efai'nin modeline v
 - Gerçek telefonda denenmedi; açılış hızı, pil ve kare süresi ölçülmedi.
 - Cümle bulma, kitap ile cevap farklı dildeyse çoğu zaman bulamaz.
 - Vurgu silinince kartı destede kalır.
+
+## Testler
+- Kotlin birim testleri: 172 test, 0 hata, 2 atlandı.
+- Web testleri: **tam takım tamamlanmadı.** Son kodla 35 test çalıştı, 35'i geçti; kalanlar çalıştırılmadı, çünkü test takımı bilgisayarın belleğini doldurduğu için durduruldu. Yeni özelliklerin testleri ayrıca çalıştırıldı ve geçti.
+- `tests/run.js` artık tek tarayıcıyla çalışır, takılan testi 3 dakikada bırakır, boş bellek 5 GB altına inince durur ve kaldığı yerden sürdürülebilir.
+- Play Store'a yüklenmedi. Yüklemeden önce kalan web testleri çalıştırılmalı.
