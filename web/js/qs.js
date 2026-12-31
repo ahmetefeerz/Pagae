@@ -22,7 +22,7 @@
       for (const b of document.querySelectorAll('#qs-fit button')) b.classList.remove('on');
       const d = L.prefs.get('dbltap', 'full'); for (const b of document.querySelectorAll('#qs-dbl button')) b.classList.toggle('on', b.dataset.d === d);
     }
-    $('qs-awake').checked = !!($('o-awake') && $('o-awake').checked) || A.store.get('awake', false);
+    $('qs-awake').checked = !!A.store.get('awake', true);
     $('qs-vol').checked = !!($('s-volkeys') && $('s-volkeys').checked);
     $('qs-sound').checked = A.store.get('sound', true);
     if (L.gfx) { const q = A.store.get('quality', null) || 'auto'; for (const b of document.querySelectorAll('#qs-q button')) b.classList.toggle('on', b.dataset.q === q); $('qs-qnote').textContent = L.gfx.summary(); }

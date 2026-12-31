@@ -20,6 +20,8 @@
 
 ### Düzeltme
 - Bir işareti silince, ondan yapılmış ve hiç sorulmamış kart da desteden çıkar. Geri alınca kart da döner. Yanıtladığın kartlar kalır.
+- Başka uygulamadan dosya açınca Pagae'nin ikinci bir kopyası çalışmaz; dosya açık olan Pagae'ye gider. Bellek kullanımı azalır, iki kopya aynı kitaplığa yazamaz.
+- Okuma ayarlarındaki "Ekranı açık tut" düğmesi artık gerçek durumu gösterir.
 - Yanıt ile kitap farklı dildeyse Pagae en yakın cümleyi gösterir ve bunun bir tahmin olduğunu söyler.
 
 ## 5.1.0 (versionCode 101) — Güven ve Hatırlama

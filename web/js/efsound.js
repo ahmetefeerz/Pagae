@@ -39,17 +39,24 @@
   }; Object.assign(PROFILES, PLACES);
   // two characters with a recorded bed (made for Pagae with ACE-Step 1.5, see docs/v5.2): the living layers stay, the ground of tones steps back for it
   PROFILES.cosmos = Object.assign({}, PROFILES.deep, { low: 0.22, air: 0.45, bed: 'assets/efai/sound/deep_space.ogg' }); PROFILES.library = Object.assign({}, PROFILES.warm, { low: 0.12, air: 0.30, rare: 2.2, bed: 'assets/efai/sound/living_library.ogg' });
-  /** A long piece that never ends: two players of the same file, the next one rises while the first one sinks. Streamed, so no minute of raw sound lies in memory */
-  const CROSS = 6;
+  /** A long piece without a seam: its end is faded into its beginning once, then it goes round by itself. It is played inside the sound engine and not by an
+   * <audio> element, because that one asks Android for the sound by itself and so would silence the rest of Efai. At 24 kHz a piece takes about 16 MB
+   * (nothing in it lies higher), and only while its character is chosen. */
+  const CROSS = 6, RATE = 24000;
   class Bed {
-    constructor(c, to, url) { this.c = c; this.on = false; this.k = 0; this.p = []; fetch(url).then((r) => (r.ok || r.status === 0 ? r.blob() : Promise.reject(new Error(r.status)))).then((b) => { if (this.gone) return; this.url = URL.createObjectURL(new Blob([b], { type: 'audio/ogg' }));
-      for (let i = 0; i < 2; i++) { const a = new Audio(this.url), g = c.createGain(); a.preload = 'auto'; g.gain.value = 0; c.createMediaElementSource(a).connect(g); g.connect(to); a.ontimeupdate = () => { if (this.on && i === this.k && a.duration > CROSS * 2 && a.currentTime > a.duration - CROSS - 0.3) this._next(CROSS); }; this.p.push({ a, g }); } if (this.on) { this.on = false; this.play(); } }).catch((e) => console.info('bed', e && e.message)); }
-    _ramp(g, v, s) { const t = this.c.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(v, t, s / 3); }
-    _next(s) { const was = this.p[this.k]; this.k ^= 1; const now = this.p[this.k]; now.a.currentTime = 0; now.a.play().catch(() => {}); this._ramp(now.g, 1, s); this._ramp(was.g, 0, s); }
-    play() { if (this.on) return; this.on = true; clearTimeout(this.t); const x = this.p[this.k]; if (!x) return; x.a.play().catch(() => {}); this._ramp(x.g, 1, 3); }
-    /** the players rest too, not only the way out */
-    rest() { if (!this.on) return; this.on = false; clearTimeout(this.t); this.t = setTimeout(() => { if (!this.on) for (const x of this.p) x.a.pause(); }, 2300); }
-    close(s) { this.gone = true; this.on = false; for (const x of this.p) this._ramp(x.g, 0, s || 0.5); setTimeout(() => { for (const x of this.p) { x.a.pause(); x.a.removeAttribute('src'); x.g.disconnect(); } if (this.url) URL.revokeObjectURL(this.url); }, (s || 0.5) * 1000 + 100); }
+    constructor(c, to, url) {
+      this.c = c; this.g = c.createGain(); this.g.gain.value = 0; this.g.connect(to); this.on = false;
+      fetch(url).then((r) => (r.ok || r.status === 0 ? r.arrayBuffer() : Promise.reject(new Error(r.status)))).then((b) => new OfflineAudioContext(2, 1, RATE).decodeAudioData(b)).then((b) => {
+        if (this.gone) return; const n = Math.round(CROSS * b.sampleRate), len = b.length - n; if (len < n * 2) return; const o = c.createBuffer(b.numberOfChannels, len, b.sampleRate);
+        for (let k = 0; k < b.numberOfChannels; k++) { const x = b.getChannelData(k), y = o.getChannelData(k); y.set(x.subarray(0, len)); for (let i = 0; i < n; i++) { const w = i / n * Math.PI / 2; y[i] = x[i] * Math.sin(w) + x[len + i] * Math.cos(w); } }   // equal power: no dip and no swell where they meet
+        const s = this.s = c.createBufferSource(); s.buffer = o; s.loop = true; s.connect(this.g); s.start(0, CROSS); if (this.on) this._ramp(1, 3);
+      }).catch((e) => console.info('bed', e && e.message));
+    }
+    _ramp(v, s) { const t = this.c.currentTime; this.g.gain.cancelScheduledValues(t); this.g.gain.setTargetAtTime(v, t, s / 3); }
+    play() { if (this.on) return; this.on = true; if (this.s) this._ramp(1, 3); }
+    /** the engine sleeps soon after; until then it only sinks with everything else */
+    rest() { if (!this.on) return; this.on = false; this._ramp(0, 1); }
+    close(s) { this.gone = true; this.on = false; this._ramp(0, s || 0.5); setTimeout(() => { if (this.s) { try { this.s.stop(); } catch (e) { /* not started */ } this.s.disconnect(); this.s = null; } this.g.disconnect(); }, (s || 0.5) * 1000 + 100); }
   }
   const BUS = ['ambient', 'interact', 'process', 'reply'];
   const m0 = (S) => Math.min(1, S.motion), rate = 22050;
@@ -83,7 +90,7 @@
       this.duck = 1; this.at = t; this.nextNote = t + 5; this.nextPage = t; this.k = 0; this.lie(); this.level(0);
     }
     /** the bed that belongs to the character, or none */
-    lie() { const u = this.p.bed || ''; if (u === (this.bedUrl || '') || !this.c.createMediaElementSource || typeof Audio === 'undefined') return; if (this.bed) this.bed.close(2.5); this.bed = null; this.bedUrl = u; if (u) { if (!this.bedG) { this.bedG = this.c.createGain(); this.bedG.gain.value = 0.34; this.bedG.connect(this.bus.ambient); } this.bed = new Bed(this.c, this.bedG, u); if (this.awake) this.bed.play(); } }
+    lie() { const u = this.p.bed || ''; if (u === (this.bedUrl || '') || typeof OfflineAudioContext === 'undefined' || typeof fetch === 'undefined' || !(this.c instanceof (window.AudioContext || window.webkitAudioContext || Object))) return; if (this.bed) this.bed.close(2.5); this.bed = null; this.bedUrl = u; if (u) { if (!this.bedG) { this.bedG = this.c.createGain(); this.bedG.gain.value = 0.34; this.bedG.connect(this.bus.ambient); } this.bed = new Bed(this.c, this.bedG, u); if (this.awake) this.bed.play(); } }
     level(v, tc) { this.awake = v > 0; if (this.bed) { if (v > 0) this.bed.play(); else this.bed.rest(); } this.out.gain.setTargetAtTime(v, this.c.currentTime, tc === undefined ? 0.5 : tc); }
     volumes() { const t = this.c.currentTime; for (const b of BUS) this.bus[b].gain.setTargetAtTime(this.set[b], t, 0.05); }
     /** another character: the tones glide there */

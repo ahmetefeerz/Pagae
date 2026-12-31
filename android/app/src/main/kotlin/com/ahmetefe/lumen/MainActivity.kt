@@ -132,8 +132,23 @@ class MainActivity : Activity() {
     /** a Save-as in progress survives the activity being recreated behind the system file dialog (low-memory phones) */
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); pendingSave?.let { out.putString("pagae_save", it.path) } }
 
+    /** this copy only passed its file on to the Pagae that is already there */
+    private var passedOn = false
+
+    /**
+     * Pagae lives once, in its own task. Another app that opens a file would otherwise start a second Pagae inside its own task: twice the
+     * memory, and two of them writing the same library. The file goes to the one that runs (onNewIntent), or starts the one there will be.
+     */
+    private fun passOn(state: Bundle?): Boolean {
+        if (state != null || isTaskRoot || intent == null || intent.getBooleanExtra(PASSED, false)) return false
+        val i = Intent(intent).setClass(this, MainActivity::class.java).putExtra(PASSED, true)
+        i.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP or (if (bringsFile(intent)) Intent.FLAG_GRANT_READ_URI_PERMISSION else 0)
+        return try { startActivity(i); passedOn = true; finish(); true } catch (_: Exception) { false }   // the right to read could not be handed on: it opens here, as before
+    }
+
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        if (passOn(state)) return
         // edge to edge on every Android version (Android 15+ does it anyway): see-through bars, the page keeps clear of them in
         // applyInsets, and setBarColor() colours what shows behind them - no deprecated bar-colour calls
         androidx.core.view.WindowCompat.enableEdgeToEdge(window)
@@ -975,7 +990,7 @@ class MainActivity : Activity() {
         if (requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED && autoRotateOn()) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         super.onResume(); inFront = true; motion.front(true); banner?.resume(); if (restartPage) { restartPage = false; recreate(); return }; web.onResume(); oriL?.let { if (it.canDetectOrientation()) it.enable() }
     }
-    override fun onDestroy() { motion.stop(); voice.stop(); sceneAudio.release(); guideAudio.release(); banner?.destroy(); banner = null; pagesExec.shutdownNow(); ocrJobs.values.forEach { it.set(true) }; ocrExec.shutdownNow(); try { PdfEngine.closeAll() } catch (_: Exception) { }; if (::speech.isInitialized) speech.shutdown(); super.onDestroy() }
+    override fun onDestroy() { if (passedOn) { super.onDestroy(); return }; motion.stop(); voice.stop(); sceneAudio.release(); guideAudio.release(); banner?.destroy(); banner = null; pagesExec.shutdownNow(); ocrJobs.values.forEach { it.set(true) }; ocrExec.shutdownNow(); try { PdfEngine.closeAll() } catch (_: Exception) { }; if (::speech.isInitialized) speech.shutdown(); super.onDestroy() }
 
     private var banner: Ads.Banner? = null
     private var intro: LightBook.Handle? = null
@@ -984,6 +999,7 @@ class MainActivity : Activity() {
     companion object {
         private val AD_TOK = Regex("[a-z0-9]{1,40}")
         private val AD_UID = Regex("[A-Za-z0-9-]{16,64}")
+        private const val PASSED = "pagae.passed"
         private const val REQ_FILE = 71
         private const val REQ_SAVE = 72
         private const val REQ_BOOK = 73
