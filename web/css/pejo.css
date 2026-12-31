@@ -19,7 +19,7 @@
 .pj-tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:12px}
 .pj-tabs button{position:relative;border:0;background:none;padding:0;min-height:48px;color:var(--dim);font:600 15px system-ui;cursor:pointer}.pj-tabs button.on{color:var(--text)}
 .pj-tabs button.on::after{content:'';position:absolute;inset:auto 0 -1px;height:2.5px;border-radius:2px;background:var(--accent)}
-.pj-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:10px;padding:2px}.pj-chips::-webkit-scrollbar{display:none}
+.pj-chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 10px;padding:2px 16px}.pj-chips::-webkit-scrollbar{display:none}
 .pj-chips button{flex:none;min-height:40px;padding:0 15px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--dim);font:600 13.5px system-ui;cursor:pointer}.pj-chips button.on{background:var(--text);border-color:var(--text);color:var(--bg)}
 .pj-join{display:block;width:100%;border:1px solid var(--line);border-radius:18px;background:var(--panel);padding:16px 18px;margin:4px 0 16px;text-align:start}.pj-join p{margin:0;line-height:1.5;color:var(--text);font-size:15px;text-wrap:pretty}
 .pj-join>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.pj-join .btn{margin:0;width:auto;height:44px}.pj-join.row{display:flex;align-items:center;gap:10px;cursor:pointer}.pj-join.row p{flex:1}
