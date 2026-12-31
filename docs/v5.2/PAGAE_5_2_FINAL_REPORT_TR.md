@@ -1,6 +1,6 @@
 # Pagae 5.2.0 (102) — Akıcılık · Son rapor
 
-Durum: **sürüm adayı**. Dal: `feature/pagae-5.2-fluidity`, başlangıç noktası `checkpoint/5.1.0`. GitHub'a gönderilmedi, Play'e yüklenmedi.
+Durum: **sürüm adayı**. Dal: `feature/pagae-5.2-fluidity`, başlangıç noktası `checkpoint/5.1.0`. 31 Aralık 2026: dal GitHub'a gönderildi, 102 (5.2.0) Play Console'da üretim için Google incelemesine gönderildi.
 
 ## 1. Titreme ve siyah kare: bulunan nedenler
 
@@ -153,4 +153,4 @@ Android 16 emülatörü, imzalı yayın paketi, eski sürümün üstüne kurulum
 | `release/Pagae_5.2.0_102_play-upload-signed.apk` | 80.1 MB | `582a6c750f9e691c…` |
 | `release/Pagae_5.2.0_102_play-upload-signed.aab` | 72.8 MB | `01241678f01ff0f4…` |
 
-Kaynak kod: `release/Pagae_5.2.0_kaynak.zip`. Dal: `feature/pagae-5.2-fluidity` (GitHub'a gönderilmedi, Play'e yüklenmedi).
+Kaynak kod: `release/Pagae_5.2.0_kaynak.zip`. Dal: `feature/pagae-5.2-fluidity` (GitHub'da).

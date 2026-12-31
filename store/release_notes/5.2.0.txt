@@ -1,0 +1,130 @@
+<en-US>
+Smoother black holes, a library that remembers.
+• Zooming and turning black holes is smoother, most of all in Emerald Abyss; the event horizon is darker, the ring brighter
+• No more flicker while pages turn
+• The page sound follows the paper; two new Efai sounds
+• A second copy of your library is kept on your phone
+• Efai shows the sentence its answer comes from
+• Cards help you remember what you marked
+• Fixes for opening files and book covers
+</en-US>
+<tr-TR>
+Daha akıcı kara delikler, hatırlayan bir kitaplık.
+• Kara delikleri yakınlaştırmak ve döndürmek daha akıcı, en çok Zümrüt Uçurum'da; olay ufku daha siyah, halka daha parlak
+• Sayfa çevirirken titreme giderildi
+• Sayfa sesi kâğıdı izler; Efai'de iki yeni tını
+• Kitaplığının ikinci kopyası telefonunda saklanır
+• Efai, cevabının dayandığı cümleyi gösterir
+• Kartlar, işaretlediklerini hatırlamana yardım eder
+• Dosya açma ve kapak düzeltmeleri
+</tr-TR>
+<de-DE>
+Flüssigere Schwarze Löcher, eine Bibliothek, die sich erinnert.
+• Zoomen und Drehen läuft flüssiger; der Ereignishorizont ist dunkler, der Ring heller
+• Kein Flackern mehr beim Umblättern
+• Das Seitengeräusch folgt dem Papier; zwei neue Efai-Klänge
+• Eine zweite Kopie deiner Bibliothek bleibt auf dem Handy
+• Efai zeigt den Satz, auf dem die Antwort beruht
+• Karten helfen dir, Markiertes zu behalten
+• Korrekturen beim Öffnen von Dateien und bei Covern
+</de-DE>
+<fr-FR>
+Des trous noirs plus fluides, une bibliothèque qui se souvient.
+• Zoom et rotation plus fluides ; horizon plus sombre, anneau plus lumineux
+• Plus de scintillement quand les pages tournent
+• Le son de la page suit le papier ; deux nouvelles ambiances Efai
+• Une seconde copie de votre bibliothèque reste sur le téléphone
+• Efai montre la phrase d’où vient sa réponse
+• Des cartes pour retenir ce que vous avez marqué
+• Corrections : ouverture de fichiers et couvertures
+</fr-FR>
+<es-ES>
+Agujeros negros más fluidos y una biblioteca que recuerda.
+• Acercar y girar es más fluido; el horizonte es más oscuro y el anillo más brillante
+• Sin parpadeos al pasar páginas
+• El sonido de la página sigue al papel; dos sonidos nuevos de Efai
+• Una segunda copia de tu biblioteca se guarda en el teléfono
+• Efai muestra la frase en la que se basa su respuesta
+• Tarjetas para recordar lo que marcaste
+• Correcciones al abrir archivos y en las portadas
+</es-ES>
+<it-IT>
+Buchi neri più fluidi, una libreria che ricorda.
+• Zoom e rotazione più fluidi; orizzonte più scuro, anello più luminoso
+• Niente più sfarfallio quando giri le pagine
+• Il suono della pagina segue la carta; due nuovi suoni di Efai
+• Una seconda copia della libreria resta sul telefono
+• Efai mostra la frase da cui viene la risposta
+• Schede per ricordare ciò che hai evidenziato
+• Correzioni per apertura dei file e copertine
+</it-IT>
+<pt-BR>
+Buracos negros mais fluidos e uma biblioteca que lembra.
+• Zoom e rotação mais fluidos; horizonte mais escuro, anel mais brilhante
+• Sem tremulação ao virar as páginas
+• O som da página acompanha o papel; dois novos sons do Efai
+• Uma segunda cópia da sua biblioteca fica no celular
+• O Efai mostra a frase em que a resposta se baseia
+• Cartões para lembrar o que você marcou
+• Correções ao abrir arquivos e nas capas
+</pt-BR>
+<ru-RU>
+Более плавные чёрные дыры и библиотека, которая помнит.
+• Приближение и вращение плавнее; горизонт темнее, кольцо ярче
+• Страницы больше не мерцают при перелистывании
+• Звук страницы следует за бумагой; два новых звучания Efai
+• Вторая копия библиотеки хранится на телефоне
+• Efai показывает предложение, на котором основан ответ
+• Карточки помогают запомнить отмеченное
+• Исправлены открытие файлов и обложки
+</ru-RU>
+<ar>
+ثقوب سوداء أكثر سلاسة ومكتبة تتذكر.
+• التقريب والتدوير أكثر سلاسة، وأفق الحدث أغمق والحلقة أكثر سطوعًا
+• لا وميض عند تقليب الصفحات
+• صوت الصفحة يتبع حركة الورق، وصوتان جديدان في Efai
+• نسخة ثانية من مكتبتك تُحفظ على هاتفك
+• يعرض Efai الجملة التي استند إليها جوابه
+• بطاقات تساعدك على تذكر ما علّمته
+• إصلاحات لفتح الملفات وأغلفة الكتب
+</ar>
+<zh-CN>
+更流畅的黑洞，会记住的书库。
+• 缩放和旋转黑洞更流畅；事件视界更暗，光环更亮
+• 翻页时不再闪烁
+• 翻页声随纸张而动；Efai 新增两种音色
+• 书库的第二份副本保存在手机上
+• Efai 会显示回答所依据的句子
+• 卡片帮你记住标记过的内容
+• 修复了打开文件和封面的问题
+</zh-CN>
+<ja-JP>
+よりなめらかなブラックホールと、覚えている本棚。
+• 拡大と回転がなめらかに。事象の地平面はより暗く、輪はより明るく
+• ページをめくるときのちらつきを解消
+• ページの音が紙の動きに合わせて変化。Efai に新しい音色が 2 つ
+• 本棚の 2 つ目のコピーを端末内に保存
+• Efai が答えの根拠となる文を表示
+• 印をつけた内容を思い出せるカード
+• ファイルを開くときと表紙の不具合を修正
+</ja-JP>
+<ko-KR>
+더 부드러운 블랙홀, 기억하는 서재.
+• 확대와 회전이 더 부드럽고, 사건의 지평선은 더 어둡고 고리는 더 밝아요
+• 책장을 넘길 때 깜박임을 없앴어요
+• 책장 소리가 종이의 움직임을 따라가고, Efai에 새 음색 두 가지가 생겼어요
+• 서재의 두 번째 사본을 휴대전화에 보관해요
+• Efai가 답변의 근거가 된 문장을 보여 줘요
+• 표시한 내용을 기억하도록 돕는 카드
+• 파일 열기와 표지 문제 수정
+</ko-KR>
+<hi-IN>
+ज़्यादा सहज ब्लैक होल और याद रखने वाली लाइब्रेरी।
+• ज़ूम और घुमाना ज़्यादा सहज; घटना क्षितिज और गहरा, वलय और चमकीला
+• पन्ना पलटते समय अब झिलमिलाहट नहीं
+• पन्ने की आवाज़ कागज़ के साथ चलती है; Efai की दो नई ध्वनियाँ
+• आपकी लाइब्रेरी की दूसरी प्रति फ़ोन में रहती है
+• Efai वह वाक्य दिखाता है जिस पर जवाब आधारित है
+• कार्ड आपको चिह्नित बातें याद रखने में मदद करते हैं
+• फ़ाइल खोलने और कवर से जुड़े सुधार
+</hi-IN>
