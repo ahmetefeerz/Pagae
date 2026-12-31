@@ -9,7 +9,9 @@
  * grain: runs for every sample of the matter; r, lr, phi, y: where. It may change mass (factor on what is there), hotter (more light of it) and more (matter that is
  *        there because of this part)
  * kick:  after a step, may bend the ray.
- * film:  in the last pass, where the picture is as fine as the screen. */
+ * film:  in the last pass, where the picture is as fine as the screen.
+ * flat:  what is the same for the whole picture, { name: [type, how to work it out] }. It is worked out once for a frame, before the rays start (5.2).
+ * none:  true where the part certainly adds nothing to a sample; without it no sample is left out early. */
 (() => {
   'use strict';
   const L = (window.Lumen = window.Lumen || {});
@@ -20,13 +22,13 @@ float beam(vec3 p0, vec3 d, float W){ float A = max(dot(d.xy, d.xy), 1e-6), s0 =
   const M = {
     /** two jets along the axis. JET_W: width at the foot, JET_K: how it opens, JET_L: length (M), JET_UP, JET_DOWN: light of the near and the far one,
      *  JET_EDGE: brighter at its edges (Centaurus A), JET_KNOT: knots that travel outwards, JET_V: their speed */
-    jet: { head: ERF + 'uniform float u_jet;\n', step: `
-    { vec3 d = p1 - p0; float A = max(dot(d.xy, d.xy), 1e-6), s0 = clamp(-dot(p0.xy, d.xy) / A, 0.0, 1.0), z0 = p0.z + s0 * d.z, az0 = abs(z0);
-      if (az0 > 1.5 && az0 < JET_L * 1.2 && tr > 0.01) { float W = JET_W + JET_K * pow(az0, 0.62), b1 = beam(p0, d, W);
+    jet: { head: ERF + 'uniform float u_jet;\n#define JET_FAR (3.02 * (JET_W + JET_K * pow(JET_L * 1.2, 0.62))) /* nowhere is the beam wider: a ray that stays outside needs no more than this look */\n', flat: { J0: ['vec3', 'heat(0.62)'], J1: ['vec3', 'heat(mix(1.02, 0.91, JET_EDGE))'] /* a hollow beam shines in the colour of the scene, a full one is white inside */ }, step: `
+    { vec3 d = p1 - p0; float A = max(dot(d.xy, d.xy), 1e-6), s0 = clamp(-dot(p0.xy, d.xy) / A, 0.0, 1.0), z0 = p0.z + s0 * d.z, az0 = abs(z0); vec2 by = p0.xy + s0 * d.xy;
+      if (dot(by, by) < JET_FAR * JET_FAR && az0 > 1.5 && az0 < JET_L * 1.2 && tr > 0.01) { float W = JET_W + JET_K * pow(az0, 0.62), b1 = beam(p0, d, W);
         if (b1 > 1e-4) { float side = z0 > 0.0 ? JET_UP : JET_DOWN, core = beam(p0, d, W * 0.30), hull = b1 - 1.10 * beam(p0, d, W * 0.72), off = length(p0.xy - dot(p0.xy, d.xy) / A * d.xy) / W, run = az0 - JET_V * u_time, tw = atan(p0.y + s0 * d.y, p0.x + s0 * d.x);
-          float kn = row1(run * 0.16 + (z0 > 0.0 ? 0.0 : 31.0)) * 0.65 + row1(run * 0.47 + 9.0) * 0.35, knot = mix(1.0, 0.25 + 3.4 * kn * kn * kn, JET_KNOT * (1.0 - 0.92 * smoothstep(0.38, 0.72, abs(d.z) / length(d)))) /* along the beam many knots lie behind one another and blend */, wisp = 0.55 + 0.9 * textureLod(u_puff, vec3(tw * 0.32 + az0 * 0.05, run * 0.055, az0 * 0.021), 0.0).r;
+          float kn = row1(run * 0.16 + (z0 > 0.0 ? 0.0 : 31.0)) * 0.65 + row1(run * 0.47 + 9.0) * 0.35, knot = mix(1.0, 0.25 + 3.4 * kn * kn * kn, JET_KNOT * (1.0 - 0.92 * smoothstep(0.38, 0.72, abs(d.z) / length(d)))) /* along the beam many knots lie behind one another and blend */, wa = textureLod(u_puff, vec3(tw * 0.31831 + az0 * 0.05, run * 0.055, az0 * 0.021), 0.0).r, wb = textureLod(u_puff, vec3(tw * 0.95493 + az0 * 0.11, run * 0.030, az0 * 0.013 + 0.4), 0.0).r, wisp = 0.30 + 0.75 * wa + 1.55 * wb * wb * wa; // 5.2: long threads that wind around the beam
           float fall = smoothstep(1.5, 6.0, az0) * exp(-az0 / (JET_L * 0.42)) * (1.0 - smoothstep(JET_L * 0.7, JET_L * 1.2, az0)), lit = mix(b1 * 0.35 + core * 1.6, hull * 3.4 + core * 0.45, JET_EDGE) / W;
-          col += tr * u_jet * side * fall * knot * wisp * lit * mix(heat(0.62), heat(1.02), mix(exp(-off * off * 7.0), smoothstep(0.3, 1.1, off) * 0.35, JET_EDGE)) * JET_LIGHT; } } }
+          col += tr * u_jet * side * fall * knot * wisp * lit * mix(J0, J1, mix(exp(-off * off * 7.0), smoothstep(0.3, 1.1, off) * 0.35, JET_EDGE)) * JET_LIGHT; } } }
 ` },
     /** the other star of the pair. STAR_R: radius, STAR_D: distance from the hole, STAR_T: speed on its way, STAR_I: tilt of the way, STAR_C: colour, STAR_S: how strong */
     star: { head: `uniform vec4 u_mate; // place in the frame of the ray (without the turn of space), radius
@@ -47,21 +49,21 @@ float beam(vec3 p0, vec3 d, float W){ float A = max(dot(d.xy, d.xy), 1e-6), s0 =
         for (int e = 0; e < 3; e++) { vec4 q = u_spot[e]; if (q.z < 0.004) continue; float dp = mod(phi - q.x + PI, TAU) - PI, dr = (lr - q.y) / 0.050, tail = dp < 0.0 ? dp / (0.55 * q.w) : dp / 0.10; float g0 = exp(-dr * dr * (1.0 + 0.8 * smoothstep(0.0, -1.0, dp)) - tail * tail - y * y * 90.0) * q.z * (0.35 + 1.3 * c.b); more += 0.17 * g0; hotter += 2.4 * g0; }
 ` },
     /** the disk is a spiral: ARMS arms, ARM_P: how tightly wound, ARM_A: how strong, ARM_W: their own slow turn */
-    arms: { grain: `
+    arms: { none: 'true', grain: `
         { float s0 = 0.5 + 0.5 * cos(ARMS * (phi - ARM_W * u_time) + ARM_P * lr); s0 *= s0; mass *= mix(1.0, 0.12 + 1.9 * s0, ARM_A * smoothstep(1.9, 2.5, lr)); hotter += 0.5 * ARM_A * s0 * smoothstep(1.9, 2.6, lr); }
 ` },
     /** one side of the ring holds more matter than the other (M87*) */
-    lean: { grain: `
+    lean: { none: 'true', grain: `
         { float s0 = 0.5 + 0.5 * cos(phi - LEAN_AT - 0.012 * u_time); mass *= mix(1.0, 0.35 + 1.3 * s0, LEAN_A); hotter += 0.45 * LEAN_A * s0; }
 ` },
     /** cold dust around the disk that swallows light (Centaurus A). DUST: how dense */
-    dust: { grain: `
-        { float dz = (y - 0.055 * sin(phi + 0.6) - 0.03 * sin(2.0 * phi + 2.0)) / DUST_H, b0 = smoothstep(DUST_IN, DUST_IN + 0.42, lr) * (1.0 - smoothstep(3.45, 3.66, lr)) * exp(-dz * dz); vec3 dp3 = vec3((phi - orbit(22.0) * u_time) * 9.0 / TAU, lr * 3.6, y * 5.5); float f0 = textureLod(u_puff, dp3 * 0.33, 0.0).r * 0.55 + textureLod(u_puff, dp3 * 1.1, 0.0).r * 0.45, f1 = smoothstep(0.34, 0.68, f0) * b0;
-          float t0 = f1 * DUST * dl * veil * keep; col += tr * heat(0.30) * hot * (0.4 + 0.8 * f0) * 0.35 * (1.0 - exp(-t0 * 0.7)); tr *= exp(-t0); }
+    dust: { flat: { D0: ['vec3', 'heat(0.30)'], DT: ['float', 'orbit(22.0) * u_time'] }, none: '(lr < DUST_IN || abs(y) > 0.085 + 2.7 * DUST_H)', grain: `
+        if (lr > DUST_IN) { float dz = (y - 0.055 * sin(phi + 0.6) - 0.03 * sin(2.0 * phi + 2.0)) / DUST_H, b0 = smoothstep(DUST_IN, DUST_IN + 0.42, lr) * (1.0 - smoothstep(3.45, 3.66, lr)) * exp(-dz * dz); if (b0 > 0.0012) { vec3 dp3 = vec3((phi - DT) * 9.0 / TAU, lr * 3.6, y * 5.5); float f0 = textureLod(u_puff, dp3 * 0.33, 0.0).r * 0.55 + textureLod(u_puff, dp3 * 1.1, 0.0).r * 0.45, f1 = smoothstep(0.34, 0.68, f0) * b0;
+          float t0 = f1 * DUST * dl * veil * keep; col += tr * D0 * hot * (0.4 + 0.8 * f0) * 0.35 * (1.0 - exp(-t0 * 0.7)); tr *= exp(-t0); } }
 ` },
     /** the inner part of the disk empties and fills again (GRS 1915+105). u_gap: where it begins, as a multiple of the inner edge */
     gap: { head: `uniform float u_gap;
-`, grain: `
+`, none: 'true', grain: `
         { float e0 = smoothstep(u_gap * 0.94, u_gap * 1.10, r / u_rin); mass *= mix(0.02, 1.0, e0); hotter += exp(-pow((r / u_rin - u_gap * 1.08) / 0.16, 2.0)) * 1.6 * smoothstep(1.02, 1.3, u_gap); }
 ` },
     /** a second, smaller hole (OJ 287). Each of the two bends the light by itself and the two are added up: good while they are far apart, and not a solution
@@ -92,10 +94,10 @@ float beam(vec3 p0, vec3 d, float W){ float A = max(dot(d.xy, d.xy), 1e-6), s0 =
   if (open > 0.003) { vec3 p = az * end; float n1 = textureLod(u_puff, p * 0.55 + 0.2, 0.0).r, n2 = textureLod(u_puff, p * 1.45 + n1 * 0.35, 0.0).r, n3 = textureLod(u_puff, p * 4.2 + 0.6, 0.0).r, f = smoothstep(0.42, 0.92, n1 * 0.50 + n2 * 0.34 + n3 * 0.24); light += (mix(VEIL_A, VEIL_B, n2) * f * f * (0.35 + 0.9 * n3)) * VEIL * (1.0 - 0.8 * u_true); }
 ` },
   };
-  /** the pieces for the shaders of one scene: { rays: {head, step, grain, kick, defs}, film: {head, body, defs} } */
+  /** the pieces for the shaders of one scene: { rays: {head, flat, step, grain, none, kick, defs}, film: {head, body, defs} } */
   function build(names, defs) {
-    const o = { head: '', step: '', grain: '', kick: '', filmHead: '', film: '' }; for (const n of names || []) { const m = M[n]; if (!m) throw new Error('no part ' + n); for (const k in o) if (m[k]) o[k] += (o[k].includes(m[k]) ? '' : m[k]); }
-    const num = (v) => (Array.isArray(v) ? `vec3(${v.map((x) => x.toFixed(4)).join(', ')})` : typeof v === 'number' ? v.toFixed(4) : v); o.defs = Object.entries(defs || {}).map(([k, v]) => `#define ${k} ${num(v)}\n`).join(''); return o;
+    const o = { flat: {}, head: '', step: '', grain: '', kick: '', filmHead: '', film: '' }; for (const n of names || []) { const m = M[n]; if (!m) throw new Error('no part ' + n); Object.assign(o.flat, m.flat); for (const k in o) if (k !== 'flat' && m[k]) o[k] += (o[k].includes(m[k]) ? '' : m[k]); }
+    o.none = (names || []).filter((n) => M[n].grain).map((n) => M[n].none || 'false').join(' && '); const num = (v) => (Array.isArray(v) ? `vec3(${v.map((x) => x.toFixed(4)).join(', ')})` : typeof v === 'number' ? v.toFixed(4) : v); o.defs = Object.entries(defs || {}).map(([k, v]) => `#define ${k} ${num(v)}\n`).join(''); return o;
   }
   L.EfaiModules = { M, build };
 })();
