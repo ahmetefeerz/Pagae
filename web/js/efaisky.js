@@ -181,10 +181,9 @@
       else if (med < aim * 1.1 && this.load > 0 && ++this.good > 14) { this.good = 0; const free = performance.now() - (this.limitT || 0) > 180000; if (this.load - 1 > this.limit || free) { this.load--; this.help(); } }
     }
     help() { const [cut, share] = HELP[this.load]; this.bh.setShare(share, cut); world.emit('PERFORMANCE_PROFILE_CHANGED', { level: this.level, load: this.load }); }
-    /** a phone that cannot keep the pace gets the next lower level, and at last a still picture. A level the reader chose is only left
-     *  when the picture really stutters, and only for this visit */
+    /** a phone that cannot keep the pace gets the next lower level, and at last a still picture. A level the reader chose stays */
     slow(gap) {
-      if (S.quality !== 'auto' && gap < 38) return; const i = ORDER.indexOf(this.level); this.limit = 0; this.limitT = 0; this.good = 0;
+      if (S.quality !== 'auto' || this.cam.trip || this.cam.held || this.go || this.tale.opening) return; /* 5.2: a level chosen by hand is never left, and none changes on the way somewhere: only the rays give way, softly (HELP) */ const i = ORDER.indexOf(this.level); this.limit = 0; this.limitT = 0; this.good = 0;
       if (i < ORDER.length - 1) { this.level = ORDER[i + 1]; this.load = 0; this.bh.setShare(1, 0); if (S.quality === 'auto') { S.found = this.level; A.store.set('efaiFound', S.found); } this.bh.setLevel(this.level); this.refit(); this.run(); }
       else if (!this.lean) { this.lean = true; this.run(); }   // 30 pictures a second also while the camera travels
       else if (this.slim > 0.85) { this.slim = 0.8; this.load = 2; this.help(); this.refit(); }   // only now a coarser picture

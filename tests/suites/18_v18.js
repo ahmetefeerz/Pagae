@@ -106,21 +106,24 @@ test('Auto: starts at Balanced, measures real page turns, moves one step at a ca
     let toasts = 0; const ot = Lumen.app.toast; Lumen.app.toast = (...x) => { toasts++; return ot(...x); };
     r.setQuality('auto'); const start = st.preset;
     st.frames.length = 0; for (let i = 0; i < 60; i++) st.frames.push(16.7);   // the screen's own rhythm
-    st.aframes = []; for (let i = 0; i < 90; i++) st.aframes.push(i % 3 ? 40 : 16.7); g.analyze();   // slow turns
+    const slow = () => { st.aframes = []; for (let i = 0; i < 90; i++) st.aframes.push(i % 3 ? 40 : 16.7); g.analyze(); };
+    slow(); slow(); const early = st.pend;   // slow turns, but the level has only just come on
+    st.since = -1e9; st.bad = 0; slow(); const once = st.pend; slow();   // one slow stretch is not enough, two in a row are
     const pend = st.pend, saved = g.autoGet();
     // not while a page is turning
     const cu = r.curl; Object.defineProperty(cu, 'active', { get: () => true, configurable: true }); r._tick(performance.now()); const during = st.preset; delete cu.active;
     r._tick(performance.now() + 16); const after = st.preset, fxRefl = g.fx.refl;
     for (let i = 0; i < 60; i++) r._tick(performance.now() + 32 + i * 16);
     Lumen.app.toast = ot;
-    return { start, pend, saved, during, after, fxRefl, fxEnd: g.fx.refl, sel: st.selected, toasts, prof: g.active().profile };
+    return { early, once, start, pend, saved, during, after, fxRefl, fxEnd: g.fx.refl, sel: st.selected, toasts, prof: g.active().profile };
   });
   assert(r.start === 'normal' && r.sel === 'auto', 'starts at Balanced ' + JSON.stringify(r));
+  assert(!r.early && !r.once, 'neither at once nor after one slow stretch ' + JSON.stringify(r));
   assert(r.pend === 'low' && r.saved && r.saved.p === 'low', 'one step down, remembered ' + JSON.stringify(r));
   assert(r.during === 'normal' && r.after === 'low' && r.prof === 'low', 'waits for a calm moment ' + JSON.stringify(r));
   assert(r.fxRefl > 0.5 && r.fxEnd === 0, 'reflection fades out instead of vanishing ' + JSON.stringify(r));
   assert(r.toasts === 0, 'no message');
-  const up = await p.evaluate(() => { const g = Lumen.gfx, st = g.state; st.aframes = []; for (let i = 0; i < 90; i++) st.aframes.push(16.7); g.analyze(); return st.pend; });
+  const up = await p.evaluate(() => { const g = Lumen.gfx, st = g.state; st.since = -1e9; for (let k = 0; k < 3; k++) { st.aframes = Array(90).fill(16.7); g.analyze(); } return st.pend; });
   assert(up === 'normal' || up === null, 'smooth turns may go back up (not above what the phone can do) ' + up);
   assert(!errors.length, errors.join(' | ')); await ctx.close();
 });

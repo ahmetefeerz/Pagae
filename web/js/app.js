@@ -252,7 +252,6 @@
       error: (m) => toast(m),
       drawn: (r, moving) => { if (L.live && mode === 'book') L.live.frame(r, moving); }, liveTap: (i, x, y) => !!(L.live && reader.src && L.live.tap(reader.src, i, x, y)),
       regained: () => { applyTheme(themeId, false); },
-      quality: () => { toast('Drawing was lightened to keep page turns smooth. Your quality choice is unchanged.', 3600); syncSeg(); },
     });
     reader.decorate = (i, canvas) => { if (annots) annots.paint(i, canvas); };
     reader.getAnnots = () => annots;

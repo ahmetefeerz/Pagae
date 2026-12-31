@@ -4,6 +4,9 @@
   'use strict';
   const L = window.Lumen, M4 = L.M4, SH = window.LUMEN_SHADERS;
 
+  /** true when the vector differs from the one sent last, which it then remembers */
+  function fresh(u, v, n) { const a = u.at || (u.at = new Array(n)); let d = false; for (let i = 0; i < n; i++) if (a[i] !== v[i]) { a[i] = v[i]; d = true; } return d; }
+
   class Prog {
     constructor(gl, vs, fs, attribs, name) {
       this.gl = gl;
@@ -22,18 +25,19 @@
       for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); this.u[info.name.replace(/\[0\]$/, '')] = { loc: gl.getUniformLocation(p, info.name), type: info.type }; }
     }
     use() { this.gl.useProgram(this.p); return this; }
+    /** A uniform keeps its value in its program, so one that has not changed is not sent again (5.2). [at] remembers what was sent. */
     set(name, v) {
-      const u = this.u[name]; if (!u) return; const gl = this.gl;
+      const u = this.u[name]; if (!u) return; const gl = this.gl, at = u.at;
       switch (u.type) {
-        case gl.FLOAT: gl.uniform1f(u.loc, v); break;
-        case gl.INT: case gl.SAMPLER_2D: case gl.BOOL: gl.uniform1i(u.loc, v | 0); break;
-        case gl.FLOAT_VEC2: gl.uniform2f(u.loc, v[0], v[1]); break;
-        case gl.FLOAT_VEC4: gl.uniform4f(u.loc, v[0], v[1], v[2], v[3]); break;
-        case gl.FLOAT_VEC3: gl.uniform3f(u.loc, v[0], v[1], v[2]); break;
+        case gl.FLOAT: if (at !== v) { u.at = v; gl.uniform1f(u.loc, v); } break;
+        case gl.INT: case gl.SAMPLER_2D: case gl.BOOL: v |= 0; if (at !== v) { u.at = v; gl.uniform1i(u.loc, v); } break;
+        case gl.FLOAT_VEC2: if (fresh(u, v, 2)) gl.uniform2f(u.loc, v[0], v[1]); break;
+        case gl.FLOAT_VEC4: if (fresh(u, v, 4)) gl.uniform4f(u.loc, v[0], v[1], v[2], v[3]); break;
+        case gl.FLOAT_VEC3: if (fresh(u, v, 3)) gl.uniform3f(u.loc, v[0], v[1], v[2]); break;
         case gl.FLOAT_MAT4: gl.uniformMatrix4fv(u.loc, false, v); break;
       }
     }
-    mvp(m) { this.set('u_mvp', M4.gl(m)); }
+    mvp(m) { const u = this.u.u_mvp; if (!u) return; const o = this.mx || (this.mx = new Float32Array(16)); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) o[j * 4 + i] = m[i * 4 + j]; this.gl.uniformMatrix4fv(u.loc, false, o); }
   }
 
   class Mesh { // indexed [x y u v] grid in the unit square (page_mesh.py)
@@ -80,7 +84,15 @@
       if (bg) { this.bgTex = this.upload(bg); this.bgAspect = bg.width / Math.max(bg.height, 1); }
       this.stackKey = ''; this.onTheme && this.onTheme();
     }
-    resize(w, h) { this.vw = Math.max(1, w | 0); this.vh = Math.max(1, h | 0); this.canvas.width = this.vw; this.canvas.height = this.vh; this.gl.viewport(0, 0, this.vw, this.vh); }
+    /** Setting the size of a canvas empties it, even to the size it already has. So it is touched only for a new size, and whoever gets
+     *  true back has to draw a whole picture before the browser shows the next one (5.2: this was the black flash). */
+    resize(w, h) {
+      w = Math.max(1, w | 0); h = Math.max(1, h | 0); const c = this.canvas, gl = this.gl, was = this.asked; if (was && w === was[0] && h === was[1] && c.width === this.vw && c.height === this.vh) return false;
+      this.asked = [w, h]; c.width = w; c.height = h;
+      // short of memory the browser may give a smaller surface than it was asked for: then that is the size, or the book is cut off
+      const bw = gl.drawingBufferWidth, bh = gl.drawingBufferHeight; if (bw > 1 && bh > 1 && (bw !== w || bh !== h) && !gl.isContextLost()) { w = c.width = bw; h = c.height = bh; }
+      this.vw = w; this.vh = h; gl.viewport(0, 0, w, h); return true;
+    }
     projection() { return this.camera.update(this.vw, this.vh, this.ref); }
 
     // -- textures --
@@ -189,15 +201,18 @@
       // The mesh stays while pages turn; u_ratio moves it to the thickness of this moment, so a landing sheet thickens its block
       // smoothly. It is built anew when the book moves, on a jump, and when the next turn starts (reader: engine.restack).
       const was = this.stackThick; if (this.restack && was && (was.left !== thick.left || was.right !== thick.right)) this.stackKey = ''; this.restack = false;
-      const key = [left, top, right, height, spineX, this.bend * 4000].map(v => Math.round(v * 10) / 10).join('|');
+      // On a phone the view walks over with the falling leaf: the blocks are the same, only somewhere else. They are moved, not built
+      // again for every frame (5.2). The shader works with places relative to the spine, so the paper keeps its fibres as well.
+      const key = [right - left, height, spineX - left, this.bend * 4000].map(v => Math.round(v * 10) / 10).join('|');
       if (key !== this.stackKey) {
-        this.stackKey = key; this.stackThick = { left: thick.left, right: thick.right }; this._dropStacks(); const S = L.Stack, bend = this.bend;
+        this.stackKey = key; this.stackAt = [left, top, spineX]; this.stackThick = { left: thick.left, right: thick.right }; this._dropStacks(); const S = L.Stack, bend = this.bend;
         this._upStack('left', S.buildSide(left, top, height, thick.left, -1, height, bend, aspect, 7));
         this._upStack('right', S.buildSide(right, top, height, thick.right, 1, height, bend, aspect, 12));
         this._upStack('front', S.buildFront(left, right, top + height, spineX, thick.left, thick.right, height, bend, aspect, 7));
       }
       const gl = this.gl, p = this.stackProg.use();
-      p.mvp(this.projection()); p.set('u_thick', Math.max(thick.left, thick.right)); p.set('u_spine_x', spineX); p.set('u_page_h', height); p.set('u_ratio', [thick.left / this.stackThick.left, thick.right / this.stackThick.right]);
+      const at = this.stackAt, dx = left - at[0], dy = top - at[1];
+      p.mvp(dx || dy ? M4.mul(this.projection(), M4.translation(dx, dy)) : this.projection()); p.set('u_thick', Math.max(thick.left, thick.right)); p.set('u_spine_x', at[2]); p.set('u_page_h', height); p.set('u_ratio', [thick.left / this.stackThick.left, thick.right / this.stackThick.right]);
       for (const name of ['front', 'left', 'right']) { const s = this.stacks[name]; if (s) { gl.bindVertexArray(s.vao); gl.drawElements(gl.TRIANGLES, s.n, gl.UNSIGNED_INT, 0); } }
     }
   }

@@ -47,9 +47,8 @@
   class BookCamera {
     constructor() { this.pitch = 11; this.distance = 2.1; this.m = M4.identity(); this.plane = null; this.inv = null; this.vw = 1; this.vh = 1; this.key = ''; this.zoom = 1; this.tx = 0; this.ty = 0; }
     update(vw, vh, ref) {
-      const key = [vw, vh, ref.join(','), this.zoom, this.tx, this.ty].join('|');
-      if (key === this.key) return this.m;
-      this.key = key; this.vw = Math.max(vw, 1); this.vh = Math.max(vh, 1);
+      const k = this.k || (this.k = new Float64Array(9)); if (this.key && k[0] === vw && k[1] === vh && k[2] === ref[0] && k[3] === ref[1] && k[4] === ref[2] && k[5] === ref[3] && k[6] === this.zoom && k[7] === this.tx && k[8] === this.ty) return this.m;   // asked for several times a frame
+      k[0] = vw; k[1] = vh; k[2] = ref[0]; k[3] = ref[1]; k[4] = ref[2]; k[5] = ref[3]; k[6] = this.zoom; k[7] = this.tx; k[8] = this.ty; this.key = 'set'; this.vw = Math.max(vw, 1); this.vh = Math.max(vh, 1);
       const cx = vw * 0.5, cy = vh * 0.5, pitch = this.pitch * Math.PI / 180;
       const cp = Math.cos(pitch), sp = Math.sin(pitch), dist = Math.max(this.distance, 0.2) * vh;
       const raw = (x, y, z) => { const xr = x - cx, yr = (y - cy) * cp - z * sp, zr = (y - cy) * sp + z * cp, w = dist - zr; return [xr * dist / w, yr * dist / w]; };

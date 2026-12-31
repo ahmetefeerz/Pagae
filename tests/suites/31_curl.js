@@ -39,14 +39,20 @@ test('page turn: the same motion at 60, 90 and 120 Hz, the leaf is under the fin
   assert(r.d < 0.02, 'largest difference between the refresh rates: ' + r.d); assert(r.off < 0.03, 'the edge is under the finger: ' + JSON.stringify(r)); assert(r.far === 'complete' && r.short === 'snap' && r.ev === 'snapped' && r.p === 0, JSON.stringify(r)); await ctx.close();
 });
 
-test('page turn: fewer pixels only while the book moves; still pages are drawn at full resolution', async ({ boot }) => {
+test('page turn: the picture has the same size at rest and in motion, and is never empty after a new size', async ({ boot }) => {
   const { ctx, p, errors, open } = await boot({ mode: 'book' }); await open('pages40.pdf'); await p.waitForTimeout(1500);
   const r = await p.evaluate(async () => {
-    const r = Lumen.app.reader, st = Lumen.gfx.state, wait = (ms) => new Promise((res) => setTimeout(res, ms)); r.setQuality('normal'); r._adapt = () => {}; const full = r.engine.vw;
-    st.scaleStep = 3; st.still = false; r.resize(); const small = r.engine.vw; r.requestFrame(); for (let i = 0; i < 40 && r.engine.vw !== full; i++) await wait(250); const rest = r.engine.vw;
-    r.goTo(5); await wait(300); r.turn(true); const moving = r.engine.vw; for (let i = 0; i < 40 && r.engine.vw !== full; i++) await wait(250); const after = r.engine.vw; st.scaleStep = 0; delete r._adapt; return { full, small, rest, moving, after };
+    const r = Lumen.app.reader, g = Lumen.gfx, st = g.state, e = r.engine, wait = (ms) => new Promise((res) => setTimeout(res, ms)); r.setQuality('normal'); const full = e.vw, seen = new Set();
+    let sizes = 0; const oR = e.resize; e.resize = function (...a) { const n = oR.apply(this, a); if (n) sizes++; return n; };
+    r.goTo(5); await wait(300); r.turn(true); r.setQuality('high'); const asked = st.pend, during = st.preset; for (let i = 0; i < 12; i++) { if (r.curl.active) seen.add(e.vw + ':' + st.preset); await wait(30); }
+    for (let i = 0; i < 40 && (st.pend || r.curl.active); i++) await wait(100); const after = st.preset; r.setQuality('normal'); sizes = 0; r.resize(); r.resize(); const same = sizes;
+    // a new size and the picture in it come in one piece
+    const px = () => { const gl = e.gl, b = new Uint8Array(4); gl.readPixels(e.vw >> 1, e.vh >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); return b[0] + b[1] + b[2]; };
+    r.canvas.style.width = '80%'; r.resize(); const lit = px(), now = e.vw; r.canvas.style.width = ''; r.resize(); return { full, now, lit, asked, during, after, same, seen: [...seen] };
   });
-  assert(r.small < r.full && r.rest === r.full && r.moving === r.small && r.after === r.full, JSON.stringify(r));
+  assert(r.asked === 'high' && r.during === 'normal' && r.after === 'high', 'a level chosen during a turn waits until the page has landed ' + JSON.stringify(r));
+  assert(r.seen.every((s) => s === r.full + ':normal'), 'nothing changes while the page is in the air ' + JSON.stringify(r));
+  assert(r.same === 0 && r.now < r.full && r.lit > 60, 'an unchanged size is left alone; a new one is drawn at once ' + JSON.stringify(r));
   assert(!errors.length, errors.join(' | ')); await ctx.close();
 });
 

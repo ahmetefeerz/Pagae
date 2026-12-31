@@ -14,7 +14,7 @@
       this.src = null; this.count = 0; this.aspect = 0.707; this.cur = 0;           // cur: even index of the left page
       this.focus = 1; this.focusPos = 0; this.focusTarget = 0;                       // portrait focus (0 left page, 1 right page)
       this.tex = new Map(); this.pending = new Set(); this.queue = []; this.busy = 0; this.slot = null; this.held = [];
-      this.dpr = 1; this.running = false; this.last = 0; this.frameMs = 16; this.slowCount = 0; this.bad = false;
+      this.dpr = 1; this.running = false; this.last = 0; this.bad = false;
       this.dirty = true; this.pointer = null; this.sound = false;
       this.zoom = 1; this.zoomT = 1; this.pan = [0, 0]; this.panT = [0, 0]; this.pts = new Map(); this.gest = null; this.readonly = false; this.lastTap = null; this.decorate = null;
       this.again = new Set(); this.tool = null; this.toolOpts = { color: 'black', width: 3, op: 1, dash: false }; this.annots = null; this.dr = null; this.live = null; this.pend = []; this.sel = null; this.penSeen = false; this.ov = null; this.fx = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, lift: 1, down: false, act: 0, last: 0, rip: [] };
@@ -24,7 +24,7 @@
     // ---- setup -----------------------------------------------------------------------------
     setQuality(q) {
       const eff = this.engine.setQuality(q); this.requested = q; this.curl.setQuality(eff || 'low');
-      this.dprCap = q === 'low' ? 1.5 : 2.5; this.resize(); this.frame(); return eff;
+      this.dprCap = q === 'low' ? 1.5 : 2.5; if (!this.resize()) this.frame(); return eff;   // gfx.js puts its own in place of this one
     }
     async open(source, startPage = 0) {
       this._reset(); this.src = source; this.aspect = source.aspect || 0.707;
@@ -43,8 +43,12 @@
     }
     resize() {
       const r = this.canvas.getBoundingClientRect(), from = this.dpr; this.dpr = Math.min(window.devicePixelRatio || 1, this.dprCap || 2);
-      this.engine.resize(Math.round(r.width * this.dpr), Math.round(r.height * this.dpr)); this._rescaled(from); this.requestFrame();
-      if (this.src) this.ensureTextures();
+      return this._sized(from, Math.round(r.width * this.dpr), Math.round(r.height * this.dpr));
+    }
+    /** the new size and the whole picture in it belong together: nothing may be shown in between. True when it was drawn */
+    _sized(from, w, h) {
+      const fresh = this.engine.resize(w, h); if (this.engine.vw !== w) this.dpr *= this.engine.vw / w; this._rescaled(from); if (fresh) this.frame(); this.requestFrame();
+      if (this.src) this.ensureTextures(); return fresh;
     }
 
     // ---- layout (device px) ----------------------------------------------------------------
@@ -145,20 +149,11 @@
         if (Math.abs(this.zoomT - this.zoom) <= 0.002) { this.zoom = this.zoomT; this.pan = this.panT.slice(); zoomAnim = false; this._zoomSettled(); }
       }
       if (this.held.length && !this.curl.active && !(this.cv && this.cv.t !== this.cv.target)) { const h = this.held.shift(); if (h.i >= this.cur - 4 && h.i <= this.cur + 5) this._place(h.i, h.canvas); else h.canvas.width = h.canvas.height = 1; }   // one per frame
-      const t0 = performance.now(); this.frame(); this._adapt(performance.now() - t0 + 0, dt);
-      const animating = zoomAnim || (this.curl.active && !this.curl.still) || Math.abs(this.focusTarget - this.focusPos) > 0.001 || this.busy > 0 || this.queue.length > 0 || (this.held.length > 0 && !this.curl.active);   // pictures that wait for the leaf to land need no frames
-      if (animating) requestAnimationFrame((t) => this._tick(t)); else { this.running = false; this.frame(); }
+      this.frame();
+      // Pictures that wait for the leaf to land need no frames, and neither does a page that is still being made: _place() asks for one when it is there (5.2)
+      const animating = zoomAnim || (this.curl.active && !this.curl.still) || Math.abs(this.focusTarget - this.focusPos) > 0.001 || (this.held.length > 0 && !this.curl.active);
+      if (animating) requestAnimationFrame(this._loop || (this._loop = (t) => this._tick(t))); else this.running = false;
       if (this.ev.drawn) this.ev.drawn(this, zoomAnim || !!this.gest || this.curl.active || df !== 0 || !!(this.pointer && this.pointer.pan) || !!(this.cv && this.cv.t !== this.cv.target));
-    }
-    _adapt(cpu, dt) {
-      // dt is the real frame interval while a curl animates; degrade quality when it stays slow.
-      if (!this.curl.active || !this.engine.effective) { this.slowCount = 0; return; }
-      this.frameMs += (dt * 1000 - this.frameMs) * 0.15;
-      const limit = this.engine.effective === 'high' ? 36 : 44;
-      if (this.frameMs > limit && ++this.slowCount > 20 && this.engine.effective !== 'low') {
-        const next = this.engine.effective === 'high' ? 'normal' : 'low'; this.slowCount = 0; this.frameMs = 16;
-        this.engine.setQuality(next); this.curl.setQuality(this.engine.effective); this.ev.quality && this.ev.quality(next, true);
-      }
     }
     /** left page of the spread that is drawn: until a turning leaf has landed this is still the one it was lifted from */
     get shown() { return this.slot && this.slot.done ? this.slot.from : this.cur; }

@@ -84,7 +84,7 @@ void main(){
       if (!this.ro) { this.ro = new ResizeObserver(() => this.size()); } this.ro.disconnect(); this.ro.observe(box); this.mid = -1; this.size(); this.feed();
     }
     size() {
-      const b = this.box; if (!b || !b.clientWidth) return; const w = b.clientWidth, h = b.clientHeight, d = Math.min(window.devicePixelRatio || 1, DPR[this.q]); if (this.w !== w || this.h !== h || this.d !== d) { this.w = w; this.h = h; this.d = d; this.r.setPixelRatio(d); this.r.setSize(w, h, false); this.eye.aspect = w / h; this.eye.updateProjectionMatrix(); }
+      const b = this.box; if (!b || !b.clientWidth) return; const w = b.clientWidth, h = b.clientHeight, d = Math.min(window.devicePixelRatio || 1, DPR[this.q]); if (this.w !== w || this.h !== h || this.d !== d) { this.w = w; this.h = h; this.d = d; this.r.setPixelRatio(d); this.r.setSize(w, h, false); this.eye.aspect = w / h; this.eye.updateProjectionMatrix(); if (this.drawn) this.draw(); /* a new size empties the canvas: the picture goes in at once, or the shelf blinks */ }
       const kid = this.rail.firstElementChild; this.pitch = kid ? kid.offsetWidth : w * 0.5; this.read(); this.wake();
     }
     read() { const p = this.pitch ? clamp(this.rail.scrollLeft / this.pitch, -0.6, this.list.length - 0.4) : 0; return p; }
@@ -103,10 +103,10 @@ void main(){
     wake() { if (this.on || this.gone || !this.box || !this.box.isConnected) return; this.on = true; this.was = 0; requestAnimationFrame(this.tick); }
     tick(now) {
       if (!this.on || this.gone) return; if (!this.box.isConnected || !this.box.offsetParent || this.hold) { this.on = false; return; }
-      const gap = this.was ? now - this.was : 16.7, dt = Math.min(gap, 50) / 1000; if (this.was && !this.opening) this.watch(gap); this.was = now; const more = this.step(dt); this.draw(); if (more) requestAnimationFrame(this.tick); else this.on = false;
+      const gap = this.was ? now - this.was : 16.7, dt = Math.min(gap, 50) / 1000; if (this.was && !this.opening) this.watch(gap); this.was = now; const more = this.step(dt); this.draw(); if (more) requestAnimationFrame(this.tick); else { this.on = false; if (this.coarser) { this.coarser = false; this.q++; this.size(); } }   // never sharp to soft while the shelf moves
     }
     /** pictures that keep coming late: coarser, and in the end the plain card */
-    watch(gap) { if (gap > 250) return; this.seen++; this.late += gap > 24 ? 1 : 0; if (this.seen < 50) return; const bad = this.late / this.seen; this.seen = this.late = 0; if (bad < 0.35) return; if (this.q < DPR.length - 1) { this.q++; this.size(); } else if (bad > 0.8) { this.poor = (this.poor || 0) + 1; if (this.poor > 2) quit(this, true); } }
+    watch(gap) { if (gap > 250) return; this.seen++; this.late += gap > 24 ? 1 : 0; if (this.seen < 50) return; const bad = this.late / this.seen; this.seen = this.late = 0; if (bad < 0.35) return; if (this.q < DPR.length - 1) this.coarser = true; else if (bad > 0.8) { this.poor = (this.poor || 0) + 1; if (this.poor > 2) quit(this, true); } }
     /** a spring that swings over a little (the covers have weight) */
     spring(o, w, f, damp, dt) { const n = Math.max(1, Math.ceil(dt / 0.008)), h = dt / n; for (let i = 0; i < n; i++) { o.v += ((w - o.x) * f * f - 2 * damp * f * o.v) * h; o.x += o.v * h; } return Math.abs(o.v) > 0.004 || Math.abs(w - o.x) > 0.0015; }
     step(dt) {
@@ -141,7 +141,10 @@ void main(){
     free() { if (this.gone) return; this.gone = true; this.on = false; if (this.ro) this.ro.disconnect(); if (this.leaf) { this.leaf.removeFromParent(); this.leaf.material.dispose(); } if (this.glow) { this.glow.geometry.dispose(); this.glow.material.dispose(); } for (const o of this.books) this.drop(o); this.books = []; if (this.geo) for (const g of Object.values(this.geo)) g.dispose(); for (const x of [this.shade, this.none, this.mShade, this.gShade]) if (x) x.dispose(); if (this.leaves) { this.leaves.geometry.dispose(); this.leaves.material.dispose(); } this.r.dispose(); if (!this.lost) this.r.forceContextLoss(); this.canvas.remove(); }
   }
   /** this scene is given up; poor: this phone cannot draw it well, so it is not tried again */
-  function quit(s, poor) { if (S !== s) return; S = null; const b = s.box; if (b && b.isConnected) b.closest('.hs').classList.remove('live'); if (poor) { bad = true; try { L.app.store.set('homeStage', 0); } catch (e) { /* only for this time */ } } s.free(); }
+  function quit(s, poor) { if (S !== s) return; S = null; const b = s.box; if (b && b.isConnected) { const sec = b.closest('.hs'), list = s.list; sec.classList.remove('live'); if (s.lost && !poor) comeBack(sec, list); } if (poor) { bad = true; try { L.app.store.set('homeStage', 0); } catch (e) { /* only for this time */ } } s.free(); }
+
+  /** the phone took the drawing surface away (often while the app was in the background): the plain cards stand in until the shelf is built again */
+  let tries = 0; function comeBack(sec, list) { if (++tries > 4) return; const go = () => { if (document.hidden) { document.addEventListener('visibilitychange', () => setTimeout(go, 300), { once: true }); return; } if (!S && !making && sec.isConnected && sec.offsetParent) mount(sec, list); }; setTimeout(go, 700); }
 
   /** puts the shelf into box (.hs) for these books. Gives true once it can be seen; until then, and if it cannot be, the plain card stands there */
   async function mount(sec, list) {
