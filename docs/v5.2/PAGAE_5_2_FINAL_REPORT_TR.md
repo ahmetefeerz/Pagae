@@ -56,6 +56,20 @@ Kullanıcı bildirimi: yakınlaştırma ve harekette, en çok Zümrüt Uçurum'd
 
 Bu değerler bir telefonun kare hızı değildir; aynı yük altında iki sürümün oranını gösterir. İkinci tablodaki kazancın çoğu geçici olarak azalan çözünürlükten gelir.
 
+**İkinci hız turu** (yukarıdakinin üstüne)
+- Gökyüzünün yumuşak ışığı (gaz, galaksi kuşağı) ayrı, küçük bir geçişte hesaplanır; içinde birkaç noktadan ince ayrıntı yoktur. Son geçiş 0,63 ms'den 0,56 ms'ye indi.
+- Telefonun her geçişten önce eski resmi bellekten boşuna okuması kapatıldı. Bu, telefon ekran kartlarına özgü bir yüktür; kazancı bu bilgisayarda ölçülemez.
+- Telefonun yetişebildiği hız düzey düzey hatırlanır. Eskiden her sahne değişiminde ve her açılışta silinip takılarak yeniden öğreniliyordu.
+- Kamera hızlanınca ışınlar kare gecikmeden önce en çok %30 azalır. Yakınlaştırırken diskteki gaz, uzaklığına göre taşınır.
+- Sahne durunca resim artık her zaman tam ışınla çizilir. Önceden, hız ayarı devredeyken durursa eksik ışınla kalabiliyordu.
+
+| Taklit yük | Yakınlaştırma, önceki tur | Yakınlaştırma, bu tur |
+|---|---|---|
+| Her çizim 6 kez | en yavaş %5 kare 20,8 ms, ışın %92 | 14 ms, ışın %100 |
+| Her çizim 16 kez | 58 kare/sn | 58 kare/sn (ek kazanç yok) |
+
+Durağan görüntü on sahne ve üç temada önceki turla karşılaştırıldı: ortalama fark 255 üzerinden en çok 0,8. Hareket hâlindeki kareler üç sahnede gözle karşılaştırıldı.
+
 **Görüntü:** tablo görüntüyü değiştirmez (jetsiz M87'de ortalama parlaklık farkı eskisiyle aynı). Daha az örnek ölçülebilir ama gözle seçilemeyen bir gürültü ekler: 0–1 ölçeğinde en kötü durumda 0,018, önce 0,009. Ardından bilerek yapılanlar: gölgenin üstüne sızan ışıltı azaltıldı, ışık halkası %30 parlatıldı, Zümrüt'ün paleti derinleştirildi, fışkırmalara sarmal iplikler eklendi. On sahne ve üç tema tek tek çizilip bakıldı.
 
 ## 3. Rust / yerel kod
@@ -94,6 +108,9 @@ Model uygulamada yoktur ve telefonda müzik üretilmez. Parça Efai'nin ses moto
 | Sorun | Durum |
 |---|---|
 | 3B kitapta nokta sapması | İlgili test bu bilgisayarda geçti, sınırı değiştirilmedi. Son ses değişikliklerinden önce çalıştı |
+| Başka uygulamadan dosya açınca ikinci kopya | Tek kopya çalışır. Bu değişiklik ilk hâliyle, Pagae kapalıyken dosya açınca çöküyordu; son denemede bulundu ve düzeltildi |
+| Hızlı açılışta düz kapaklar, eksik "Okumaya devam et" | Raf, kapak kodu yüklenince yeniden çizilir |
+| "Ekranı açık tut" düğmesi | Gerçek durumu gösterir |
 | İşaret silinince kalan kart | Hiç sorulmamış kart işaretle birlikte gider, geri alınca döner. Yanıtlanan kart kalır |
 | Yanıt ve kitap farklı dilde | En yakın cümle gösterilir ve tahmin olduğu yazılır |
 | Yedekleme sırasında takılma | Kopyalama sayfa dönerken bekler |
@@ -106,12 +123,34 @@ Model uygulamada yoktur ve telefonda müzik üretilmez. Parça Efai'nin ses moto
 Yeni düğme ya da menü yok. Boş kitaplıkta örnek kart hizalandı. Örnek belge şeridi ve Pejo süzgeçleri ekran kenarına kadar uzanıyor.
 
 ## 8. Son deneme
-<!-- SMOKE -->
+Android 16 emülatörü, imzalı yayın paketi, eski sürümün üstüne kurulum. Gerçek telefon değildir. "Önceki derleme" notu, o maddenin son hız turundan önceki 5.2 paketinde denendiğini gösterir.
+
+| Deneme | Sonuç |
+|---|---|
+| Güncelleme, açılış | Kuruldu, veriler korundu; açılış 0,5–0,7 sn |
+| Pagae kapalıyken Dosyalar'dan kitap açma | Açıldı, tek kopya. İlk denemede çökmüştü, düzeltildi; iki dosyayla yinelendi |
+| Pagae açıkken dosya açma | Aynı kopyada açıldı |
+| Sayfa çevirme | 9 geri (28 → 19), 12 ileri (19 → 31); hepsi sayıldı |
+| Hiç ara vermeden 90 ms'lik kaydırmalar | 8 kaydırmanın 2'si sayıldı (önceki derleme) |
+| Hızlı yeniden açılışta kapaklar ve devam şeridi | İki açılışta da yerinde |
+| Zümrüt, döndürme | 621 karede 1 takılma (%0,16), kare süresi ortanca 22 ms, %95 27 ms |
+| Zümrüt, çift dokunup yakınlaştırma | 665 karede 3 takılma (%0,45), ortanca 20 ms, %95 28 ms |
+| Kara delik kalitesi: Ultra, Performans, Yüksek, Otomatik | Geçti, siyah kare görülmedi |
+| Kapatıp açma | Okuma yeri (31/40), kitaplık ve Zümrüt teması korundu |
+| Efai ortam sesi, ayarlar ekranı | Çalıştı, çıkınca ses durdu (önceki derleme) |
+| İki parmakla yakınlaştırma, sayfa sesinin kulakla dinlenmesi | Denenmedi |
 
 ## 9. Bilinen sınırlar
 - Gerçek telefonda denenmedi; 90/120 Hz, ısı ve pil ölçülmedi.
+- Kara deliğin beş testi son kodla gerçek ekran kartında geçti. "life of the scene" testi, işlemciyle çizilen varsayılan kipte bu bilgisayarda bu turdan önceki kodla da düşüyor (1,5 saniyede hiç kare gelmiyor); bu kipte geçmiş sayılmamalı.
+- Zümrüt'ün gözlemevindeki önizleme filmi önceden çizilmiştir ve eski renkleri gösterir.
 - Tam test takımı bu sürümde çalıştırılmadı. Değişen testler (`08_gfx`, `18_v18`, `31_curl`) yazıldı, hepsi birlikte çalıştırılmadı.
 - Paket, iki müzik parçası nedeniyle yaklaşık 1,8 MB büyür.
 
 ## 10. Dosyalar
-<!-- FILES -->
+| Dosya | Boyut | SHA-256 |
+|---|---|---|
+| `release/Pagae_5.2.0_102_play-upload-signed.apk` | 80.1 MB | `582a6c750f9e691c…` |
+| `release/Pagae_5.2.0_102_play-upload-signed.aab` | 72.8 MB | `01241678f01ff0f4…` |
+
+Kaynak kod: `release/Pagae_5.2.0_kaynak.zip`. Dal: `feature/pagae-5.2-fluidity` (GitHub'a gönderilmedi, Play'e yüklenmedi).
