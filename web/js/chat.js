@@ -105,7 +105,7 @@
         if (L.aiConsent) await L.aiConsent('claude');
         const res = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: sig, headers: { 'content-type': 'application/json', 'x-api-key': cfg.key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' }, body: JSON.stringify({ model: cfg.model, max_tokens: 800, system: CTX_SYSTEM, messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: url.split(',')[1] } }, { type: 'text', text: prompt + '\n' + lng }] }] }) });
         if (!res.ok) throw new Error('Claude request failed (' + res.status + ')'); const j = await res.json(); out = (j.content || []).filter((x) => x.type === 'text').map((x) => x.text).join('\n').trim();
-      } else out = await L.Efai.groqChat({ model: VISION, system: 'You are Efai, the reading assistant inside the Pagae document reader. You see one page of the user\'s document as an image. Describe only what is visible; if something is unreadable, say so. Do not invent numbers.', messages: [{ role: 'user', content: [{ type: 'text', text: prompt + '\n' + lng }, { type: 'image_url', image_url: { url } }] }], signal: sig, maxTokens: 800, onDelta: (t) => { if (epoch === st.epoch) bot.innerHTML = liveHtml(t); feel('part', t.length); } });
+      } else out = await L.Efai.groqChat({ model: VISION, system: 'You are Efai, the reading assistant inside the Pagae document reader. You see one page of the user\'s document as an image. Describe only what is visible; if something is unreadable, say so. Do not invent numbers.', messages: [{ role: 'user', content: [{ type: 'text', text: prompt + '\n' + lng }, { type: 'image_url', image_url: { url } }] }], signal: sig, maxTokens: 800, onDelta: (t) => { if (epoch === st.epoch) liveTo(bot, t); feel('part', t.length); } });
       if (epoch !== st.epoch) return; if (!out) throw new Error(T('Efai returned an empty answer.', 'Efai boş yanıt döndürdü.'));
       st.hist.push({ role: 'bot', text: out + ' [p.' + (page + 1) + ']', pages: [page + 1], cited: [page + 1] }); saveHist(); bot.remove(); renderHist();
     } catch (e) { st.hist.pop(); feel(e.name === 'AbortError' ? 'cancel' : 'error', e.offline ? 'network' : 'model'); if (e.name === 'AbortError') { bot.remove(); return; } bot.className = 'msg bot err'; bot.innerHTML = '<p>' + esc(e.message) + '</p>'; }
@@ -190,7 +190,7 @@
   /** Efai 2.0: answers as readable text (efaimd.js): tables, lists, code, formulas; never raw "|" or "<br>" */
   function linkify(text, allowed) { return '<div class="md">' + L.efaimd.render(text, citeBtns(allowed)) + '</div>'; }
   /** a streaming answer: the same look, citations hidden until it is complete */
-  const liveHtml = (t) => '<div class="md">' + L.efaimd.render(t.replace(/\[p\.?\s*\d+(?:\s*[,–-]\s*\d+)*\]/gi, '').replace(/\[(?:p\.?[\d,–\s-]*)?$/i, '')) + '</div>';
+  const liveTo = (bot, t) => { let d = bot.firstElementChild; if (!d || !d._parts || bot.childElementCount !== 1) { bot.innerHTML = '<div class="md"></div>'; d = bot.firstElementChild; } L.efaimd.into(d, t.replace(/\[p\.?\s*\d+(?:\s*[,–-]\s*\d+)*\]/gi, '').replace(/\[(?:p\.?[\d,–\s-]*)?$/i, '')); };
   function addMsg(role, html, cls) { const d = document.createElement('div'); d.className = 'msg ' + role + (cls ? ' ' + cls : ''); d.innerHTML = html; $('ch-msgs').appendChild(d); $('ch-msgs').scrollTop = $('ch-msgs').scrollHeight; return d; }
   function renderHist() {
     $('ch-msgs').innerHTML = ''; { const cb = $('ch-cont'); if (cb) cb.classList.toggle('hidden', !st.hist.length || !L.efaiTab); } talk();
@@ -270,7 +270,7 @@
       const user = `Book excerpts:\n${ex}\n\nQuestion: ${q}\n${lang(q, !!o.label)}`, sent = Math.round((SYSTEM.length + user.length + prior.reduce((a, m) => a + m.content.length, 0)) / 3.6);
       bot.innerHTML = '<div class="efai-think"><div class="spinner"></div><span>' + T('Efai is thinking…', 'Efai düşünüyor…') + '</span></div>';
       let out;
-      if (cfg.mode === 'groq') out = await L.Efai.groqChat({ key: cfg.groqKey, model: cfg.groqModel, system: SYSTEM, messages: prior.concat([{ role: 'user', content: user }]), signal: sig, maxTokens: 600, act: st.act, onDelta: (t) => { if (epoch === st.epoch) { bot.innerHTML = liveHtml(t); feel('part', t.length); $('ch-msgs').scrollTop = $('ch-msgs').scrollHeight; } } });
+      if (cfg.mode === 'groq') out = await L.Efai.groqChat({ key: cfg.groqKey, model: cfg.groqModel, system: SYSTEM, messages: prior.concat([{ role: 'user', content: user }]), signal: sig, maxTokens: 600, act: st.act, onDelta: (t) => { if (epoch === st.epoch) { liveTo(bot, t); feel('part', t.length); $('ch-msgs').scrollTop = $('ch-msgs').scrollHeight; } } });
       else out = await claudeChat(cfg, SYSTEM, prior.concat([{ role: 'user', content: user }]), sig);
       if (epoch !== st.epoch) return;
       const allowed = new Set(pages), cited = [...out.matchAll(/p\.?\s*(\d+)/gi)].map((m) => +m[1]).filter((n) => allowed.has(n)), shown = [...new Set(cited.length ? cited : pages)];
@@ -298,7 +298,7 @@
     const prior = pq && pa && pq.role === 'user' && pa.role !== 'user' && pq.text && pa.text && !pa.offline ? [{ role: 'user', content: pq.text.slice(0, 600) }, { role: 'assistant', content: pa.text.slice(0, 600) }] : [];
     bot.innerHTML = '<div class="efai-think"><div class="spinner"></div><span>' + T('Efai is thinking…', 'Efai düşünüyor…') + '</span></div>';
     let out;
-    if (cfg.mode === 'groq') out = await L.Efai.groqChat({ model: cfg.groqModel, system: CTX_SYSTEM, messages: prior.concat([{ role: 'user', content: user }]), signal: sig, maxTokens: 900, act: st.act, onDelta: (t) => { if (epoch === st.epoch) { bot.innerHTML = liveHtml(t); feel('part', t.length); $('ch-msgs').scrollTop = $('ch-msgs').scrollHeight; } } });
+    if (cfg.mode === 'groq') out = await L.Efai.groqChat({ model: cfg.groqModel, system: CTX_SYSTEM, messages: prior.concat([{ role: 'user', content: user }]), signal: sig, maxTokens: 900, act: st.act, onDelta: (t) => { if (epoch === st.epoch) { liveTo(bot, t); feel('part', t.length); $('ch-msgs').scrollTop = $('ch-msgs').scrollHeight; } } });
     else out = await claudeChat(cfg, CTX_SYSTEM, prior.concat([{ role: 'user', content: user }]), sig);
     if (epoch !== st.epoch) return;
     const allowed = new Set(pages), cited = [...out.matchAll(/p\.?\s*(\d+)/gi)].map((m) => +m[1]).filter((n) => allowed.has(n));

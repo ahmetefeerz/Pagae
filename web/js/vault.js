@@ -30,6 +30,7 @@
       if (queue.some((q) => q.id === id) || !S.live(id)) return;   // changed or deleted meanwhile
       const u = new Uint8Array(await blob.slice(o, o + PIECE).arrayBuffer()), r = N().vtPiece(id, b64(u), o, blob.size);
       if (r === -1) { S.full = true; return; } if (r === 2) { S.files[id] = blob.size; S.at = Date.now(); } if (!r) return;
+      for (let k = 0; k < 40; k++) { const r = L.app.current && L.app.reader; if (document.hidden || !r || !r.curl || !r.curl.active) break; await wait(90); }   // never in the middle of a turn (5.2)
       await wait(document.hidden ? 0 : L.app.current ? 70 : 12);   // a page being turned comes first
     }
   }

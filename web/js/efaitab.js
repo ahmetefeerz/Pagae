@@ -105,7 +105,7 @@
   let atEnd = true; const toEnd = () => { const l = $('ef-log'); l.scrollTop = l.scrollHeight; atEnd = true; jump(); };
   function jump() { const l = $('ef-log'), far = l.scrollHeight - l.scrollTop - l.clientHeight; atEnd = far < 60; el.querySelector('.ef-jump').classList.toggle('hidden', far < 240 || !el.classList.contains('talk')); }
   let liveAt = 0, liveT = 0;
-  function live() { const f = () => { liveT = 0; liveAt = performance.now(); const b = $('ef-live'); if (!b || !st.live) return; const keep = atEnd; b.innerHTML = '<p class="ef-who">EFAI</p>' + md(st.live); if (keep) toEnd(); }; if (!liveT) liveT = setTimeout(f, Math.max(0, 70 - (performance.now() - liveAt))); }
+  function live() { const f = () => { liveT = 0; liveAt = performance.now(); const b = $('ef-live'); if (!b || !st.live) return; const keep = atEnd; let d = b.querySelector(':scope > .md'); if (!d) { b.innerHTML = '<p class="ef-who">EFAI</p><div class="md"></div>'; d = b.lastElementChild; } L.efaimd.into(d, L.efaiSpaceUi ? L.efaiSpaceUi.clean(st.live) : st.live); if (keep) toEnd(); }; if (!liveT) liveT = setTimeout(f, Math.max(0, 70 - (performance.now() - liveAt))); }
 
   // ---- asking --------------------------------------------------------------------------------------------------------
   const persist = () => { const c = st.conv; if (!c) return; c.updated = Date.now(); if (!W.convs.put(c)) A.toast(T('Could not save: storage is full.', 'Kaydedilemedi: depolama dolu.')); };

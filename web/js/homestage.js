@@ -153,5 +153,6 @@ void main(){
   }
   /** the page with the shelf was left: after a while its memory is given back */
   function rest() { clearTimeout(sleepT); sleepT = setTimeout(() => { if (S && !(S.box && S.box.isConnected && S.box.offsetParent)) { const s = S; S = null; s.free(); } }, 20000); }
-  L.homeStage = { mount, rest, fit, hit: (x) => (S && S.box && S.box.isConnected ? S.hit(x) : -1), open: (i) => { if (S) S.open(i); }, wait: (v) => { waits = v; }, arrive: () => { waits = false; if (S && S.hold) S.arrive(); }, get now() { return S; }, Stage };
+  const trim = () => { if (S && !(S.box && S.box.isConnected && S.box.offsetParent)) { const s = S; S = null; s.free(); } };   // the phone needs memory: at once instead of after 20 s
+  L.homeStage = { mount, rest, trim, fit, hit: (x) => (S && S.box && S.box.isConnected ? S.hit(x) : -1), open: (i) => { if (S) S.open(i); }, wait: (v) => { waits = v; }, arrive: () => { waits = false; if (S && S.hold) S.arrive(); }, get now() { return S; }, Stage };
 })();

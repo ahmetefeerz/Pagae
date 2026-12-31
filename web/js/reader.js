@@ -86,6 +86,7 @@
       const want = (this.zoomT > 1.15 ? this._seen() : [c, c + 1, c + 2, c + 3, c - 2, c - 1]).filter((i) => i >= 0 && i < this.count);
       // pages passed over on the way (dragging the slider, a jump) are not drawn any more: they held up the page one stopped at (3.1)
       if (this.queue.length) this.queue = this.queue.filter((q) => { if (this._near(q.i)) return true; this.pending.delete(q.key || (q.i + '@' + q.th)); return false; });
+      if (this.job && !this._near(this.job.i) && this.job.task) { try { this.job.task.cancel(); } catch (e) { /* finished */ } }   // the one being drawn as well (5.2)
       for (const i of want) {
         const t = this.tex.get(i);
         if ((!t || t.h < th * 0.8) && !this.pending.has(i + '@' + th) && !this.held.some((h) => h.i === i)) { this.pending.add(i + '@' + th); this.queue.push({ i, th }); }
@@ -96,12 +97,19 @@
       for (const [i, t] of this.tex) if (i < c - 4 || i > c + 5) { this.engine.free(t.tex); this.tex.delete(i); if (this.src.release) this.src.release(this._pg(i)); }
       this._pump();
     }
+    /** the app left the screen and the phone needs memory: only the pages in view keep their picture, the rest is drawn again on return */
+    trim() {
+      if (!this.src || this.curl.active || this.lost) return; const keep = this._seen(); this.queue = []; this.pending.clear();
+      for (const [i, t] of this.tex) if (!keep.includes(i)) { this.engine.free(t.tex); this.tex.delete(i); if (this.src.release) this.src.release(this._pg(i)); }
+      for (const h of this.held) h.canvas.width = h.canvas.height = 1; this.held = []; this.trimmed = true;
+    }
     _near(i) { return i >= this.cur - 4 && i <= this.cur + 5; }
     _pump() {
       while (this.busy < 1 && this.queue.length) {
-        const c = this.cur, job = this.queue.sort((a, b) => (b.pre ? 1 : 0) - (a.pre ? 1 : 0) || Math.abs(a.i - c - 0.5) - Math.abs(b.i - c - 0.5)).shift(), epoch = this.epoch;
-        this.busy++;
-        const pg = this._pg(job.i), blank = pg >= this.src.count, photos = !blank && L.paper && L.paper.photos ? L.paper.photos(this.src, pg) : null, drawn = blank ? Promise.resolve(this._blankPage(job.th)) : this.src.render(pg, job.th);
+        // the two pages in view, then those on the way the reader goes: a turn needs both sides of the next leaf before the last one (5.2)
+        const c = this.cur + 0.5, far = (i) => Math.abs(i - c) + ((i - c) * (this.way || 1) < -1 ? 2 : 0), job = this.queue.sort((a, b) => (b.pre ? 1 : 0) - (a.pre ? 1 : 0) || far(a.i) - far(b.i)).shift(), epoch = this.epoch;
+        this.busy++; this.job = job;
+        const pg = this._pg(job.i), blank = pg >= this.src.count, photos = !blank && L.paper && L.paper.photos ? L.paper.photos(this.src, pg) : null, drawn = blank ? Promise.resolve(this._blankPage(job.th)) : this.src.render(pg, job.th, job);
         (photos ? drawn.then((c) => photos.then((r) => { c.photos = r; return c; }, () => c)) : drawn).then((canvas) => {
           if (epoch !== this.epoch || (job.pre && this.tex.get(job.i)) || !this._near(job.i)) { canvas.width = canvas.height = 1; return; }
           // a page turning now (or the cover swinging open) is not held up by a texture upload: a page not on screen, or one that
@@ -109,7 +117,7 @@
           const cv = this.cv, moving = this.curl.active || !!(cv && cv.t !== cv.target);
           if (moving && (!this._showsNow(job.i) || this.tex.get(job.i))) { this.held.push({ i: job.i, canvas }); this.requestFrame(); return; }
           this._place(job.i, canvas);
-        }).catch((e) => { console.warn('page render failed', pg, e); this.ev.error && this.ev.error('Page ' + (pg + 1) + ': ' + e.message); })
+        }).catch((e) => { if (epoch !== this.epoch || (e && e.name === 'RenderingCancelledException')) return; console.warn('page render failed', pg, e); this.ev.error && this.ev.error('Page ' + (pg + 1) + ': ' + e.message); })
           .finally(() => { this.pending.delete(job.key || (job.i + '@' + job.th)); this.busy--; if (this.again.delete(job.i)) this._refresh(job.i); this._pump(); });
       }
     }
@@ -186,7 +194,7 @@
      *  - if it really did - the sound starts, as long as the rest of the fall, so its landing is heard when the leaf lands. */
     _commitTurn() {
       const s = this.slot, to = this.cur + (s.forward ? 2 : -2); if (s.done || to < 0 || to >= this.count) return;
-      s.from = this.cur; s.done = true; this.cur = to; this.focus = s.forward ? 0 : 1; this.focusTarget = this.focus;
+      s.from = this.cur; s.done = true; this.cur = to; this.way = s.forward ? 1 : -1; this.focus = s.forward ? 0 : 1; this.focusTarget = this.focus;
       const dur = Math.max(this.curl.left / (this.animMul || 1), 0.16); this.ev.turnSound && this.ev.turnSound({ forward: s.forward, dur, speed: Math.max(0.3, Math.min(1.2, 0.4 / dur)), page: to });
     }
     /** the leaf lies on its new side: load what is near and tell the app (kept out of the motion, it costs time) */

@@ -66,6 +66,9 @@
   const pageSound = new L.PageSound(soundCfg);
   $('gl').addEventListener('pointerdown', () => pageSound.warm(), { passive: true });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pageSound.sleep(); }); addEventListener('pagehide', () => pageSound.sleep());
+  // ---- 5.2: the phone is short of memory (MainActivity.onTrimMemory): what is not on the screen gives its pictures back
+  L.trim = () => { if (L.efaiSky) L.efaiSky.trim(); if (L.homeStage) L.homeStage.trim(); if (document.hidden && reader && reader.src) reader.trim(); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && reader && reader.trimmed) { reader.trimmed = false; reader.ensureTextures(); reader.requestFrame(); } });
 
   // ---- toast ------------------------------------------------------------------------------------
   let toastT = 0;

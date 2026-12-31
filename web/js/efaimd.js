@@ -107,7 +107,16 @@
     return t.replace(/\u0000(\d+)\u0000/g, (m, n) => '<code>' + esc(codes[+n]) + '</code>').replace(/\n/g, '<br>');
   }
   /** the answer as HTML; cite(escapedText) turns citations into buttons (chat.js passes its page rules) */
-  function render(text, cite) {
+  const render = (text, cite) => parts(text, cite).join('');
+  /** An answer that is still being written: every block is one element, and only those that have changed are put on the page again.
+   *  The finished paragraphs stay what they are, so a long answer costs no more per word than a short one (5.2). */
+  function into(box, text, cite) {
+    const now = parts(text, cite), was = box._parts || []; let i = 0; while (i < now.length && i < was.length && now[i] === was[i]) i++;
+    if (i === now.length && i === was.length) return; if (!was.length || box.children.length !== was.length) { i = 0; box.textContent = ''; }
+    while (box.children.length > i) box.lastElementChild.remove(); if (i < now.length) box.insertAdjacentHTML('beforeend', now.slice(i).join('')); box._parts = now;
+  }
+  /** the text as a list of blocks, each the HTML of one element */
+  function parts(text, cite) {
     return blocks(text).map((b) => {
       switch (b.t) {
         case 'h': return `<p class="md-h md-h${Math.min(b.level, 3)}" role="heading" aria-level="${Math.min(b.level + 2, 6)}">${inline(b.text, cite)}</p>`;
@@ -121,7 +130,7 @@
           b.rows.map((r) => '<tr>' + r.map((c) => '<td>' + inline(c, cite) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
       }
       return '';
-    }).join('');
+    }).filter(Boolean);
   }
   /** the answer as plain readable text (for copying): no markup left */
   function plain(text) {
@@ -129,5 +138,5 @@
     return blocks(text).map((b) => b.t === 'table' ? [b.head].concat(b.rows).map((r) => r.map(ip).join(' · ')).join('\n') : b.t === 'li' ? '  '.repeat(b.depth) + b.marker + ' ' + ip(b.text)
       : b.t === 'q' ? '“' + ip(b.text) + '”' : b.t === 'code' || b.t === 'math' ? b.text : b.t === 'hr' ? '—' : ip(b.text)).join('\n\n');
   }
-  L.efaimd = { render, plain, blocks, tex, texInline, html };
+  L.efaimd = { render, into, plain, blocks, tex, texInline, html };
 })();

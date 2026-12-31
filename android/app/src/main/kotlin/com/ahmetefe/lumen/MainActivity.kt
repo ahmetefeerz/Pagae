@@ -966,6 +966,8 @@ class MainActivity : Activity() {
     override fun onKeyUp(code: Int, ev: KeyEvent?): Boolean = if (volKeys && isVolume(code)) true else super.onKeyUp(code, ev)
 
     // leaving the app during the opening ends it (its sound fades out) instead of letting the film and sound run on in the background
+    /** the phone needs memory: the page gives back the pictures of what is not on the screen (app.js, Lumen.trim) */
+    override fun onTrimMemory(level: Int) { super.onTrimMemory(level); if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND || level in 10..15) js("window.Lumen&&Lumen.trim&&Lumen.trim()") }
     override fun onStop() { intro?.let { if (it.showing) it.skip() }; super.onStop() }
     override fun onPause() { super.onPause(); inFront = false; motion.front(false); voice.stop(); sceneAudio.release(); guideAudio.release(); banner?.pause(); web.onPause(); val w = tiltWanted; tiltWanted = false; tiltApply(); tiltWanted = w; oriL?.disable(); ui.removeCallbacks(oriCheck) }
     override fun onResume() {

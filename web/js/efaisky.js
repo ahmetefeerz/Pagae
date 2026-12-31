@@ -210,8 +210,10 @@
       if (this.bh && !this.bh.lost) { if (this.host.classList.contains('has-bh')) this.failed = false; this.bh.setLevel(this.level); this.bh.setShare(1, 0); this.refit(); this.run(); if (calm()) this.still(); } }
     /** the film instead of the scene, or the scene again: a choice in the settings */
     revive(force) { if (wset.film === 'always') { if (!this.failed && this.bh) { this.byChoice = true; this.host.classList.remove('has-bh'); this.bh.destroy(); this.fail(); } return; } if (!force && !this.byChoice) return; this.byChoice = this.failed = false; if (this.film) { this.film.destroy(); this.film = null; } this.host.classList.remove('no-bh'); if (this.bh) this.bh.lost = true; this.fit(); }
-    /** 20 s after it went out of sight the graphics memory is given back */
-    show(v) { clearTimeout(this.away); if (this.film) this.film.run(); if (v) requestAnimationFrame(() => this.fit()); else { this.run(); this.away = setTimeout(() => { if (!this.o.visible() && this.bh) { this.host.classList.remove('has-bh'); this.bh.destroy(); } }, 20000); } }
+    /** the phone needs memory: a scene nobody sees goes at once */
+    trim() { if (this.o.visible()) return; clearTimeout(this.away); if (this.bh && !this.bh.lost) { this.host.classList.remove('has-bh'); this.bh.destroy(); } }
+    /** a while after it went out of sight the graphics memory is given back; until then coming back needs no new shaders */
+    show(v) { clearTimeout(this.away); if (this.film) this.film.run(); if (v) requestAnimationFrame(() => this.fit()); else { this.run(); this.away = setTimeout(() => { if (!this.o.visible() && this.bh) { this.host.classList.remove('has-bh'); this.bh.destroy(); } }, 45000); } }
     /** one finger turns the camera around the hole, two come nearer or go away; on the welcome screen one finger on the empty sky.
      *  tap(x, y): called for a touch that did not move */
     touch(box, o) {
@@ -226,5 +228,5 @@
 
   /** everything about the surroundings as it was at the start; theme and quality are not touched */
   function resetWorld() { setWorld('paper', FIRST.paper); for (const k in FIRST) wset[k] = FIRST[k]; A.store.set(WKEY, wset); Object.assign(sset, L.EfaiSound.DEFAULTS, { on: sset.on }); A.store.set(L.EfaiSound.KEY, sset); sound.change('profile', sset.profile); setWorld('scale', wset.scale); setWorld('film', wset.film); }
-  L.efaiSky = { Sky, ORDER, PLAIN, IDS, calm, resetWorld, scene, setTruth, setLab, get truth() { return S.truth; }, setTheme, setQuality, level, setMotion, motion, world, wset, setWorld, sound, sset, NAMES, guess, care: (now) => { if (now) spareAt = -1e9; return care(); }, get theme() { return S.theme; }, get quality() { return S.quality; } };
+  L.efaiSky = { Sky, trim: () => { for (const s of all) s.trim(); }, ORDER, PLAIN, IDS, calm, resetWorld, scene, setTruth, setLab, get truth() { return S.truth; }, setTheme, setQuality, level, setMotion, motion, world, wset, setWorld, sound, sset, NAMES, guess, care: (now) => { if (now) spareAt = -1e9; return care(); }, get theme() { return S.theme; }, get quality() { return S.quality; } };
 })();

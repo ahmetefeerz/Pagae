@@ -31,13 +31,15 @@
     const nat = { h: null, closed: false }; if (L.nativePdf && L.nativePdf.enabled() && !locked) new Promise((r) => setTimeout(r, 900)).then(() => (nat.closed ? null : L.nativePdf.attach(blob))).then((h) => { if (h && h.pages === doc.numPages && !nat.closed) nat.h = h; else if (h) L.nativePdf.close(h); });
     return {
       type: 'pdf', locked, count: doc.numPages, aspect: v.width / v.height, pdf: { doc, pdfjs, nat },
-      async render(i, targetH) {
+      /** job (optional): gets { task } while pdf.js draws, so that a page nobody waits for any more can be stopped */
+      async render(i, targetH, job) {
         const page = await doc.getPage(i + 1), base = page.getViewport({ scale: 1 });
         const scale = Math.max(0.2, targetH / base.height), vp = page.getViewport({ scale });
         if (nat.h && nat.h.doc) { const w = Math.round(vp.width), hh = Math.round(vp.height); if (L.nativePdf.sameShape(nat.h, i, w, hh)) { const nc = await L.nativePdf.render(nat.h, i, w, hh); if (nc) return nc; } }
         const t0 = performance.now();
         const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
-        await page.render({ canvasContext: c.getContext('2d', { alpha: false }), viewport: vp, background: '#ffffff' }).promise;
+        const task = page.render({ canvasContext: c.getContext('2d', { alpha: false }), viewport: vp, background: '#ffffff' }); if (job) job.task = task;
+        try { await task.promise; } catch (e) { c.width = c.height = 1; throw e; } finally { if (job) job.task = null; }
         if (L.nativePdf) L.nativePdf.noteJs(performance.now() - t0);
         return c;
       },
