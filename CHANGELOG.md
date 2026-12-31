@@ -1,5 +1,27 @@
 # Pagae — Değişiklik günlüğü
 
+## 5.2.0 (versionCode 102) — Akıcılık
+
+### Görüntü
+- Sayfa çevirirken, animasyonlarda ve kalite değişiminde görüntünün bir anlığına boşalıp geri gelmesinin nedenleri giderildi. Çözünürlük artık hareket başlayınca düşmüyor.
+- Elle seçilen grafik düzeyi kendiliğinden değişmez. Otomatik düzey, tek bir yavaş kareye bakmaz; sürekli yavaşlıkta, sayfa durgunken geçer.
+- Raftaki 3B kitaplar ekran kartı bağlantısı koparsa kendini yeniden kurar.
+
+### Hız ve bellek
+- Ekran kartına yalnızca değişen değerler gönderilir. Telefonda çevirirken kitabın sayfa yığını her karede yeniden kurulmaz.
+- Artık beklenmeyen PDF sayfasının çizimi yarıda kesilir; önce okuduğun yöndeki sayfalar hazırlanır.
+- Efai'nin uzun yanıtlarında yalnızca değişen bölüm yeniden çizilir.
+- Telefonun belleği azalınca ekranda olmayan sahneler ve sayfa resimleri hemen bırakılır.
+
+### Ses
+- Sayfa sesi artık ekrandaki kâğıdı izliyor: tutuş, sürtünme, bükülme, hava ve iniş kâğıdın hızına ve yerine göre oluşur. Kâğıt durunca ses de susar.
+- Efai'nin ortam sesi kameranın uzaklığına ve yönüne göre değişir. Ses ayarında iki yeni tını var: Derin uzay ve Yaşayan kütüphane.
+- Sesli okuma kısaltmaları, sıra sayılarını ve baş harfleri cümle sonu sanmaz; paragraf arasında kısa bir nefes verir.
+
+### Düzeltme
+- Bir işareti silince, ondan yapılmış ve hiç sorulmamış kart da desteden çıkar. Geri alınca kart da döner. Yanıtladığın kartlar kalır.
+- Yanıt ile kitap farklı dildeyse Pagae en yakın cümleyi gösterir ve bunun bir tahmin olduğunu söyler.
+
 ## 5.1.0 (versionCode 101) — Güven ve Hatırlama
 
 ### Kitaplığın ikinci kopyası

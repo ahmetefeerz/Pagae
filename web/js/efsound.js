@@ -1,4 +1,5 @@
-/* Pagae 4.7 - Efai: the sound of the surroundings. Everything is made on the phone while it plays; there are no recordings and nothing is a loop one could hear.
+/* Pagae 4.7 - Efai: the sound of the surroundings. Everything is made on the phone while it plays. Only two characters, chosen by hand,
+ * add a quiet piece of music that was made for Pagae beforehand (assets/efai/sound); it is faded into itself, so no seam can be heard.
  *
  * It never decides what is going on: efworld.js says it, with the same numbers that move the scene and the camera. So the work can not go on
  * sounding when the answer is there. Five layers, each with its own volume:
@@ -36,6 +37,20 @@
     gaia: place(41.2, [0.35, 0.22, 0.12, 0.05, 0.03], [6, 8, 9, 12, 16], { air: 0.30, echo: 0.30, rare: 3.2, drift: 0.1, low: 0.45 }),
     oj: place(41.2, [0.85, 0.7, 0.55, 0.26, 0.12], [4, 5, 6, 8, 9], { air: 0.85, echo: 0.22, rare: 1.2, drift: 0.3, second: [7.5, 10], low: 0.9 }),
   }; Object.assign(PROFILES, PLACES);
+  // two characters with a recorded bed (made for Pagae with ACE-Step 1.5, see docs/v5.2): the living layers stay, the ground of tones steps back for it
+  PROFILES.cosmos = Object.assign({}, PROFILES.deep, { low: 0.22, air: 0.45, bed: 'assets/efai/sound/deep_space.ogg' }); PROFILES.library = Object.assign({}, PROFILES.warm, { low: 0.12, air: 0.30, rare: 2.2, bed: 'assets/efai/sound/living_library.ogg' });
+  /** A long piece that never ends: two players of the same file, the next one rises while the first one sinks. Streamed, so no minute of raw sound lies in memory */
+  const CROSS = 6;
+  class Bed {
+    constructor(c, to, url) { this.c = c; this.on = false; this.k = 0; this.p = []; fetch(url).then((r) => (r.ok || r.status === 0 ? r.blob() : Promise.reject(new Error(r.status)))).then((b) => { if (this.gone) return; this.url = URL.createObjectURL(new Blob([b], { type: 'audio/ogg' }));
+      for (let i = 0; i < 2; i++) { const a = new Audio(this.url), g = c.createGain(); a.preload = 'auto'; g.gain.value = 0; c.createMediaElementSource(a).connect(g); g.connect(to); a.ontimeupdate = () => { if (this.on && i === this.k && a.duration > CROSS * 2 && a.currentTime > a.duration - CROSS - 0.3) this._next(CROSS); }; this.p.push({ a, g }); } if (this.on) { this.on = false; this.play(); } }).catch((e) => console.info('bed', e && e.message)); }
+    _ramp(g, v, s) { const t = this.c.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(v, t, s / 3); }
+    _next(s) { const was = this.p[this.k]; this.k ^= 1; const now = this.p[this.k]; now.a.currentTime = 0; now.a.play().catch(() => {}); this._ramp(now.g, 1, s); this._ramp(was.g, 0, s); }
+    play() { if (this.on) return; this.on = true; clearTimeout(this.t); const x = this.p[this.k]; if (!x) return; x.a.play().catch(() => {}); this._ramp(x.g, 1, 3); }
+    /** the players rest too, not only the way out */
+    rest() { if (!this.on) return; this.on = false; clearTimeout(this.t); this.t = setTimeout(() => { if (!this.on) for (const x of this.p) x.a.pause(); }, 2300); }
+    close(s) { this.gone = true; this.on = false; for (const x of this.p) this._ramp(x.g, 0, s || 0.5); setTimeout(() => { for (const x of this.p) { x.a.pause(); x.a.removeAttribute('src'); x.g.disconnect(); } if (this.url) URL.revokeObjectURL(this.url); }, (s || 0.5) * 1000 + 100); }
+  }
   const BUS = ['ambient', 'interact', 'process', 'reply'];
   const m0 = (S) => Math.min(1, S.motion), rate = 22050;
   /** soft noise without a seam: the end is blended into the beginning */
@@ -65,15 +80,17 @@
       this.echoIn = G(this.p.echo || 0); const dl = c.createDelay(1.5), back = G(0.42, dl), ef = c.createBiquadFilter(); ef.type = 'lowpass'; ef.frequency.value = 1500; dl.delayTime.value = 0.61; this.echoIn.connect(dl); dl.connect(ef); ef.connect(back); ef.connect(pan(0.35, this.bus.ambient));
       // the second layer (two centres): silent wherever a profile has none
       this.two = [0, 1].map((i) => { const g = G(0, pan(i ? 0.6 : 0.45, this.bus.ambient)), q = c.createOscillator(); q.type = 'sine'; q.frequency.value = this.p.f[0] * (this.p.second || [7.5, 10])[i]; q.connect(g); q.start(t); this.live.push(q); return { g, q }; }); this.veil = 1;
-      this.duck = 1; this.at = t; this.nextNote = t + 5; this.nextPage = t; this.k = 0; this.level(0);
+      this.duck = 1; this.at = t; this.nextNote = t + 5; this.nextPage = t; this.k = 0; this.lie(); this.level(0);
     }
-    level(v, tc) { this.out.gain.setTargetAtTime(v, this.c.currentTime, tc === undefined ? 0.5 : tc); }
+    /** the bed that belongs to the character, or none */
+    lie() { const u = this.p.bed || ''; if (u === (this.bedUrl || '') || !this.c.createMediaElementSource || typeof Audio === 'undefined') return; if (this.bed) this.bed.close(2.5); this.bed = null; this.bedUrl = u; if (u) { if (!this.bedG) { this.bedG = this.c.createGain(); this.bedG.gain.value = 0.34; this.bedG.connect(this.bus.ambient); } this.bed = new Bed(this.c, this.bedG, u); if (this.awake) this.bed.play(); } }
+    level(v, tc) { this.awake = v > 0; if (this.bed) { if (v > 0) this.bed.play(); else this.bed.rest(); } this.out.gain.setTargetAtTime(v, this.c.currentTime, tc === undefined ? 0.5 : tc); }
     volumes() { const t = this.c.currentTime; for (const b of BUS) this.bus[b].gain.setTargetAtTime(this.set[b], t, 0.05); }
     /** another character: the tones glide there */
-    tune(name, soft) { if (name === this.name || !PROFILES[name]) return; this.name = name; if (soft) { this.over(PROFILES[name]); return; } const p = this.p = PROFILES[name], t = this.c.currentTime; this.echoIn.gain.setTargetAtTime(p.echo || 0, t, 0.5); this.ground.forEach((g, i) => { g.a = p.a[i]; for (const o of g.o) o.frequency.setTargetAtTime(p.f[i], t, 1.4); }); this.work.forEach((o, i) => o.frequency.setTargetAtTime(p.f[i + 1], t, 1.4)); }
+    tune(name, soft) { if (name === this.name || !PROFILES[name]) return; this.name = name; if (soft) { this.over(PROFILES[name]); return; } const p = this.p = PROFILES[name], t = this.c.currentTime; this.lie(); this.echoIn.gain.setTargetAtTime(p.echo || 0, t, 0.5); this.ground.forEach((g, i) => { g.a = p.a[i]; for (const o of g.o) o.frequency.setTargetAtTime(p.f[i], t, 1.4); }); this.work.forEach((o, i) => o.frequency.setTargetAtTime(p.f[i + 1], t, 1.4)); }
     /** from one place to another: the ground sinks, changes its tones where nobody hears it, and comes back */
     over(p) { this.next = p; this.veil = 0; this.turnAt = this.c.currentTime + 1.5; }
-    _turn() { const p = this.p = this.next, t = this.c.currentTime; this.next = null; this.veil = 1; this.ground.forEach((g, i) => { g.a = p.a[i]; for (const o of g.o) { o.frequency.cancelScheduledValues(t); o.frequency.setValueAtTime(p.f[i], t); } }); this.work.forEach((o, i) => { o.type = i ? p.wave : 'sine'; o.frequency.cancelScheduledValues(t); o.frequency.setValueAtTime(p.f[i + 1], t); }); this.two.forEach((o, i) => o.q.frequency.setValueAtTime(p.f[0] * (p.second || [7.5, 10])[i], t)); this.echoIn.gain.setTargetAtTime(p.echo || 0, t, 0.5); this.nextNote = t + 3; }
+    _turn() { const p = this.p = this.next, t = this.c.currentTime; this.next = null; this.lie(); this.veil = 1; this.ground.forEach((g, i) => { g.a = p.a[i]; for (const o of g.o) { o.frequency.cancelScheduledValues(t); o.frequency.setValueAtTime(p.f[i], t); } }); this.work.forEach((o, i) => { o.type = i ? p.wave : 'sine'; o.frequency.cancelScheduledValues(t); o.frequency.setValueAtTime(p.f[i + 1], t); }); this.two.forEach((o, i) => o.q.frequency.setValueAtTime(p.f[0] * (p.second || [7.5, 10])[i], t)); this.echoIn.gain.setTargetAtTime(p.echo || 0, t, 0.5); this.nextNote = t + 3; }
     /** near: 0 far out .. 1 close to the hole; side: where the hole is, -1 left .. 1 right (the turn of the phone included, already smoothed by the camera).
      *  A composition, not physics: nothing is heard in empty space. Near it is fuller and darker, far it is thinner and softer; it never gets loud */
     stand(near, side) { const t = this.c.currentTime, n = this.set.space ? clamp(near, 0, 1) : 0.5; this.farF.frequency.setTargetAtTime(2600 + 6400 * (1 - Math.abs(n - 0.55)), t, 0.35); this.farG.gain.setTargetAtTime(0.80 + 0.38 * n, t, 0.35); if (this.turn) this.turn.pan.setTargetAtTime(this.set.space ? clamp(side, -1, 1) * 0.42 : 0, t, 0.16); }
@@ -120,7 +137,7 @@
       else if (e === 'dust') this.gust(500, 1900, { bus: 'ambient', s: 9, g: 0.05, pan: -0.4 });
       else if (e === 'book') for (let i = 0; i < 4; i++) setTimeout(() => { if (!this.gone) this.page(-0.2 + 0.1 * i, 0.05, 'ambient'); }, 2500 + i * 1700);
     }
-    close() { this.gone = true; for (const x of this.live) { try { x.stop(); } catch (e) { /* stopped */ } } }
+    close() { this.gone = true; if (this.bed) this.bed.close(0.1); this.bed = null; for (const x of this.live) { try { x.stop(); } catch (e) { /* stopped */ } } }
   }
 
   const EVENT = { USER_MESSAGE_SUBMITTED: 'ask', AI_FIRST_TOKEN_RECEIVED: 'first', AI_RESPONSE_COMPLETED: 'done', AI_ERROR: 'error', AI_RESPONSE_INTERRUPTED: 'stop', AI_TOOL_ACTIVITY: 'tool' }, PART = { fall: 'ask', gone: 'first' };

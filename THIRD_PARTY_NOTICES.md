@@ -32,5 +32,6 @@ Bundled in `web/js/pgd/map.js`: the coastline of Natural Earth 1:110m land (publ
 
 ## Content
 
+- The two musical beds in `web/assets/efai/sound/` were generated for Pagae on the developer's own computer with ACE-Step 1.5 (code and the `acestep-v15-turbo` weights are MIT licensed, Copyright (c) 2026 ACEStep). The model itself is not part of the app. Prompts, seeds and settings are in `docs/v5.2/PAGAE_5_2_FINAL_REPORT_TR.md`. All other sounds are synthesised on the phone.
 - Sample books in `store/sample_books/` and test fixtures in `tests/fixtures/` were generated for this project (with ReportLab or the scripts `store/make_sample_epub.py` and `tools/make_*_fixtures.py`) for screenshots and tests.
 - App icon and brand artwork (`docs/brand/`) are original and are not licensed for reuse.
