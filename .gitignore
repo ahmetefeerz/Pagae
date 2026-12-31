@@ -37,3 +37,6 @@ node_modules/
 .DS_Store
 Thumbs.db
 *.log
+
+# sound work: masters and candidates, not part of the app
+development/audio/

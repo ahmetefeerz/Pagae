@@ -244,8 +244,9 @@
     if (reader) return reader;
     reader = new L.Reader($('gl'), {
       change: updateUi,
-      turnSound: (o) => pageSound.play(o),   // only a turn that has moved the page index makes one (reader._commitTurn)
-      turned: () => { if (navigator.vibrate && store.get('sound', true)) navigator.vibrate(6); },
+      turnSound: () => {},   // told once for every page change (reader._commitTurn); what is heard follows the paper itself:
+      leaf: (c, ev, slot) => { const n = reader.count || 1, i = slot.done ? slot.from : reader.cur, t = reader.src && reader.src.type; pageSound.follow(c, ev, { paper: t === 'pagae' || t === 'pgd' ? 'glossy' : t === 'cbz' ? 'thin' : 'page', under: 1 - Math.exp(-(slot.forward ? i + 2 : n - i) / 90), vary: Math.sin((i + (slot.forward ? 1 : 0)) * 12.9898) }); },
+      turned: () => { if (navigator.vibrate && store.get('sound', true) && store.get('touchFeel', true)) navigator.vibrate(6); },
       toggleChrome: () => { if (!ro) setChrome($('top').classList.contains('off')); },
       zoomChange: showZoom,
       select: (info) => { selInfo = info; showBar('new'); clearTimeout(chromeT); },

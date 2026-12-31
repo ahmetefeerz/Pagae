@@ -7,15 +7,32 @@
   const web = () => ('speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function');
   let seq = 0, tok = 0; const pending = new Map();
 
-  /** split into pieces of at most `max` characters, at sentence ends when possible */
+  /** words that end with a full stop without ending a sentence */
+  const SHORT = new Set('dr prof doç yrd av mr mrs ms st sn sr jr vs vb vd etc bkz cf eg ie no nr fig şek tab res vol cilt pp sf sy md mad çev ed yay haz op cit al approx dept inc ltd şti a.ş bzw usw z.b d.h ca hrsg abb art mme mlle env ex sra srta ud vgl s p'.split(' '));
+  /** where the sentences end. A number with a point ("3.14", "19. yüzyıl"), an initial ("J. Verne") and an abbreviation do not end one */
+  function sentences(text) {
+    const out = [], re = /[.!?…]+["'”’»)\]]*(?=\s|$)|[。！？]+[”」』）]*/g; let from = 0, m;
+    while ((m = re.exec(text))) {
+      const end = m.index + m[0].length, next = text.slice(end).match(/^\s*(\S)/);
+      if (/["'”’»)\]]$/.test(m[0]) && next && /\p{Ll}/u.test(next[1])) continue;   // "Ne?" dedi.
+      if (m[0][0] === '.' && !/^[.…]{2}/.test(m[0]) && next) {
+        const w = (text.slice(from, m.index).match(/[^\s("'“‘«[]+$/) || [''])[0], low = /[\p{Ll}]/u.test(next[1]);
+        if (low || /^\p{Lu}$/u.test(w) || SHORT.has(w.toLocaleLowerCase('tr')) || SHORT.has(w.toLowerCase()) || (/^\d{1,3}$/.test(w) && /\d/.test(next[1]))) continue;
+      }
+      out.push(text.slice(from, end)); from = end;
+    }
+    if (text.slice(from).trim()) out.push(text.slice(from)); return out;
+  }
+  /** what is on paper but is not said: soft hyphens, a word broken at the end of a line, note marks, leaders in a table of contents */
+  const clean = (t) => t.replace(/\u00ad/g, '').replace(/(\p{Ll})-\n\s*(\p{Ll})/gu, '$1$2').replace(/\s*\[\d{1,3}(?:\s*[,–-]\s*\d{1,3})*\]/g, '').replace(/(?:\s?\.){5,}/g, ', ').replace(/[•▪◦●■]\s*/g, '');
+  /** split into pieces of at most `max` characters, at sentence ends when possible, else at a comma or a space */
   function chunks(text, max = 360) {
-    const out = [], parts = text.replace(/\s+/g, ' ').trim().match(/[^.!?…]+[.!?…]+["'”’)\]]*\s*|[^.!?…]+$/g) || [text];
-    let cur = '';
+    const out = [], parts = sentences(text.replace(/\s+/g, ' ').trim()); let cur = '';
     for (const p of parts) {
       if ((cur + p).length <= max) { cur += p; continue; }
       if (cur) out.push(cur.trim()); cur = '';
-      if (p.length <= max) { cur = p; continue; }
-      for (let i = 0; i < p.length; i += max) { const cut = p.slice(i, i + max), sp = i + max < p.length ? cut.lastIndexOf(' ') : -1; if (sp > max * 0.5) { out.push(cut.slice(0, sp).trim()); i -= max - sp - 1; } else out.push(cut.trim()); }
+      let rest = p; while (rest.length > max) { const cut = rest.slice(0, max), c = Math.max(cut.lastIndexOf(', '), cut.lastIndexOf('; '), cut.lastIndexOf(': '), cut.lastIndexOf(' – ')), sp = cut.lastIndexOf(' '), at = c > max * 0.45 ? c + 1 : sp > max * 0.5 ? sp : max; out.push(rest.slice(0, at).trim()); rest = rest.slice(at); }
+      cur = rest.replace(/^\s+/, '');
     }
     if (cur.trim()) out.push(cur.trim());
     return out.filter(Boolean);
@@ -48,18 +65,24 @@
 
   const tts = {
     available() { return !!native() || web(); },
-    chunks, guess,
+    busy: false, chunks, sentences, guess,
     /** fn('start' | 'word') while something is read aloud: when a piece begins, and with each new word where the engine tells it */
     heard: new Set(),
     /** speak `text`; resolves 'done' when finished or 'stopped' when stop() was called; rejects when the engine fails */
     async speak(text, o = {}) {
       if (o.who !== 'guide' && L.efaiGuide) L.efaiGuide.yield('voice');   // the guide of the Cosmic Collection steps back for everybody else
-      const my = ++tok, parts = chunks(text); for (const [, p] of pending) p.res('x'); pending.clear();   // whoever spoke before is cut off by the engine and is told so
-      for (const p of parts) { if (my !== tok) return 'stopped'; const r = await one(p, o); if (r === 'x' || my !== tok) return 'stopped'; }
-      return my === tok ? 'done' : 'stopped';
+      const my = ++tok, paras = clean(String(text)).split(/\n\s*\n/).map((x) => chunks(x)).filter((x) => x.length); for (const [, p] of pending) p.res('x'); pending.clear();   // whoever spoke before is cut off by the engine and is told so
+      this.busy = true;
+      try {
+        for (let i = 0; i < paras.length; i++) {
+          if (i) await new Promise((r) => setTimeout(r, 240 / (o.rate || 1)));   // a breath between two paragraphs
+          for (const p of paras[i]) { if (my !== tok) return 'stopped'; const r = await one(p, o); if (r === 'x' || my !== tok) return 'stopped'; }
+        }
+        return my === tok ? 'done' : 'stopped';
+      } finally { if (my === tok) this.busy = false; }
     },
     stop() {
-      tok++; for (const [, p] of pending) p.res('x'); pending.clear();
+      tok++; this.busy = false; for (const [, p] of pending) p.res('x'); pending.clear();
       const n = native(); try { if (n) n.ttsStop(); else if (web()) speechSynthesis.cancel(); } catch (e) { /* ignore */ }
     },
     /** [{n,l,o}] name, language tag, offline? - empty when the engine has no voices yet */

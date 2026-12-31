@@ -75,7 +75,7 @@
     _fromSpine(x) { return (this.edgeRight ? x : this.aspect - x) / Math.max(this.aspect, 1e-6); }
     /** a finger takes the page at height y (page heights) and, if known, at x (as in dragTo) */
     beginDrag(edgeRight, y, aspect, forward, x = null) {
-      this.aspect = aspect; this.edgeRight = edgeRight; Object.assign(this.a, { state: S.DRAGGING, progress: 0, forward }); this.p = this.pt = this.pv = 0; this.velocity = this.speed = 0; this.start = null; this.last = null; this.sv = -1; this.v = clamp(y, 0.04, 0.96); this.live = this.free = false; this.press = 0; this.duration = SECONDS;
+      this.turns = (this.turns || 0) + 1; this.aspect = aspect; this.edgeRight = edgeRight; Object.assign(this.a, { state: S.DRAGGING, progress: 0, forward }); this.p = this.pt = this.pv = 0; this.velocity = this.speed = 0; this.start = null; this.last = null; this.sv = -1; this.v = clamp(y, 0.04, 0.96); this.live = this.free = false; this.press = 0; this.duration = SECONDS;
       this.gu = x === null ? 1 : clamp(this._fromSpine(x), 0.12, 1); this.gv = clamp(y, 0, 1); this._hold(this.v);
       if (x === null || !this.solver) return; if (!this.sheet) this.sheet = new L.LeafSheet(); this.sheet.iters = Q_ITER[this.quality] || 9;
       this.h = 1 / Math.max(aspect, 0.2); this._nodes(this.n, this.c0); this.sheet.grab(this.n, this.h, this.gu, this.gv); this.live = true;

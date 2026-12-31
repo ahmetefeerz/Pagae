@@ -143,6 +143,7 @@
       const dt = Math.min((now - this.last) / 1000, 0.1); this.last = now;
       const ev = this.curl.update(dt * (this.animMul || 1));
       if (this.slot && !this.slot.done && this.curl.state === L.CurlState.COMPLETING) this._commitTurn();   // from here on the leaf goes over
+      if (this.ev.leaf && this.slot && (ev || this.curl.active)) this.ev.leaf(this.curl, ev, this.slot);   // the sound follows the paper (sound.js)
       if (ev === 'completed' && this.slot) this._landed();
       else if (ev === 'snapped') { this.slot = null; if (this.mode === 'focus') this.focusTarget = this.focus; }
       if (!this.curl.active) this._dropSlot();

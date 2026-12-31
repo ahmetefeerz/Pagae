@@ -1,125 +1,144 @@
-/* Lumen page-turn sound: a small procedural synthesiser (no audio assets).
- * Every turn is built from four layers and re-randomised, so no two turns sound identical:
- *   lift tick -> paper friction (crackling band noise) -> air whoosh (sweeping low-pass) -> landing flap + soft thump
- * The turn's duration/speed shapes the envelopes; the direction pans the sound across the stereo field. */
+/* Pagae 5.2 page sound: the paper that is on the screen is the paper that is heard. No recordings, no samples.
+ *
+ * The leaf (leaf.js) says at every frame how far it is over, how fast it moves and whether a finger holds it; one voice follows it:
+ *   contact     a dry touch when the sheet is taken
+ *   rub         fibres sliding over the pages below: strongest where the sheet leaves the block and where it lies down again
+ *   flex        the sheet itself being bent, a lower, sparser crackle
+ *   air         what the free sheet pushes aside, only as loud as it is fast
+ *   landing     the sheet meets the other side at the moment it is seen to: a flap, a soft body, then it settles
+ * A sheet that is held still is silent, one that goes back is heard going back and only touches down, a slow turn is quiet and a fast one is not
+ * a louder copy of it but brighter and with more air. There is one voice at a time and everything ends in one limiter. */
 (function () {
   'use strict';
   const L = (window.Lumen = window.Lumen || {});
-  const rnd = (a, b) => a + Math.random() * (b - a);
-  const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
+  const clamp = (v, a, b) => Math.min(Math.max(v, a), b), rnd = (a, b) => a + Math.random() * (b - a);
 
-  // paper characters: [band centre Hz, Q, friction gain, whoosh gain, flap Hz, thump Hz, thump gain, duration scale]
+  // paper: rub, flex and air are how much of each · top: brightness of the fibres in Hz · body: how deep it lands · hit, flap: weight and sharpness of the landing
   const KINDS = {
-    thin:   { band: 4300, q: 0.9, rub: 0.55, air: 0.30, flapHz: 2900, thump: 150, thumpGain: 0.10, len: 0.90 },
-    page:   { band: 3300, q: 0.8, rub: 0.60, air: 0.38, flapHz: 2300, thump: 120, thumpGain: 0.20, len: 1.00 },
-    glossy: { band: 5200, q: 1.3, rub: 0.50, air: 0.28, flapHz: 3600, thump: 135, thumpGain: 0.14, len: 0.95 },
-    heavy:  { band: 2300, q: 0.7, rub: 0.62, air: 0.50, flapHz: 1700, thump: 85,  thumpGain: 0.42, len: 1.12 },
+    thin:   { rub: 0.80, flex: 0.45, air: 0.34, top: 9000, body: 210, hit: 0.34, flap: 0.62 },
+    page:   { rub: 0.86, flex: 0.52, air: 0.46, top: 7200, body: 165, hit: 0.52, flap: 0.60 },
+    glossy: { rub: 0.62, flex: 0.85, air: 0.42, top: 10500, body: 185, hit: 0.56, flap: 0.74 },
+    heavy:  { rub: 0.78, flex: 0.70, air: 0.66, top: 5200, body: 118, hit: 0.86, flap: 0.48 },
   };
   L.SOUND_STYLES = ['auto', 'soft', 'crisp', 'heavy'];
-  const STYLE_KINDS = { auto: ['thin', 'page', 'page', 'glossy', 'heavy'], soft: ['thin', 'page'], crisp: ['glossy', 'thin'], heavy: ['heavy'] };
+  const STYLE = { soft: 'thin', crisp: 'glossy', heavy: 'heavy' };
 
-  let noiseCache = new WeakMap();
-  function pinkNoise(ctx) { // 3 s of pink-ish noise, generated once per context
-    if (noiseCache.has(ctx)) return noiseCache.get(ctx);
-    const n = Math.floor(ctx.sampleRate * 3), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
-    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
-    for (let i = 0; i < n; i++) {
-      const w = Math.random() * 2 - 1;
-      b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.96900 * b2 + w * 0.1538520;
-      b3 = 0.86650 * b3 + w * 0.3104856; b4 = 0.55000 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.0168980;
-      d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11; b6 = w * 0.115926;
+  // ---- the three textures, made once per audio context; what runs over the end comes in at the beginning, so none of them has a seam ------
+  const made = new WeakMap();
+  function textures(ctx) {
+    let t = made.get(ctx); if (t) return t; const rate = ctx.sampleRate;
+    /** many short, dying tones of random pitch: per second, from-to Hz, how long each lasts (ms) */
+    const grains = (sec, per, lo, hi, ms, floor) => {
+      const n = Math.floor(rate * sec), b = ctx.createBuffer(1, n, rate), d = b.getChannelData(0); let sum = 0;
+      for (let k = 0, m = Math.floor(per * sec); k < m; k++) {
+        const at = Math.floor(Math.random() * n), f = lo * Math.pow(hi / lo, Math.random()), len = Math.max(8, Math.floor(rate * ms * rnd(0.4, 1.6) / 1000)), w = 2 * Math.PI * f / rate, a = Math.pow(Math.random(), 3.2) * (Math.random() < 0.5 ? -1 : 1), ph = Math.random() * 6.28;
+        for (let i = 0; i < len; i++) { const u = i / len; d[(at + i) % n] += a * Math.sin(ph + w * i) * Math.min(1, i / 6) * (1 - u) * (1 - u); }
+      }
+      let q = 0; for (let i = 0; i < n; i++) { const x = Math.random() * 2 - 1; d[i] += (x - q) * floor; q = x; sum += d[i] * d[i]; }
+      const k = 0.16 / Math.sqrt(sum / n); for (let i = 0; i < n; i++) d[i] = clamp(d[i] * k, -1, 1); return b;
+    };
+    const wind = (sec) => {
+      const n = Math.floor(rate * sec), f = Math.floor(rate * 0.3), b = ctx.createBuffer(1, n, rate), d = b.getChannelData(0), x = new Float32Array(n + f); let p = 0, q = 0, sum = 0;
+      for (let i = 0; i < n + f; i++) { const w = Math.random() * 2 - 1; p += (w - p) * 0.22; q += (p - q) * 0.22; x[i] = q; }
+      for (let i = 0; i < n; i++) { d[i] = i < f ? x[i] * Math.sqrt(i / f) + x[n + i] * Math.sqrt(1 - i / f) : x[i]; sum += d[i] * d[i]; }
+      const k = 0.2 / Math.sqrt(sum / n); for (let i = 0; i < n; i++) d[i] *= k; return b;
+    };
+    t = { rub: grains(2.7, 1500, 1500, 9500, 1.6, 0.012), flex: grains(3.1, 70, 420, 2600, 7, 0.0015), air: wind(2.3) }; made.set(ctx, t); return t;
+  }
+  /** the way out, one per context: a very small room (two early reflections) and a limiter, so that nothing can clip */
+  const outs = new WeakMap();
+  function way(ctx, dest) {
+    let o = outs.get(ctx); if (o) return o; o = ctx.createGain(); const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -10; lim.knee.value = 8; lim.ratio.value = 8; lim.attack.value = 0.002; lim.release.value = 0.14; o.connect(lim); lim.connect(dest);
+    for (const [s, v] of [[0.0113, 0.12], [0.0187, 0.08]]) { const d = ctx.createDelay(0.05), f = ctx.createBiquadFilter(), g = ctx.createGain(); d.delayTime.value = s; f.type = 'lowpass'; f.frequency.value = 2600; g.gain.value = v; o.connect(d); d.connect(f); f.connect(g); g.connect(lim); }
+    outs.set(ctx, o); return o;
+  }
+
+  /** one sheet in the hand. set() follows the motion, land() lets it touch down, end() takes it away */
+  class Sheet {
+    constructor(ctx, dest, t, o) {
+      const T = textures(ctx), K = (this.K = KINDS[o.kind] || KINDS.page), G = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; }, F = (type, f, q, to) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(to); return b; };
+      this.ctx = ctx; this.dir = o.right === false ? -1 : 1; this.under = o.under === undefined ? 0.5 : o.under; this.tone = 1 + (o.vary === undefined ? rnd(-1, 1) : o.vary) * 0.07; this.nodes = [];
+      this.out = ctx.createGain(); this.out.connect(way(ctx, dest)); this.body = ctx.createGain(); this.body.gain.value = 0.86 * Math.pow(clamp(o.volume === undefined ? 0.7 : o.volume, 0, 1), 1.4);
+      if (ctx.createStereoPanner) { this.pan = ctx.createStereoPanner(); this.pan.pan.value = this.dir * 0.34; this.body.connect(this.pan); this.pan.connect(this.out); } else this.body.connect(this.out);
+      const run = (b, to) => { const s = ctx.createBufferSource(); s.buffer = b; s.loop = true; s.connect(to); s.start(t, Math.random() * b.duration); this.nodes.push(s); return s; };
+      this.rubG = G(0, this.body); this.rubF = F('lowpass', K.top * 0.5, 0.4, this.rubG); this.rubS = run(T.rub, F('highpass', 700, 0.5, this.rubF));
+      this.flexG = G(0, this.body); this.flexS = run(T.flex, F('lowpass', 3400, 0.4, this.flexG));
+      this.airG = G(0, this.body); this.airF = F('bandpass', 420, 0.55, this.airG); run(T.air, this.airF);
+      this.params = [this.rubG.gain, this.flexG.gain, this.airG.gain];
     }
-    noiseCache.set(ctx, buf); return buf;
+    /** p: 0 lies on its side, 1 lies on the other · speed in turns per second · held by a finger */
+    set(t, p, speed, held) {
+      const K = this.K, s = clamp((Math.abs(speed) - 0.06) / 2.1, 0, 1.4), near = Math.max(Math.exp(-p * 7), Math.exp(-(1 - p) * 6)), up = Math.sin(Math.PI * clamp(p, 0, 1)), k = 0.022, to = (a, v) => a.setTargetAtTime(v, t, k);
+      const v = [K.rub * Math.pow(s, 0.85) * (0.26 + 0.74 * near), K.flex * Math.pow(s, 0.9) * (0.25 + 0.75 * up) * (held ? 1.15 : 0.8), K.air * Math.pow(s, 1.5) * (0.15 + 0.85 * up)];
+      // the next frame replaces this; if none comes (the sheet is held still and nothing is drawn) the sound dies away by itself
+      this.params.forEach((a, i) => { a.cancelScheduledValues(t); a.setTargetAtTime(v[i], t, k); a.setTargetAtTime(0, t + 0.11, 0.04); });
+      to(this.rubF.frequency, K.top * this.tone * (0.42 + 0.58 * Math.min(1, s))); to(this.rubS.playbackRate, this.tone * (0.72 + 0.42 * Math.min(1.2, s))); to(this.flexS.playbackRate, this.tone * (0.8 + 0.5 * s)); to(this.airF.frequency, 260 + 900 * Math.min(1.2, s));
+      if (this.pan) to(this.pan.pan, this.dir * 0.34 * Math.cos(Math.PI * clamp(p, 0, 1))); this.quick = Math.max((this.quick || 0) * 0.93, s);
+    }
+    /** a short piece of a texture through a filter */
+    hit(buf, t, type, f, q, g, at, off) { const c = this.ctx, s = c.createBufferSource(), b = c.createBiquadFilter(), v = c.createGain(); s.buffer = buf; b.type = type; b.frequency.value = f; b.Q.value = q; v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(g, t + at); v.gain.setTargetAtTime(0, t + at, off / 3); s.connect(b); b.connect(v); v.connect(this.body); s.start(t, Math.random() * (buf.duration - 0.6), at + off * 2.2 + 0.02); }
+    touch(t, w) { const T = textures(this.ctx); this.hit(T.rub, t, 'bandpass', 3400 * this.tone, 0.7, 0.34 * w, 0.004, 0.035); this.hit(T.air, t, 'lowpass', 420, 0.5, 0.12 * w, 0.005, 0.04); }
+    /** back: it did not go over and only falls back into its place */
+    land(t, back) {
+      if (this.down) return; this.down = true; const T = textures(this.ctx), K = this.K, e = (0.45 + 0.55 * Math.min(1, this.quick || 0.4)) * (back ? 0.4 : 1), soft = 0.75 + 0.5 * (1 - this.under);   // a thick block below is softer and deeper than a few sheets on the cover
+      for (const a of this.params) { a.cancelScheduledValues(t); a.setTargetAtTime(0, t, 0.03); }
+      this.hit(T.rub, t, 'lowpass', K.top * 0.62 * this.tone, 0.5, K.flap * 1.25 * e, 0.003, 0.055); this.hit(T.flex, t, 'bandpass', 1100 * this.tone, 0.5, K.flap * 0.9 * e, 0.003, 0.07);
+      this.hit(T.air, t, 'lowpass', K.body * 1.9 * soft, 0.8, K.hit * 3 * e, 0.005, 0.085);
+      if (!back) this.hit(T.rub, t + 0.05, 'lowpass', K.top * 0.36, 0.4, K.rub * 0.13 * e, 0.03, 0.14);   // it settles
+      this.end(t + 0.42);
+    }
+    /** silent and gone after t */
+    end(t) { const g = this.out.gain; g.setValueAtTime(1, Math.max(t - 0.06, 0)); g.linearRampToValueAtTime(0, t); this.stop(t + 0.02); }
+    stop(t) { this.nodes.forEach((s, i) => { if (!i) s.onended = () => { try { this.out.disconnect(); } catch (e) { /* gone */ } }; try { s.stop(t); } catch (e) { /* stopped */ } }); }
   }
-  function crackleCurve(len, density) { // spiky, fibrous amplitude modulation, smoothed a little
-    const a = new Float32Array(len); let last = 0.5;
-    for (let i = 0; i < len; i++) { const spike = Math.random() < density ? Math.random() : 0; last = last * 0.55 + (0.35 + 0.65 * Math.random() * Math.random() + spike) * 0.45; a[i] = clamp(last, 0.05, 1.4); }
-    return a;
-  }
-  function src(ctx, t, dur) { const s = ctx.createBufferSource(); s.buffer = pinkNoise(ctx); s.start(t, rnd(0, 3 - dur - 0.05)); s.stop(t + dur); return s; }
 
-  /**
-   * Schedules one page turn on `ctx` at time `t0`, wired into `dest`.
-   * o: { dur (s), speed 0..1.5, forward, kind, volume 0..1, light (quiet snap-back) }
-   */
+  /** a whole turn that nobody sees (the example in the settings, an offline picture of the sound): the same sheet along the same kind of motion */
   function build(ctx, dest, t0, o) {
-    const K = KINDS[o.kind] || KINDS.page, dur = clamp(o.dur * K.len * rnd(0.94, 1.08), 0.16, 1.1), vol = clamp(o.volume ?? 0.7, 0, 1);
-    const energy = clamp(0.55 + 0.45 * (o.speed ?? 0.6), 0.4, 1.0) * (o.light ? 0.45 : 1) * rnd(0.88, 1.0);
-    const detune = rnd(0.88, 1.14);
-
-    const master = ctx.createGain(); master.gain.value = vol * 2.3 * energy;
-    const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3.5; comp.attack.value = 0.004; comp.release.value = 0.12;
-    if (pan) { const a = o.forward ? 0.32 : -0.32; pan.pan.setValueAtTime(a, t0); pan.pan.linearRampToValueAtTime(-a, t0 + dur); master.connect(pan); pan.connect(comp); } else master.connect(comp);
-    comp.connect(dest);
-    // a very small room: short feedback delay with a dark tone
-    const dly = ctx.createDelay(0.2), fb = ctx.createGain(), tone = ctx.createBiquadFilter(), wet = ctx.createGain();
-    dly.delayTime.value = rnd(0.017, 0.029); fb.gain.value = 0.2; tone.type = 'lowpass'; tone.frequency.value = 2600; wet.gain.value = 0.16;
-    master.connect(dly); dly.connect(tone); tone.connect(fb); fb.connect(dly); tone.connect(wet); wet.connect(pan || comp);
-
-    // 1) lift tick: the sheet peeling off the stack
-    { const s = src(ctx, t0, 0.05), bp = ctx.createBiquadFilter(), g = ctx.createGain(); bp.type = 'bandpass'; bp.frequency.value = 5200 * detune; bp.Q.value = 1.4;
-      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.5 * energy, t0 + 0.004); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.045);
-      s.connect(bp); bp.connect(g); g.connect(master); }
-
-    // 2) paper friction with fibrous crackle
-    { const s = src(ctx, t0 + 0.01, dur), bp = ctx.createBiquadFilter(), hp = ctx.createBiquadFilter(), g = ctx.createGain(), mod = ctx.createGain();
-      bp.type = 'bandpass'; bp.frequency.setValueAtTime(K.band * detune * 0.8, t0); bp.frequency.linearRampToValueAtTime(K.band * detune * 1.15, t0 + dur * 0.5); bp.frequency.linearRampToValueAtTime(K.band * detune * 0.9, t0 + dur); bp.Q.value = K.q * rnd(0.85, 1.2);
-      hp.type = 'highpass'; hp.frequency.value = 850;
-      const peak = K.rub * rnd(0.85, 1.1);
-      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(peak, t0 + dur * 0.22); g.gain.linearRampToValueAtTime(peak * 0.85, t0 + dur * 0.62); g.gain.linearRampToValueAtTime(0.0001, t0 + dur * 0.94);
-      mod.gain.value = 1; mod.gain.setValueCurveAtTime(crackleCurve(96, 0.16), t0 + 0.01, dur);
-      s.connect(bp); bp.connect(hp); hp.connect(mod); mod.connect(g); g.connect(master); }
-
-    // 3) air whoosh: low band sweeping with the sheet
-    { const s = src(ctx, t0, dur * 1.05), lp = ctx.createBiquadFilter(), g = ctx.createGain();
-      lp.type = 'lowpass'; lp.Q.value = 0.9; lp.frequency.setValueAtTime(420 * detune, t0); lp.frequency.exponentialRampToValueAtTime(1700 * detune, t0 + dur * 0.42); lp.frequency.exponentialRampToValueAtTime(520, t0 + dur);
-      const peak = K.air * rnd(0.8, 1.1);
-      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(peak, t0 + dur * 0.45); g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
-      s.connect(lp); lp.connect(g); g.connect(master); }
-
-    // 4) landing: a brief flap of paper and a soft thump (skipped on a light snap-back)
-    if (!o.light) {
-      const tl = t0 + dur * rnd(0.80, 0.88);
-      const s = src(ctx, tl, 0.14), bp = ctx.createBiquadFilter(), g = ctx.createGain();
-      bp.type = 'bandpass'; bp.frequency.value = K.flapHz * detune; bp.Q.value = 0.9;
-      g.gain.setValueAtTime(0, tl); g.gain.linearRampToValueAtTime(0.55 * energy, tl + 0.006); g.gain.exponentialRampToValueAtTime(0.001, tl + rnd(0.07, 0.11));
-      s.connect(bp); bp.connect(g); g.connect(master);
-      const osc = ctx.createOscillator(), og = ctx.createGain(); osc.type = 'sine'; osc.frequency.setValueAtTime(K.thump * rnd(0.9, 1.15) * 1.5, tl); osc.frequency.exponentialRampToValueAtTime(K.thump * 0.7, tl + 0.09);
-      og.gain.setValueAtTime(0, tl); og.gain.linearRampToValueAtTime(K.thumpGain * energy, tl + 0.006); og.gain.exponentialRampToValueAtTime(0.0005, tl + 0.12);
-      osc.connect(og); og.connect(master); osc.start(tl); osc.stop(tl + 0.16);
-    }
-    return dur;
+    const s = o.sheet || new Sheet(ctx, dest, t0, { kind: o.kind, volume: o.volume, right: o.forward !== false }), dur = clamp((o.dur || 0.4) * 1.35, 0.2, 1.4), n = Math.ceil(dur * 60), at = (u) => u * u * (3 - 2 * u); s.touch(t0, 0.8);
+    for (let i = 0; i < n; i++) { const u = i / n, v = (at(Math.min(1, u + 1 / n)) - at(u)) * n / dur; s.set(t0 + u * dur, at(u), v * (0.7 + 0.5 * (o.speed === undefined ? 0.6 : o.speed)), false); }
+    s.land(t0 + dur, o.light); return dur;
   }
 
   class PageSound {
-    constructor(settings) { this.settings = settings; this.ctx = null; this.lastKind = null; }
-    _ctx() {
-      if (!this.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; this.ctx = new C(); }
-      return this.ctx;
-    }
-    /** gets the audio device and the noise ready, so the first turn neither stutters nor sounds late. Call from a touch. */
-    warm() { const st = this.settings(); if (!st.on || st.volume <= 0 || document.hidden) return; try { const c = this._ctx(); if (!c) return; pinkNoise(c); if (c.state !== 'running') c.resume().catch(() => {}); } catch (e) { /* audio unavailable */ } }
+    constructor(settings) { this.settings = settings; this.ctx = null; this.voice = null; this.asked = 0; }
+    _ctx() { if (!this.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; this.ctx = new C({ latencyHint: 'interactive' }); } return this.ctx; }
+    /** while a voice reads aloud the paper steps back */
+    get loud() { return this.settings().volume * (L.tts && L.tts.busy ? 0.45 : 1); }
+    get wanted() { const s = this.settings(); return !!s.on && s.volume > 0 && !document.hidden; }
+    /** gets the audio device and the textures ready, so the first turn neither stutters nor sounds late. Call from a touch. */
+    warm() { if (!this.wanted) return; clearTimeout(this.idle); this.idle = setTimeout(() => this.rest(), 20000); try { const c = this._ctx(); if (!c) return; textures(c); if (c.state !== 'running') c.resume().catch(() => {}); } catch (e) { /* audio unavailable */ } }
+    /** reading without turning: the audio device is given back until the next touch */
+    rest() { if (this.voice) { this.idle = setTimeout(() => this.rest(), 20000); return; } if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }
     /** ends what is sounding with a short fade: two sheets never rustle over each other */
     stop() {
       const v = this.voice; this.voice = null; this.asked = 0; if (!v) return;
-      try { const t = v.ctx.currentTime; v.out.gain.cancelScheduledValues(t); v.out.gain.setValueAtTime(v.out.gain.value, t); v.out.gain.linearRampToValueAtTime(0, t + 0.03); setTimeout(() => { try { v.out.disconnect(); } catch (e) { /* gone */ } }, 80); } catch (e) { /* gone */ }
+      try { const t = v.ctx.currentTime, g = v.out.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + 0.03); v.sheet.stop(t + 0.05); } catch (e) { /* gone */ }
     }
     /** the app is not on the screen: silence, and the audio device is given back */
-    sleep() { this.stop(); if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }
-    pickKind(style) {
-      const pool = (STYLE_KINDS[style] || STYLE_KINDS.auto).filter((k) => k !== this.lastKind), list = pool.length ? pool : STYLE_KINDS.auto;
-      return (this.lastKind = list[Math.floor(Math.random() * list.length)]);
-    }
-    play({ dur = 0.4, forward = true, light = false, speed = 0.6 } = {}) {
-      const st = this.settings(); if (!st.on || st.volume <= 0 || document.hidden) return;
+    sleep() { this.stop(); clearTimeout(this.idle); if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); }
+    kind(style, paper) { return STYLE[style] || (KINDS[paper] ? paper : 'page'); }
+    _open(o) { const c = this.ctx, st = this.settings(); this.stop(); const sheet = new Sheet(c, c.destination, c.currentTime, Object.assign({ volume: this.loud, kind: this.kind(st.style, o.paper) }, o)); this.voice = { ctx: c, out: sheet.out, sheet }; return sheet; }
+    /** every frame while a leaf is in the air, and once with what became of it: 'completed' or 'snapped'.
+     *  o: { paper, under: how thick the block is it falls on (0..1), vary: this very page sounds a little different from the next one } */
+    follow(leaf, ev, o) {
       try {
-        const ctx = this._ctx(); if (!ctx) return; this.stop(); const asked = (this.asked = performance.now());
-        const start = () => {
-          const late = performance.now() - asked; if (this.asked !== asked || late > 140 || document.hidden) return;   // a sound that would come late is worse than none
-          const out = ctx.createGain(); out.connect(ctx.destination); this.voice = { ctx, out }; build(ctx, out, ctx.currentTime + 0.005, { dur: Math.max(dur - late / 1000, 0.16), speed, forward, light, kind: this.pickKind(st.style), volume: st.volume });
-        };
-        if (ctx.state === 'running') start(); else ctx.resume().then(start).catch(() => {});
+        const now = performance.now(), dt = clamp((now - (this.at || 0)) / 1000, 0.004, 0.1), fresh = now - (this.at || 0) > 250, state = leaf.state, p = ev === 'completed' ? 1 : ev === 'snapped' ? 0 : leaf.p; this.at = now;
+        if (!this.wanted) { if (this.voice) this.stop(); return; } const c = this._ctx(); if (!c) return; if (c.state !== 'running') { if (!ev) this.warm(); this.p = p; return; }
+        const same = this.voice && this.turn === leaf.turns; if (!same) { if (ev) { this.p = p; return; } this.warm(); this._open(Object.assign({ right: leaf.edgeRight }, o)).touch(c.currentTime, state === 'dragging' ? 0.7 : 0.5); this.turn = leaf.turns; this.p = p; this.v = 0; }
+        const s = this.voice.sheet, held = state === 'dragging', raw = fresh || !same ? 0 : (p - this.p) / dt; this.p = p; this.v = (this.v || 0) + (raw - (this.v || 0)) * (1 - Math.exp(-dt / 0.03));
+        this.far = same ? Math.max(this.far, p) : p; if (ev) { if (!s.down) { if (this.far > 0.05) s.land(c.currentTime, ev !== 'completed'); else s.end(c.currentTime + 0.12); } this.voice = null; return; } if (s.down) return;
+        const paper = held && leaf.live && leaf.sheet ? Math.min(1.6, (leaf.sheet.speed || 0) * 0.35) : 0; s.set(c.currentTime, p, Math.max(Math.abs(this.v), paper), held);
+        // what is heard comes a little after it is asked for: the landing is asked for that much before the sheet lies down
+        if (state === 'completing' && this.v > 0.2) { const left = (1 - p) / this.v, late = clamp(c.outputLatency || c.baseLatency || 0.01, 0, 0.08); if (left < 0.02 + late) s.land(c.currentTime + Math.max(0, left - late), false); }
+      } catch (e) { /* audio unavailable */ }
+    }
+    /** a turn that is not on the screen */
+    play({ dur = 0.4, forward = true, light = false, speed = 0.6 } = {}) {
+      if (!this.wanted) return;
+      try {
+        const c = this._ctx(); if (!c) return; this.stop(); const asked = (this.asked = performance.now());
+        const start = () => { if (this.asked !== asked || performance.now() - asked > 400 || !this.wanted) return; const s = this._open({ right: forward }); build(c, c.destination, c.currentTime + 0.01, { sheet: s, dur, speed, forward, light }); };
+        this.warm(); if (c.state === 'running') start(); else c.resume().then(start).catch(() => {});
       } catch (e) { /* audio unavailable */ }
     }
   }
