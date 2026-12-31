@@ -776,6 +776,7 @@
   // opened from a file manager / "Open with Pagae"
   (async function boot() {
     await loadCustom(); renderThemes(); if (L.kv) await L.kv.ready; renderShelf();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { if (!current) renderShelf(); }, { once: true });   // a fast start drew the shelf before the covers' and the strip's own scripts were there
     const q = new URLSearchParams(location.search), open = q.get('open');
     if (open) {
       showLoading(true);

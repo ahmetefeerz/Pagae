@@ -10,6 +10,8 @@
 ### Kara delik
 - Yakınlaştırma ve döndürme akıcılaştı. Aynı görüntü daha az işlemle çiziliyor; en çok Zümrüt Uçurum gibi ağır sahnelerde fark eder.
 - Telefon yetişemezse çizim yükü saniyenin küçük bir bölümünde, hareket sırasında ve geçici olarak azalır. Telefon rahatlayınca kendiliğinden geri gelir. Seçtiğin grafik düzeyi değişmez.
+- Telefonunun yetişebildiği hız hatırlanır; Efai her açılışta ya da sahne değişince yeniden takılarak başlamaz.
+- Yakınlaştırırken diskteki gaz, uzaklığına göre taşınır ve arkasında iz bırakmaz.
 - 90 Hz ekranlarda kareler artık 45'e düşürülmüyor.
 - Olay ufku daha siyah, ışık halkası daha belirgin. Zümrüt'ün rengi derinleşti, fışkırmaların içinde sarmal iplikler var.
 
@@ -27,6 +29,7 @@
 ### Düzeltme
 - Bir işareti silince, ondan yapılmış ve hiç sorulmamış kart da desteden çıkar. Geri alınca kart da döner. Yanıtladığın kartlar kalır.
 - Başka uygulamadan dosya açınca Pagae'nin ikinci bir kopyası çalışmaz; dosya açık olan Pagae'ye gider. Bellek kullanımı azalır, iki kopya aynı kitaplığa yazamaz.
+- Uygulama hızlı açıldığında rafta düz kapak görünmesi ve "Okumaya devam et" şeridinin eksik kalması giderildi.
 - Okuma ayarlarındaki "Ekranı açık tut" düğmesi artık gerçek durumu gösterir.
 - Yanıt ile kitap farklı dildeyse Pagae en yakın cümleyi gösterir ve bunun bir tahmin olduğunu söyler.
 

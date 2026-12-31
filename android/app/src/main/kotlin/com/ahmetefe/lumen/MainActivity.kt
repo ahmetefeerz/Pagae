@@ -138,11 +138,12 @@ class MainActivity : Activity() {
     /**
      * Pagae lives once, in its own task. Another app that opens a file would otherwise start a second Pagae inside its own task: twice the
      * memory, and two of them writing the same library. The file goes to the one that runs (onNewIntent), or starts the one there will be.
+     * PREVIOUS_IS_TOP: this copy is on its way out and must not be given its own file back as the "single top".
      */
     private fun passOn(state: Bundle?): Boolean {
         if (state != null || isTaskRoot || intent == null || intent.getBooleanExtra(PASSED, false)) return false
         val i = Intent(intent).setClass(this, MainActivity::class.java).putExtra(PASSED, true)
-        i.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP or (if (bringsFile(intent)) Intent.FLAG_GRANT_READ_URI_PERMISSION else 0)
+        i.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_PREVIOUS_IS_TOP or (if (bringsFile(intent)) Intent.FLAG_GRANT_READ_URI_PERMISSION else 0)
         return try { startActivity(i); passedOn = true; finish(); true } catch (_: Exception) { false }   // the right to read could not be handed on: it opens here, as before
     }
 
@@ -858,7 +859,7 @@ class MainActivity : Activity() {
     }
 
     // ---- files handed over by other apps ----------------------------------------------------------------------------
-    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handleIntent(intent, false) }
+    override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); if (!passedOn) handleIntent(intent, false) }
 
     private fun handleIntent(intent: Intent?, first: Boolean) {
         val photos = sharedPhotos(intent)
