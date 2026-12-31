@@ -83,13 +83,15 @@
       const a = this.items.find((x) => x.id === id); if (!a) return null; const before = {}; for (const k of Object.keys(patch)) before[k] = a[k];
       Object.assign(a, patch); this._save(); this._rec({ k: 'upd', id, before, after: Object.assign({}, patch) }); this.onChange([a.page]); return a;
     }
-    remove(id) { const k = this.items.findIndex((x) => x.id === id); if (k < 0) return; const [a] = this.items.splice(k, 1); this._save(); this._rec({ k: 'del', a, idx: k }); this.onChange([a.page]); }
+    /** fn(id, there): a mark was taken away, or an undo brought it back */
+    _tell(id, there) { for (const f of Annots.watch) try { f(id, there); } catch (e) { console.warn('mark', e); } }
+    remove(id) { const k = this.items.findIndex((x) => x.id === id); if (k < 0) return; const [a] = this.items.splice(k, 1); this._save(); this._tell(id, false); this._rec({ k: 'del', a, idx: k }); this.onChange([a.page]); }
     _apply(act, inv) {
       const pages = new Set();
       if (act.k === 'upd') { const a = this.items.find((x) => x.id === act.id); if (a) { Object.assign(a, inv ? act.before : act.after); pages.add(a.page); } return pages; }
       if ((act.k === 'add') !== inv) { // add (forward) or undo of a delete
-        if (!this.items.some((x) => x.id === act.a.id)) { if (act.k === 'del') this.items.splice(Math.min(act.idx, this.items.length), 0, act.a); else this.items.push(act.a); } pages.add(act.a.page);
-      } else if (act.k === 'add' || act.k === 'del') { const k = this.items.findIndex((x) => x.id === act.a.id); if (k >= 0) this.items.splice(k, 1); pages.add(act.a.page); }
+        if (!this.items.some((x) => x.id === act.a.id)) { if (act.k === 'del') this.items.splice(Math.min(act.idx, this.items.length), 0, act.a); else this.items.push(act.a); this._tell(act.a.id, true); } pages.add(act.a.page);
+      } else if (act.k === 'add' || act.k === 'del') { const k = this.items.findIndex((x) => x.id === act.a.id); if (k >= 0) { this.items.splice(k, 1); this._tell(act.a.id, false); } pages.add(act.a.page); }
       return pages;
     }
     undo() { const g = this.undoS.pop(); if (!g) return false; const pg = new Set(); for (let i = g.length - 1; i >= 0; i--) for (const p of this._apply(g[i], true)) pg.add(p); this.redoS.push(g); this._save(); this.onChange([...pg]); return true; }
@@ -167,5 +169,5 @@
     }
     return out;
   };
-  L.Annots = Annots;
+  Annots.watch = new Set(); L.Annots = Annots;
 })();

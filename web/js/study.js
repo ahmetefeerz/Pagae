@@ -241,9 +241,20 @@
   function addCards(list, src = 'efai') {
     const rec = A.current; if (!rec) return 0; if (S.rec !== rec) { S.rec = rec; S.src = A.active() && A.active().src; S.deck = load(); S.view = 'home'; S.ses = null; }
     if (!S.deck) S.deck = newDeck(); let n = 0; const have = new Set(S.deck.items.map((x) => x.q.trim().toLowerCase()));
-    for (const c of list) { const f = String(c.f || '').trim(), b = String(c.b || '').trim(); if (!f || !b || have.has(f.toLowerCase())) continue; S.deck.items.push(mkItem(Object.assign({ t: 'c', q: f.slice(0, 300), o: [], a: -1, e: b.slice(0, 400), p: c.p != null ? c.p : curPage(), tp: c.tp || '-', src }, c.qt ? { qt: String(c.qt).slice(0, 300) } : {}))); have.add(f.toLowerCase()); n++; }
+    for (const c of list) { const f = String(c.f || '').trim(), b = String(c.b || '').trim(); if (!f || !b || have.has(f.toLowerCase())) continue; S.deck.items.push(mkItem(Object.assign({ t: 'c', q: f.slice(0, 300), o: [], a: -1, e: b.slice(0, 400), p: c.p != null ? c.p : curPage(), tp: c.tp || '-', src }, c.qt ? { qt: String(c.qt).slice(0, 300) } : {}, c.hl ? { hl: c.hl } : {}))); have.add(f.toLowerCase()); n++; }
     save(); return n;
   }
+
+  /** The mark a card was made from is gone: a card that was never asked goes with it, one that was answered is the reader's own work and stays.
+   *  An undo of the mark brings the card back. Decks of other books are never touched. */
+  const gone = new Map();
+  if (L.Annots && L.Annots.watch) L.Annots.watch.add((id, there) => {
+    const rec = A.current; if (!rec) return; const k = 'lumen.study.' + rec.id, live = S.rec === rec && S.deck, back = there && gone.get(id); if (there && !back) return;
+    let d = live ? S.deck : null; if (!d) try { d = JSON.parse(L.kv.getItem(k) || 'null'); } catch (e) { return; } if (!d || !d.items) return;
+    if (back) { gone.delete(id); const have = new Set(d.items.map((x) => x.id)); d.items.push(...back.filter((x) => !have.has(x.id))); }
+    else { const out = d.items.filter((x) => x.hl === id && !x.n); if (!out.length) return; gone.set(id, out); d.items = d.items.filter((x) => !out.includes(x)); A.toast(T('The card made from this mark is out of the deck too.', 'Bu işaretten yapılan kart da desteden çıktı.'), 3600); }
+    try { L.kv.setItem(k, JSON.stringify(d)); } catch (e) { /* storage full: the deck in memory is right */ }
+  });
 
   // ---- share card ---------------------------------------------------------------------------------------------------------------
   async function shareCard() {

@@ -25,8 +25,8 @@
     const text = A.hlSelectionText(), page = A.hlSelectionPage(), src = A.active() && A.active().src, fresh = A.selection && A.selection(); if (!text || page == null || !L.study) return;
     let whole = ''; try { whole = src && src.text ? await src.text(page) : ''; } catch (e) { /* the marked words alone */ }
     const c = card(text, whole); if (!c) { A.toast(T('Mark a sentence, or a word inside one, to make a card.', 'Kart için bir cümleyi ya da cümle içindeki bir sözcüğü işaretle.'), 3200); return; }
-    if (fresh && A.annots) fresh.pages.forEach((p, k) => A.annots.add({ page: p.page, type: 'hl', color: 'yellow', rects: p.rects, text: k === 0 ? fresh.text.slice(0, 400) : '' }));   // the mark stays in the book, so the card has a place
-    const n = L.study.addCards([Object.assign(c, { p: page })], 'hl'); $('hl-x').click();
+    let hl = A.hlSelectionId ? A.hlSelectionId() : null; if (fresh && A.annots) fresh.pages.forEach((p, k) => { const a = A.annots.add({ page: p.page, type: 'hl', color: 'yellow', rects: p.rects, text: k === 0 ? fresh.text.slice(0, 400) : '' }); if (!k) hl = a.id; });   // the mark stays in the book, so the card has a place
+    const n = L.study.addCards([Object.assign(c, { p: page }, hl ? { hl } : {})], 'hl'); $('hl-x').click();
     A.toast(n ? T('You will be asked about this. Card saved.', 'Bunu sana yeniden soracağım. Kart kaydedildi.') : T('This card is already in your deck.', 'Bu kart zaten destende.'), 4200, { label: T('Open the deck', 'Desteyi aç'), run: () => L.study.open() });
   }
   { const b = $('hl-mem'); if (b) b.onclick = make; }
