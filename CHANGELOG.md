@@ -7,6 +7,12 @@
 - Elle seçilen grafik düzeyi kendiliğinden değişmez. Otomatik düzey, tek bir yavaş kareye bakmaz; sürekli yavaşlıkta, sayfa durgunken geçer.
 - Raftaki 3B kitaplar ekran kartı bağlantısı koparsa kendini yeniden kurar.
 
+### Kara delik
+- Yakınlaştırma ve döndürme akıcılaştı. Aynı görüntü daha az işlemle çiziliyor; en çok Zümrüt Uçurum gibi ağır sahnelerde fark eder.
+- Telefon yetişemezse çizim yükü saniyenin küçük bir bölümünde, hareket sırasında ve geçici olarak azalır. Telefon rahatlayınca kendiliğinden geri gelir. Seçtiğin grafik düzeyi değişmez.
+- 90 Hz ekranlarda kareler artık 45'e düşürülmüyor.
+- Olay ufku daha siyah, ışık halkası daha belirgin. Zümrüt'ün rengi derinleşti, fışkırmaların içinde sarmal iplikler var.
+
 ### Hız ve bellek
 - Ekran kartına yalnızca değişen değerler gönderilir. Telefonda çevirirken kitabın sayfa yığını her karede yeniden kurulmaz.
 - Artık beklenmeyen PDF sayfasının çizimi yarıda kesilir; önce okuduğun yöndeki sayfalar hazırlanır.

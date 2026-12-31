@@ -25,6 +25,39 @@ Isı koruması duruyor. Doku, gölge, yansıma, animasyon süresi ve çözünür
 
 **Ölçüm (yalnızca bu bilgisayarda, Node):** kâğıt fiziğinin bir adımı 121 noktada ortanca 0,50 / 0,55 / 0,65 ms (normal / yüksek / ultra), en yavaş %1'lik dilim en çok 0,8 ms. Telefonda kare süresi, bellek ve pil ölçülmedi; bu yüzden "şu kadar hızlandı" denemez.
 
+### Kara delik sahnesi
+Kullanıcı bildirimi: yakınlaştırma ve harekette, en çok Zümrüt Uçurum'da kasma.
+
+**Bulunan darboğazlar**
+- Karenin yaklaşık %70'i ışın izlemede, bunun yaklaşık %80'i diskin içindeki madde örneklerinde geçiyordu (ışın başına ortalama 12–40 örnek). Maliyet doku okumadan çok matematikti.
+- Zamana ve yarıçapa bağlı aynı sayılar her örnekte yeniden hesaplanıyordu.
+- Yük ayarı 48 kare bekliyor, sonra yavaşça tepki veriyordu; parmak hareketi bittiğinde ancak devreye giriyordu.
+- 60 kare sınırı 90 Hz ekranda her iki görüntüden birini atlıyor, 45 kareye düşürüyordu.
+
+**Yapılanlar**
+- Sıcaklık renkleri ve yarıçapa bağlı değerler 1024 × 4'lük bir tabloya, yalnızca renk ya da delik değişince yazılır. Zamana bağlı olanlar kare başına bir kez hesaplanır.
+- Örnekler yalnızca maddenin içine ve görüntüye katkısı olan yere konur.
+- Yıldız olmayan noktada arkadaki gaz dokusu okunmaz.
+- Kare kare tepki veren hız ayarı: önce ışın sayısı, o da yetmezse son geçişin çözünürlüğü geçici olarak azalır (hareket sırasında en az %62, dururken %85 genişlik). Telefon yetişince geri çıkar. Grafik düzeyleri, efektler ve dokular aynıdır.
+
+**Ölçüm (bu bilgisayar, RTX 4060 Laptop, Vulkan; telefon değil)**
+
+| Işın geçişi, "Yüksek" düzey | Önce | Sonra |
+|---|---|---|
+| Zümrüt, uzak | 1,48 ms | 0,97 ms |
+| Zümrüt, orta | 2,44 ms | 1,70 ms |
+| Zümrüt, çok yakın | 2,59 ms | 2,11 ms |
+| Zümrüt, yukarıdan | 1,90 ms | 1,62 ms |
+
+| Zayıf telefon taklidi (her çizim 16 kez) | Önce | Sonra |
+|---|---|---|
+| Yakınlaştırma | 22 kare/sn | 61 kare/sn |
+| Döndürme | 21 kare/sn | 57 kare/sn |
+
+Bu değerler bir telefonun kare hızı değildir; aynı yük altında iki sürümün oranını gösterir. İkinci tablodaki kazancın çoğu geçici olarak azalan çözünürlükten gelir.
+
+**Görüntü:** tablo görüntüyü değiştirmez (jetsiz M87'de ortalama parlaklık farkı eskisiyle aynı). Daha az örnek ölçülebilir ama gözle seçilemeyen bir gürültü ekler: 0–1 ölçeğinde en kötü durumda 0,018, önce 0,009. Ardından bilerek yapılanlar: gölgenin üstüne sızan ışıltı azaltıldı, ışık halkası %30 parlatıldı, Zümrüt'ün paleti derinleştirildi, fışkırmalara sarmal iplikler eklendi. On sahne ve üç tema tek tek çizilip bakıldı.
+
 ## 3. Rust / yerel kod
 Eklenmedi. Fizik adımı 60 Hz'de 16,7 ms, 120 Hz'de 8,3 ms olan kare süresinin küçük bir bölümü. Ayrı bir yerel modül, taşıma maliyeti ve paket boyutu getirir; ölçüm bunu haklı çıkarmıyor.
 
@@ -32,7 +65,7 @@ Eklenmedi. Fizik adımı 60 Hz'de 16,7 ms, 120 Hz'de 8,3 ms olan kare süresinin
 - **Sayfa:** ses, ekrandaki kâğıdın hareketinden üretilir (sürtünme, bükülme, hava, iniş). İnce, normal, parlak ve ağır kâğıt ayrıdır. İniş sesi, görüntü ve titreşimle aynı ana denk gelecek şekilde önceden hesaplanır. Kâğıt durunca ses susar.
 - **Efai:** ortam sesi kameranın uzaklığına ve yönüne göre süzülür ve yer değiştirir. Bu bir sanatsal seslendirmedir, bir kara deliğin kaydı ya da bilimsel ses karşılığı değildir.
 - **Sesli okuma:** kısaltma, sıra sayısı ve baş harfler cümle sonu sayılmaz; paragraf arasında kısa durak vardır. Konuşurken sayfa sesi geri çekilir.
-- **Yeni tınılar:** Efai → Görünüm → Ses → Tını altında "Derin uzay" ve "Yaşayan kütüphane". Varsayılan değişmedi.
+- **Yeni tınılar:** Efai → ⋯ → Kara delik → Ses → Tını altında "Derin uzay" ve "Yaşayan kütüphane". Varsayılan değişmedi.
 - Karşılaştırma dosyaları `development/audio/comparison/` içinde (eski ve yeni sayfa sesi). Hangisinin daha iyi olduğuna kulak karar verir; dinleme değerlendirmesi yapılmadı.
 
 ### ACE-Step
@@ -51,7 +84,7 @@ Elenenler: ilk A, telefon hoparlörünün çalamadığı kadar kalındı; ilk D 
 - **A2:** ambient pad, continuous sustained warm mid-range synth pads, choir-like air, distant shimmering harmonics, vast empty space, little bass, steady level (E minor)
 - **D4:** warm ambient pad, sustained soft string ensemble and mellow synth, legato, seamless, smooth, slow chord changes, cozy, steady quiet level, no piano, no plucks, no attacks (F major)
 
-Model uygulamada yoktur ve telefonda müzik üretilmez. Parça akıtılarak çalınır, sonu başına 6 saniyede karışır. Araç `_audio_lab/` klasöründe, uygulamanın ve deponun dışındadır.
+Model uygulamada yoktur ve telefonda müzik üretilmez. Parça Efai'nin ses motorunun içinde 24 kHz'de açılır (yalnızca bu tını seçiliyken yaklaşık 16 MB bellek), sonu başına 6 saniyede karışır. Araç `_audio_lab/` klasöründe, uygulamanın ve deponun dışındadır.
 
 ## 5. Beceriler
 - **Kitchen UI:** bu adla güvenilir biçimde tanınabilen bir beceri bulunamadı. Benzer adlı "kitchen sink" paketi başka bir şey olduğu için kurulmadı. Güvenilir seçenekler: Anthropic `frontend-design`, Addy Osmani `frontend-ui-engineering`, `ibelick/ui-skills`.
